@@ -11,7 +11,7 @@
 <text x="162" y="86" font-family="'Segoe UI',-apple-system,Helvetica,Arial,sans-serif" font-size="38" font-weight="600" fill="#fff">Rewind</text>
 <text x="164" y="118" font-family="'Segoe UI',-apple-system,Helvetica,Arial,sans-serif" font-size="13" letter-spacing="3" fill="#fff" fill-opacity=".45">CLIPS · SCREENSHOTS</text>
 <rect x="468" y="40" width="74" height="28" rx="14" fill="#fff" fill-opacity=".08" stroke="#fff" stroke-opacity=".25"/>
-<text x="505" y="59" text-anchor="middle" font-family="'Segoe UI',-apple-system,Helvetica,Arial,sans-serif" font-size="14" fill="#fff" fill-opacity=".8">v1.4.5</text>
+<text x="505" y="59" text-anchor="middle" font-family="'Segoe UI',-apple-system,Helvetica,Arial,sans-serif" font-size="14" fill="#fff" fill-opacity=".8">v1.6.1</text>
 <text x="40" y="196" font-family="'Segoe UI',-apple-system,Helvetica,Arial,sans-serif" font-size="17" fill="#fff" fill-opacity=".62">F8 speichert Clips, F7 Screenshots –</text><text x="40" y="220" font-family="'Segoe UI',-apple-system,Helvetica,Arial,sans-serif" font-size="17" fill="#fff" fill-opacity=".62">Fortnite-Kills landen im Clip-Titel.</text>
 <g filter="url(#glow)"><rect x="40" y="252" width="230" height="50" rx="25" fill="url(#btn)"><animate attributeName="opacity" values="1;.85;1" dur="2.6s" repeatCount="indefinite"/></rect></g>
 <path d="M66 266 v14 M60 275 l6 6 l6 -6 M59 287 h14" stroke="#000" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>

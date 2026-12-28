@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="../../releases/latest/download/HypeOverlay-Setup.exe"><img src="assets/hypeoverlay.svg" width="49%" alt="HypeOverlay herunterladen"></a>
-  <a href="../../releases/latest/download/Sentinel-Setup.exe"><img src="assets/sentinel.svg" width="49%" alt="Sentinel herunterladen"></a>
+  <a href="../../releases/latest/download/Overclock-Setup.exe"><img src="assets/overclock.svg" width="49%" alt="Overclock herunterladen"></a>
 </p>
 <p align="center">
   <a href="../../releases/latest/download/Rewind-Setup.exe"><img src="assets/rewind.svg" width="49%" alt="Rewind herunterladen"></a>
