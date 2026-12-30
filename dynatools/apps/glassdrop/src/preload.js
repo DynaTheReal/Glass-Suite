@@ -1,7 +1,7 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 const inv = (c) => (...a) => ipcRenderer.invoke(c, ...a);
 contextBridge.exposeInMainWorld('gd', {
-  state: inv('state'), markSeen: inv('mark-seen'), openPath: inv('open-path'), deleteDrop: inv('delete-drop'),
+  state: inv('state'), markSeen: inv('mark-seen'), openPath: inv('open-path'), openDropDir: inv('open-drop-dir'), deleteDrop: inv('delete-drop'),
   pickFiles: inv('pick-files'), fileInfo: inv('file-info'),
   pathOf: (file) => { try { return webUtils.getPathForFile(file); } catch { return file.path; } },
   prepareOutbox: inv('prepare-outbox'), outboxDelivered: inv('outbox-delivered'), clearOutbox: inv('clear-outbox'),

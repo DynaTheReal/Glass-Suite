@@ -100,7 +100,41 @@ async function processFile(src, destDir, presetKey, wantedName) {
   return out;
 }
 function stamp() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`; }
-const fileUrl = p => 'file:///' + p.replace(/\\/g, '/');
+const fileUrl = p => require('url').pathToFileURL(p).href; // auch mit #, % und ? im Namen
+
+// ---------- Vorschaubilder (bleiben auch, wenn die Datei verschoben wird; können auch HEIC und HEVC) ----------
+const THUMBS = path.join(app.getPath('userData'), 'thumbs');
+fs.mkdirSync(THUMBS, { recursive: true });
+async function makeThumb(f, id) {
+  if (f.kind === 'file' || f.thumb || f.noThumb || !fs.existsSync(f.path)) return false;
+  const out = path.join(THUMBS, id + (/\.(png|webp|gif)$/i.test(f.name) ? '.png' : '.jpg'));
+  const ok = () => { try { return fs.statSync(out).size > 0; } catch { return false; } };
+  const tail = ['-map', '0:v:0?', '-frames:v', '1', '-vf', "scale='min(400,iw)':-2", '-q:v', '3', '-update', '1', out];
+  for (const a of f.kind === 'video' ? [['-ss', '0.5', '-i', f.path], ['-i', f.path]] : [f.path.match(/\.hei[cf]$/i) ? null : ['-i', f.path]]) {
+    if (!a || ok()) break;
+    try { await runFF(['-y', ...a, ...tail]); } catch {}
+  }
+  // HEIC und alles andere: Vorschau von Windows holen
+  if (!ok()) try { const i = await nativeImage.createThumbnailFromPath(f.path, { width: 400, height: 400 }); if (!i.isEmpty()) fs.writeFileSync(out, out.endsWith('.png') ? i.toPNG() : i.toJPEG(85)); } catch {}
+  if (ok()) f.thumb = out; else f.noThumb = true;
+  return true;
+}
+// Verschobene Dateien wiederfinden: gleicher Name und gleiche Größe in den üblichen Ordnern
+const PLACES = () => ['downloads', 'desktop', 'documents', 'pictures', 'videos'].map(k => { try { return app.getPath(k); } catch { return null; } }).filter(Boolean).concat(ROOT, RECEIVED);
+const lookedAt = new Map();
+function relocate(f) {
+  if (fs.existsSync(f.path)) return false;
+  if (Date.now() - (lookedAt.get(f.path) || 0) < 20000) return false;
+  lookedAt.set(f.path, Date.now());
+  for (const d of PLACES()) { const p = path.join(d, f.name); try { const s = fs.statSync(p); if (s.isFile() && s.size === f.size) { f.path = p; f.moved = true; delete f.noThumb; return true; } } catch {} }
+  return false;
+}
+let fixing = false;
+async function fixInbox() {
+  if (fixing) return; fixing = true; let ch = false;
+  try { for (const d of [...db.inbox]) for (let i = 0; i < d.files.length; i++) if (await makeThumb(d.files[i], d.id + '-' + i)) ch = true; } finally { fixing = false; }
+  if (ch) { saveDb(); if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('inbox-changed'); }
+}
 
 // ---------- Fenster ----------
 let mainWin = null, toastWin = null, tray = null, toastTimer = null, pendingOpenDrop = null, askResolve = null;
@@ -150,7 +184,7 @@ function hideToast() {
 function showDropToast(drop) {
   toastSend('toast', {
     id: drop.id, count: drop.files.length, from: drop.from,
-    first: drop.files[0] && { name: drop.files[0].name, kind: drop.files[0].kind, url: fileUrl(drop.files[0].path) },
+    first: drop.files[0] && { name: drop.files[0].name, kind: drop.files[0].kind, url: fileUrl(drop.files[0].path), thumb: drop.files[0].thumb && fileUrl(drop.files[0].thumb) },
     kinds: [...new Set(drop.files.map(f => f.kind))]
   }, 7000);
 }
@@ -229,6 +263,7 @@ ipcMain.handle('rx-finish', async (_e, sid) => {
     files.push({ name: path.basename(out), path: out, size: fs.statSync(out).size, kind: kindOf(out) });
   }
   const drop = { id: Date.now().toString(36), time: Date.now(), from: s.req.from, dir, preset, files, seen: false };
+  await Promise.race([Promise.all(files.map((f, i) => makeThumb(f, drop.id + '-' + i))), new Promise(r => setTimeout(r, 4000))]);
   db.inbox.unshift(drop); db.inbox = db.inbox.slice(0, 200); saveDb();
   showDropToast(drop);
   mainWin && mainWin.webContents.send('inbox-changed');
@@ -270,11 +305,14 @@ const pubOutbox = () => db.outbox && { ...db.outbox, files: db.outbox.files.filt
 
 // ---------- IPC ----------
 ipcMain.handle('state', async () => {
+  let moved = false; for (const d of db.inbox) for (const f of d.files) if (relocate(f)) moved = true;
+  if (moved) saveDb();
+  setTimeout(fixInbox, 50);
   const link = cfg.website ? cfg.website.replace(/#.*$/, '') + '#c=' + cfg.pairCode : '';
   return {
     version: VERSION, id: cfg.id, name: cfg.name, pairCode: cfg.pairCode, website: cfg.website, link,
     qr: link ? await QRCode.toDataURL(link, { margin: 1, width: 360 }) : null,
-    inbox: db.inbox.map(d => ({ ...d, files: d.files.map(f => ({ ...f, url: fileUrl(f.path), exists: fs.existsSync(f.path) })) })),
+    inbox: db.inbox.map(d => ({ ...d, files: d.files.map(f => ({ ...f, url: fileUrl(f.path), thumb: f.thumb && fs.existsSync(f.thumb) ? fileUrl(f.thumb) : '', exists: fs.existsSync(f.path) })) })),
     outbox: pubOutbox(),
     cfg: { autostart: cfg.autostart, firewallDone: cfg[FWK], sendPreset: cfg.sendPreset, lastPhone: cfg.lastPhone, trustedCount: cfg.trusted.length, public: cfg.public, lobbies: cfg.lobbies },
     folder: RECEIVED, justUpdated: app._justUpdated || null, hotkey: cfg.hotkey, hotkeyLabel: keyLabel(cfg.hotkey)
@@ -282,8 +320,15 @@ ipcMain.handle('state', async () => {
 });
 ipcMain.handle('mark-seen', (_e, id) => { db.inbox.forEach(d => { if (!id || d.id === id) d.seen = true; }); saveDb(); updateTray(); });
 ipcMain.handle('open-path', (_e, p) => shell.openPath(p));
+ipcMain.handle('open-drop-dir', (_e, id) => {
+  const d = db.inbox.find(x => x.id === id); if (!d) return;
+  const m = d.files.find(f => f.moved && fs.existsSync(f.path));
+  if (m) return shell.showItemInFolder(m.path);
+  return shell.openPath(fs.existsSync(d.dir) ? d.dir : RECEIVED);
+});
 ipcMain.handle('delete-drop', (_e, id) => {
   const d = db.inbox.find(x => x.id === id);
+  if (d) d.files.forEach(f => { if (f.thumb) try { fs.rmSync(f.thumb, { force: true }); } catch {} });
   if (d) { try { fs.rmSync(d.dir, { recursive: true, force: true }); } catch {} }
   db.inbox = db.inbox.filter(x => x.id !== id); saveDb(); updateTray(); return true;
 });

@@ -19,16 +19,20 @@ class Net extends EventEmitter{
   constructor(me,friends){super();this.me=me;this.friends=friends;this.cl=[];this.subs=new Map();this.seen=new Map();this.last=new Map();this.info=new Map();this.code='';}
   start(){
     let ca;try{ca=[...tls.getCACertificates('default'),...tls.getCACertificates('system')]}catch{}   // Virenscanner mit eigenem Zertifikat (Norton)
-    for(const url of BROKERS){const c=mqtt.connect(url,{clientId:'gl'+crypto.randomBytes(8).toString('hex'),keepalive:30,reconnectPeriod:4000,connectTimeout:12000,queueQoSZero:false,resubscribe:false,wsOptions:ca&&url.startsWith('wss')?{ca}:{}});
-      c.on('connect',()=>{const t=[...this.subs.keys()];if(t.length)c.subscribe(t,{qos:1},()=>{this.hello();for(const d of[2000,6000])setTimeout(()=>this.hello(),d)});this.emit('log','verbunden '+url);this.emit('state')});
+    for(const url of BROKERS){const c=mqtt.connect(url,{clientId:'gl'+crypto.randomBytes(8).toString('hex'),keepalive:12,reconnectPeriod:2000,connectTimeout:10000,queueQoSZero:false,resubscribe:false,wsOptions:ca&&url.startsWith('wss')?{ca}:{}});
+      c.on('connect',()=>{const t=[...this.subs.keys()];if(t.length)c.subscribe(t,{qos:1},()=>{this.hello();for(const d of[1000,3000,6000])setTimeout(()=>this.hello(),d)});this.emit('log','verbunden '+url);this.emit('state')});
       c.on('close',()=>this.emit('state'));c.on('error',e=>this.emit('log',url+' '+e.message));
       c.on('message',(t,b)=>{if(b.length<200000)this.recv(t,b)});this.cl.push(c)}
     for(const f of this.friends())this.watch(f);
     this.rotate();
-    this.timer=setInterval(()=>{this.hello();const n=Date.now();for(const[k,v]of this.seen)if(n-v>3e5)this.seen.delete(k);this.emit('state')},15000);
+    let tick=0;this.timer=setInterval(()=>{tick++; // Fenster offen: alle 5 s nachfragen, sonst alle 15 s
+      if(this.fast()||tick%3===0)this.hello();const n=Date.now();for(const[k,v]of this.seen)if(n-v>3e5)this.seen.delete(k);
+      const on=this.friends().map(f=>this.isOn(f.id)).join();if(on!==this.onSig){this.onSig=on;this.emit('state')}},5000);
   }
+  fast(){return false}
+  bye(){for(const f of this.friends())this.send(f,{t:'bye'})}
   online(){return this.cl.some(c=>c.connected)}
-  isOn(id){return Date.now()-(this.last.get(id)||0)<62000}
+  isOn(id){return Date.now()-(this.last.get(id)||0)<((this.info.get(id)?.v||20)>20?33000:62000)}
   sub(t,key,fn){this.subs.set(t,{key,fn});for(const c of this.cl)if(c.connected)c.subscribe(t,{qos:1})}
   unsub(t){this.subs.delete(t);for(const c of this.cl)if(c.connected)c.unsubscribe(t)}
   pub(t,key,obj,id){const b=seal(key,t,{...obj,_:id||crypto.randomBytes(9).toString('base64')});for(const c of this.cl)if(c.connected)c.publish(t,b,{qos:1})}
@@ -65,6 +69,6 @@ class Net extends EventEmitter{
         const f={id:String(o.id),name:String(o.name||'PC').slice(0,40),secret:s.toString('base64')};this.emit('paired',f,true);res(f)});
       const go=()=>{if(++n>9){end();rej(Error('Code nicht gefunden. Ist die App beim Freund offen?'))}else this.pub(th,k,{t:'join',id:m.id,name:m.name,pub:e.pub})};
       const iv=setInterval(go,1300);setTimeout(go,150)})}
-  stop(){for(const f of this.friends())this.send(f,{t:'bye'});clearInterval(this.timer);setTimeout(()=>this.cl.forEach(c=>c.end(true)),250)}
+  stop(){this.bye();clearInterval(this.timer);setTimeout(()=>this.cl.forEach(c=>c.end(true)),250)}
 }
 module.exports={Net,normCode};

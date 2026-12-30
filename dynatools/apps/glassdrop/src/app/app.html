@@ -41,7 +41,7 @@ main{flex:1;min-width:0;padding:28px 30px;overflow:auto}
 .tile{cursor:pointer;transition:.25s}
 .tile .thumb{width:100%;aspect-ratio:1;border-radius:16px}
 .tile:hover .thumb{border-color:var(--line2);box-shadow:0 0 26px rgba(var(--fg),.12);transform:translateY(-2px)}
-.tile .thumb{transition:.25s}
+.tile .thumb{transition:.25s;position:relative}.pl{position:absolute;inset:0;margin:auto;width:44px;height:44px;padding:11px;border-radius:50%;background:rgba(0,0,0,.5)}.tile.gone{cursor:default}.tile.gone .thumb{opacity:.45}
 .tn{font-size:12.5px;font-weight:600;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ts{font-size:11.5px;color:var(--dim);margin-top:2px}
 .empty{padding:70px 20px;text-align:center;color:var(--mut)}
@@ -151,20 +151,20 @@ button:focus{outline:none}
   <div class="wbtn"><button onclick="gd.win('min')"><svg width="12" height="12"><path d="M1 6h10" stroke="currentColor" stroke-width="1.3"/></svg></button><button onclick="gd.win('max')"><svg width="12" height="12"><rect x="1.5" y="1.5" width="9" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button><button class="x" onclick="gd.win('close')"><svg width="12" height="12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.3"/></svg></button></div></div>
 <div class="shell">
   <nav class="glass">
-    <button class="nv on" data-v="inbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>Empfangen<span class="badge" id="badge">0</span></button>
-    <button class="nv" data-v="send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9m0 0l-4 4m4-4l4 4"/><path d="M4 9V6a2 2 0 012-2h12a2 2 0 012 2v3"/></svg>Senden</button>
+    <button class="nv on" data-v="send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9m0 0l-4 4m4-4l4 4"/><path d="M4 9V6a2 2 0 012-2h12a2 2 0 012 2v3"/></svg>Senden</button>
+    <button class="nv" data-v="inbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>Empfangen<span class="badge" id="badge">0</span></button>
     <button class="nv" data-v="connect"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Geräte<span class="badge" id="devbadge" style="background:rgba(var(--fg),.15);color:var(--strong);box-shadow:none">0</span></button>
     <button class="nv" data-v="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Einstellungen</button>
     <div class="status"><span class="dot" id="netdot"></span><b id="netst">Verbinde …</b><br><span id="ipline">–</span><br><span id="verline" style="color:var(--dim)"></span></div>
   </nav>
   <main>
-    <section class="view on" id="v-inbox">
+    <section class="view" id="v-inbox">
       <div class="head"><div><div class="h1">Empfangen</div><div class="sub">Alles, was du vom Handy gedroppt hast.</div></div>
         <button class="btn" onclick="gd.openPath(S.folder)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>Ordner öffnen</button></div>
       <div id="drops"></div>
     </section>
 
-    <section class="view" id="v-send">
+    <section class="view on" id="v-send">
       <div class="head"><div><div class="h1">Senden</div><div class="sub">Dateien droppen und an ein Handy, iPad oder einen PC senden.</div></div></div>
       <div class="zone glass" id="zone"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" style="stroke:var(--w)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></div>
         <h3>Dateien hier reinziehen</h3><p>oder klicken zum Auswählen · Bilder, Videos, alles</p>
@@ -236,9 +236,12 @@ const ago = t => { const s = (Date.now() - t) / 1000; if (s < 60) return 'gerade
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const extOf = n => (n.split('.').pop() || '').slice(0, 4).toUpperCase();
 const PHONE_SVG = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" style="stroke:var(--k)" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>';
+const noPic = el => { const s = document.createElement('span'); s.className = 'ext'; s.textContent = el.dataset.x; el.replaceWith(s); };
 function thumbHTML(f) {
-  if (f.kind === 'image') return `<img loading="lazy" src="${esc(f.url)}">`;
-  if (f.kind === 'video') return `<video muted preload="metadata" src="${esc(f.url)}#t=0.5"></video>`;
+  const x = `data-x="${esc(extOf(f.name))}" onerror="noPic(this)"`;
+  if (f.thumb) return `<img ${x} src="${esc(f.thumb)}">` + (f.kind === 'video' ? '<svg class="pl" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#fff"/></svg>' : '');
+  if (f.exists !== false && f.kind === 'image') return `<img ${x} loading="lazy" src="${esc(f.url)}">`;
+  if (f.exists !== false && f.kind === 'video') return `<video ${x} muted preload="metadata" src="${esc(f.url)}#t=0.5"></video>`;
   return `<span class="ext">${esc(extOf(f.name))}</span>`;
 }
 const PRESET_LABEL = { original: 'Original', ultra: '4K Ultra', hoch: 'Hoch · 1080p', mittel: 'Mittel · 720p', klein: 'Klein · 480p' };
@@ -267,15 +270,15 @@ function renderInbox(flashId) {
           <button class="ib" title="Löschen" onclick="delDrop('${d.id}')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg></button>
         </div></div>
       <div class="tiles">${d.files.map((f, i) => `
-        <div class="tile" onclick="openFile('${d.id}',${i})"><div class="thumb">${thumbHTML(f)}</div><div class="tn">${esc(f.name)}</div><div class="ts">${fmt(f.size)}</div></div>`).join('')}</div>
+        <div class="tile ${f.exists ? '' : 'gone'}" onclick="openFile('${d.id}',${i})"><div class="thumb">${thumbHTML(f)}</div><div class="tn">${esc(f.name)}</div><div class="ts">${f.exists ? fmt(f.size) : 'Verschoben oder gelöscht'}</div></div>`).join('')}</div>
     </div>`).join('');
   if (flashId) {
     const n = document.getElementById('d-' + flashId);
     if (n) { n.scrollIntoView({ behavior: 'smooth', block: 'start' }); n.classList.add('flash'); setTimeout(() => n.classList.remove('flash'), 2600); }
   }
 }
-function openFile(id, i) { const d = S.inbox.find(x => x.id === id); if (d) gd.openPath(d.files[i].path); }
-function openDir(id) { const d = S.inbox.find(x => x.id === id); if (d) gd.openPath(d.dir); }
+function openFile(id, i) { const d = S.inbox.find(x => x.id === id); if (d && d.files[i].exists) gd.openPath(d.files[i].path); }
+function openDir(id) { gd.openDropDir(id); }
 async function delDrop(id) { await gd.deleteDrop(id); S.inbox = S.inbox.filter(d => d.id !== id); renderInbox(); badge(); }
 
 // ---------- Geräte & Lobbys ----------

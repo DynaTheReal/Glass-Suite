@@ -140,7 +140,9 @@ app.whenReady().then(()=>{load();autostart();Menu.setApplicationMenu(null);
   net=new Net(()=>S,()=>S.friends);net.on('state',push);net.on('log',m=>{note('[netz]',m);if(T)console.log(m)});net.on('msg',onMsg);
   net.on('rename',(f,n)=>{f.name=n;save();push()});
   net.on('paired',n=>{const o=S.friends.find(x=>x.id===n.id);if(o)net.unwatch(o);const f={...n,nick:o?.nick,perm:o?o.perm:'control',alt:o?[...new Set([o.secret,...(o.alt||[])])].filter(x=>x!==n.secret).slice(0,2):[]};note('[code]','verknuepft mit',n.name);for(const x of S.friends)if(x.id!==n.id&&x.name===n.name&&!net.isOn(x.id)){net.unwatch(x);S.friends=S.friends.filter(y=>y!==x)};S.friends=[...S.friends.filter(x=>x.id!==n.id),f];save();net.watch(f);setTimeout(()=>net.hello(),600);push();if(ui&&!ui.isDestroyed())ui.webContents.send('paired',f.id)});
-  net.start();powerMonitor.on('resume',()=>net.cl.forEach(c=>c.reconnect()));
+  net.fast=()=>!!(ui&&!ui.isDestroyed()&&ui.isVisible());net.start();
+  powerMonitor.on('suspend',()=>net.bye());powerMonitor.on('resume',()=>{net.last.clear();push();net.cl.forEach(c=>c.reconnect())});
+  let seenUi=false;setInterval(()=>{const v=net.fast();if(v&&!seenUi)net.hello();seenUi=v},1000);
   try{tray=new Tray(ico().resize({width:32,height:32}));tray.setToolTip('GlassLink');tray.on('click',showUI);
     tray.setContextMenu(Menu.buildFromTemplate([{label:'Öffnen',click:showUI},{label:'Beenden',click:()=>{quitting=true;net.stop();for(const s of[...hosts.keys()])dropHost(s,true);setTimeout(()=>app.exit(0),400)}}]))}catch{}
   if(!process.argv.includes('--hidden'))showUI()});

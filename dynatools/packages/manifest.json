@@ -8,17 +8,17 @@
    "needs": 1
   },
   "glassdrop": {
-   "version": "1.5.2",
-   "file": "glassdrop-1.5.2.dyna",
-   "size": 378305,
-   "sha256": "fb8f3ea6d7d17def19dbdbe84b6f6ae68e4e658c7622e8c262eea2c073659b96",
+   "version": "1.5.3",
+   "file": "glassdrop-1.5.3.dyna",
+   "size": 380235,
+   "sha256": "30f7afa8f816b9aecb19c4e7c9a4a6a7f40c5702f42a10d516cb5946c4793351",
    "needs": 1
   },
   "glasslink": {
-   "version": "2.2.2",
-   "file": "glasslink-2.2.2.dyna",
-   "size": 53594,
-   "sha256": "28b47f07fc49555dd9636933f4f595f6991f287a588faf70a2e3f80e2e5fa8cc",
+   "version": "2.2.3",
+   "file": "glasslink-2.2.3.dyna",
+   "size": 53905,
+   "sha256": "af142c2da926a1619309968790798a1e84cc0e5a7ee71a2fc4a385b198fee265",
    "needs": 1
   },
   "rewind": {

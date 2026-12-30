@@ -67,7 +67,7 @@ window.gd && gd.on('toast', p => {
   document.getElementById('su').textContent = 'Tippe zum Öffnen · von ' + p.from;
   const th = document.getElementById('th');
   const f = p.first;
-  th.innerHTML = (f && f.kind === 'image') ? `<img src="${esc(f.url)}">` : (f && f.kind === 'video') ? `<video muted autoplay loop src="${esc(f.url)}"></video>`
+  th.innerHTML = (f && f.thumb) ? `<img src="${esc(f.thumb)}">` : (f && f.kind === 'image') ? `<img src="${esc(f.url)}">` : (f && f.kind === 'video') ? `<video muted autoplay loop src="${esc(f.url)}"></video>`
     : `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg>`;
   if (p.count > 1) th.innerHTML += `<span class="cnt">${p.count}</span>`;
   pop();

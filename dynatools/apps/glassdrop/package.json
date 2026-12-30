@@ -1,7 +1,7 @@
 {
   "name": "glassdrop",
   "productName": "GlassDrop",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "description": "GlassDrop – AirDrop zwischen Handy und PC",
   "main": "entry.js",
   "author": "GlassDrop",

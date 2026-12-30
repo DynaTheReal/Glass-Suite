@@ -1,7 +1,7 @@
 {
  "name": "GlassLink",
  "productName": "GlassLink",
- "version": "2.2.2",
+ "version": "2.2.3",
  "main": "entry.js",
  "dependencies": {
   "koffi": "^3.6.0",
