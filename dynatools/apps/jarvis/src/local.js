@@ -48,7 +48,7 @@ function one(s0, prev, ai) {
   if ((m = l.match(/^(?:schieb|verschieb|bring|mach|pack|zieh)\w* (.+?) auf (?:den |meinen |mein )?(anderen|zweiten|dritten|ersten|linken|rechten|mittleren|\d)\w*\.? ?(?:monitor|bildschirm)$/)) && winHit(m[1])) return R('window', { action: 'move', name: art(m[1]), monitor: m[2] });
   if ((m = l.match(/^minimier\w* (.+)$/)) && winHit(m[1])) return R('window', { action: 'minimize', name: art(m[1]) });
   if ((m = l.match(/^(?:beende|kill|töte|stoppe?) (?:den |das |die )?(?:task|prozess)(?: von| vom)? (.+)$/))) return R('kill_task', { name: art(m[1]) });
-  if ((m = l.match(/^schlie(?:ß|ss)\w* (.+)$/) || l.match(/^(?:mach|mache) (.+) zu$/) || l.match(/^(.+) (?:schließen|zumachen)$/)) && !/anzeige|alles|alle /.test(m[1]) && winHit(m[1])) return R('window', { action: 'close', name: art(m[1]) });
+  if ((m = l.match(/^schlie(?:ß|ss)\w* (.+)$/) || l.match(/^(?:mach|mache) (.+) zu$/) || l.match(/^(.+) (?:schließen|zumachen)$/)) && !/anzeige|alles|alle |(?<![\wäöüß])tabs?(?![\wäöüß])|claude/.test(m[1]) && m[1].split(' ').length < 6 && winHit(m[1])) return R('window', { action: 'close', name: art(m[1]) });
   // Apps und Seiten öffnen
   if ((m = l.match(/^(?:öffne|öffnen|starte|start|launch|zocke?|geh auf|gehe auf|öffnet) (.+)$/) || l.match(/^(?:mach|mache) (.+) auf$/) || l.match(/^(.+) (?:öffnen|starten|aufmachen|launchen)$/)) && !/ und |verlauf|einstellung.* von/.test(m[1])) {
     const mo = m[1].match(/^(.*?) auf (?:dem |den |meinem |meinen )?(anderen|zweiten|dritten|ersten|linken|rechten|mittleren|\d)\w*\.? ?(?:monitor|bildschirm)$/), q = art(mo ? mo[1] : m[1]), mon = mo ? { monitor: mo[2] } : {}, own = M.opener(q), site = Object.keys(SITES).find(x => Apps.score(q, x) > .85); if (own) { const to = own !== 'web' ? own : site && 'https://' + SITES[site]; if (to) return R('open', { name: to, ...mon }, q[0].toUpperCase() + q.slice(1)); } const h = appHit(q); if (h) return R('open', { name: h.name, ...mon }); const k = site; if (k) return R('open', { name: 'https://' + SITES[k], ...mon }, k[0].toUpperCase() + k.slice(1)); if (!ai) return R('open', { name: q, ...mon });
@@ -64,6 +64,7 @@ function one(s0, prev, ai) {
 const VERB = { open: 'öffne ', kill_task: 'beende den task ' }, WV = { close: 'schließ ', minimize: 'minimier ' };
 const verbOf = r => r && (VERB[r.tool] || r.tool === 'window' && WV[r.args.action]) || '';
 function plan(text, ai = true) {
+  { const C = require('./claude'); if (C.an() && (C.ausdruecklich(text) || C.art(text) === 'pc')) return null; }   // er will, dass Claude es mit der Maus macht
   const whole = one(text, null, ai), W1 = whole ? [whole] : null; if (whole && whole.text) return W1; if (whole && ['remember', 'widget', 'mc_spiel', 'minecraft', 'rezept', 'point', 'charts'].includes(whole.tool)) return W1;
   const list = clean(text).match(/^(?:öffne|starte|start|schlie(?:ß|ss)e?|beende|minimiere?)\s/i); let p = (list ? clean(text) : String(text)).split(/\s*(?:,? und (?:danach |dann |dabei |auch |noch )*|, (?:danach |dann ))/i).filter(Boolean); if (list) p = p.flatMap(x => x.split(/\s*,\s*/)).filter(x => x.trim()); if (p.length < 2 || p.length > 6) return W1;
   const tail = !list && clean(text).match(/\s(öffnen|starten|schließen|minimieren)$/i); if (tail) p = p.map(x => new RegExp(tail[1] + '[.!?]*$', 'i').test(x.trim()) ? x : x.trim() + ' ' + tail[1]);
