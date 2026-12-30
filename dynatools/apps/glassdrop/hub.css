@@ -1,4 +1,12 @@
-/* Nur in DynaTools: Rahmen weg, Glas-Stil wie Rewind */
-.title,.nohub,#fx,.orb{display:none!important}html,body{background:transparent!important}body{font-family:Inter,"Segoe UI Variable Text","Segoe UI",sans-serif!important}.shell{padding-top:6px!important}
-.nv.on{background:linear-gradient(90deg,rgba(255,255,255,.15),rgba(255,255,255,.045))!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 0 26px rgba(88,150,255,.16)!important}.nv.on .badge{background:#fff!important;color:#000!important}
-.btn.primary,.tg.on,.chip.on,.lchip.on{box-shadow:0 0 0 1px rgba(255,255,255,.4),0 0 28px rgba(88,150,255,.5)!important}.ad.on .ac{box-shadow:0 0 34px rgba(88,150,255,.7)!important}.dot{box-shadow:0 0 12px rgb(88,150,255)!important}
+/* Nur in DynaTools: Rahmen weg, Design vom Hauptfenster */
+.title,.nohub,#fx,.orb{display:none!important}html,body{background:transparent!important}body{font-family:Inter,"Segoe UI Variable Text","Segoe UI",sans-serif!important}.shell{padding-top:6px!important}.qr{background:#fff!important}
+.nv.on{background:linear-gradient(90deg,rgba(var(--fg),.15),rgba(var(--fg),.045))!important;color:var(--strong)!important;box-shadow:inset 0 0 0 1px rgba(var(--fg),.1),0 0 26px rgba(var(--dt,88,150,255),.16)!important}.nv.on .badge{background:var(--w)!important;color:var(--k)!important}
+.btn.primary,.tg.on,.chip.on,.lchip.on{box-shadow:0 0 0 1px rgba(var(--fg),.4),0 0 28px rgba(var(--dt,88,150,255),.5)!important}.ad.on .ac{box-shadow:0 0 34px rgba(var(--dt,88,150,255),.7)!important}.dot{box-shadow:0 0 12px rgb(var(--dt,88,150,255))!important}
+html[data-dt=claude]{--fg:250,249,245;--tx:250,249,245;--w:#faf9f5;--k:#1f1e1d;--strong:#faf9f5;--txt:#faf9f5;--mut:#c2c0b6;--dim:#9c9a92;--line:#3e3d3a;--line2:#4a4945}
+html[data-dt=claude] .glass{background:#30302e!important;backdrop-filter:none!important;box-shadow:none!important}html[data-dt=claude] .glass::before{display:none}html[data-dt=claude] .nv.on{background:#3a3937!important;box-shadow:none!important}
+html[data-dt=claude] :is(.btn.primary,.tg.on,.chip.on,.lchip.on,.ad.on .ac,.dot){box-shadow:none!important}html[data-dt=claude] nav.glass{background:#1f1e1d!important}
+html[data-dt=glass]{--fg:13,24,48;--tx:13,24,48;--w:rgb(var(--dt));--k:#fff;--strong:#0b1530;--txt:#0d1830;--mut:rgba(13,24,48,.66);--dim:rgba(13,24,48,.5);--line:rgba(13,24,48,.12);--line2:rgba(13,24,48,.2)}
+html[data-dt=glass] :is(.glass,.drop,.row,.status,.field,.keycap){background:linear-gradient(160deg,rgba(255,255,255,.66),rgba(255,255,255,.36) 60%,rgba(255,255,255,.5))!important;border-color:rgba(255,255,255,.85)!important;box-shadow:0 12px 34px rgba(40,60,120,.12),inset 0 1px 0 #fff!important}
+html[data-dt=glass] .btn:not(.primary){background:rgba(255,255,255,.6)!important;border-color:rgba(255,255,255,.95)!important;box-shadow:0 4px 14px rgba(40,60,120,.09)}html[data-dt=glass] .nv.on{background:rgba(255,255,255,.75)!important;box-shadow:0 6px 18px rgba(40,60,120,.12)!important}html[data-dt=glass] .zone{border-color:rgba(var(--dt),.45)!important}html[data-dt=glass] .pcode{text-shadow:none}
+html[data-dt=dglass] .glass{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 55%,rgba(255,255,255,.09))!important;border-color:rgba(255,255,255,.18)!important}
+html[data-dt=dglass]{--mut:rgba(244,244,246,.72);--dim:rgba(244,244,246,.56)}

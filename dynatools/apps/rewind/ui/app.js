@@ -93,8 +93,9 @@ function renderFsBox() {
 }
 function applySkin(s) {
   if (!s) return; const d = document.documentElement;
-  const sk = s.skin || 'glass', ti = s.tint || 'blau', lg = s.logo || 1;
-  const skd = s.dark ? 'd' + sk : sk;
+  const h = window.dtTheme; // DynaTools gibt das Design für alle Apps vor
+  const sk = s.skin || 'glass', ti = h ? (h.design === 'glass' ? h.tint : 'blau') : s.tint || 'blau', lg = s.logo || 1;
+  const skd = h ? (h.design === 'claude' ? 'dminimal' : h.design === 'glass' && h.light ? 'glass' : 'dglass') : s.dark ? 'd' + sk : sk;
   if (d.dataset.skin !== skd) d.dataset.skin = skd;
   const db = document.getElementById('darkBtn'); if (db) { db.title = s.dark ? 'Heller Modus' : 'Dunkelmodus'; db.innerHTML = s.dark ? DARK_I.sun : DARK_I.moon; }
   if (d.dataset.tint !== ti) d.dataset.tint = ti;
@@ -103,6 +104,7 @@ function applySkin(s) {
   document.querySelectorAll('img.applogo, .brand img, .hero img').forEach(i => { if (!i.src.endsWith(src.slice(2))) i.src = src; });
 }
 const DARK_I = { moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>', sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3L7 7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7"/></svg>' };
+addEventListener('dt-theme', () => applySkin(S.settings || {}));
 async function toggleDark() { await set({ dark: !S.settings.dark }, false); applySkin(S.settings); $$('[data-dark]').forEach(b => b.classList.toggle('on', (b.dataset.dark === '1') === !!S.settings.dark)); }
 const SKINS = [['glass', 'Liquid Glass', 'Glas und Farben'], ['minimal', 'Minimalistisch', 'Schlicht und ruhig']];
 const TINTS = [['blau', '#2f7bff'], ['lila', '#8a3dff'], ['pink', '#ff3d8b'], ['mint', '#00b08c'], ['sunset', '#ff6a3d'], ['aqua', '#00a0d6'], ['graphit', '#3c465a']];
@@ -494,7 +496,7 @@ function renderSettings(keepScroll) {
       <div class="set"><div class="lbl"><b>Stimme mit aufnehmen</b><span>Dein Mikro landet als eigene Spur unter dem Clip – im Editor löschbar</span></div>${tg('voice', s.voice !== false)}</div>
       <div class="set"><div class="lbl"><b>Monitor für Clips</b><span>Nur dieser Bildschirm landet im Clip</span></div><select class="field" id="clipMon" style="width:190px"><option value="auto">Hauptbildschirm</option></select></div>
     </div>
-    <div class="sec glass">
+    <div class="sec glass nohub">
       <h3><i>${I('spark')}</i>Design</h3><p class="desc">So sieht Rewind aus</p>
       <div class="set"><div class="lbl"><b>Helligkeit</b><span>Geht auch oben rechts mit dem Mond</span></div><div class="seg"><button data-dark="0" class="${s.dark ? '' : 'on'}">Hell</button><button data-dark="1" class="${s.dark ? 'on' : ''}">Dunkel</button></div></div>
       <div class="skins">${SKINS.map(([v, n, d]) => `<button class="skin sk-${v} ${(s.skin || 'glass') === v ? 'on' : ''}" data-skin="${v}"><div class="pv"><i></i><s></s><u></u></div><b>${n}</b><span>${d}</span></button>`).join('')}</div>

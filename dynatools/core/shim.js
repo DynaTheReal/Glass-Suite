@@ -23,11 +23,13 @@ class Embedded extends EventEmitter {
     this.webContents = this.view.webContents; this.id = this.webContents.id;
     owner.set(this.webContents.id, m); m.embedded = this;
     const css = path.join(m.dir, 'hub.css');
-    this.webContents.on('dom-ready', () => { if (fs.existsSync(css)) this.webContents.insertCSS(fs.readFileSync(css, 'utf8')).catch(() => {}); });
+    this.webContents.on('dom-ready', () => { this.webContents.insertCSS(host.themeCss()).catch(() => {}); this.theme(); if (fs.existsSync(css)) this.webContents.insertCSS(fs.readFileSync(css, 'utf8')).catch(() => {}); });
     this.webContents.once('did-finish-load', () => setTimeout(() => { this.ready = true; if (!this.dead) { this.auto = true; this.emit('ready-to-show'); this.auto = false; host.changed(); } }, 60));
     this.webContents.on('render-process-gone', () => { if (!this.dead && !m.stopping) setTimeout(() => { try { this.webContents.reload(); } catch {} }, 800); });
     host.attach(this);
   }
+  // gemeinsames Design für alle Apps (Einstellungen von DynaTools)
+  theme() { if (!this.dead) this.webContents.executeJavaScript(`(()=>{const d=document.documentElement,t=window.dtTheme=${JSON.stringify(host.theme())};d.dataset.dt=t.design==='glass'&&!t.light?'dglass':t.design;d.dataset.dtint=t.tint;dispatchEvent(new Event('dt-theme'))})()`).catch(() => {}); }
   loadFile(f, o) { return this.webContents.loadFile(f, o); }
   show() { host.open(this.m.id, this.auto); } showInactive() { this.show(); } focus() { this.webContents.focus(); }
   hide() { host.hide(); } close() { this.emit('close', { preventDefault() {} }); }

@@ -1,10 +1,10 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><title>DynaTools</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' file: data:">
-<link rel="stylesheet" href="ui.css"></head><body>
+<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="ui.css"></head><body>
 <div class="amb"></div><canvas id="p"></canvas>
 <header><img src="img/dyna.png" alt=""><b>DynaTools</b><span class="drag"></span>
 <button data-w="min" aria-label="Minimieren"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><button data-w="max" aria-label="Maximieren"><svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.6"/></svg></button><button data-w="close" class="x" aria-label="In den Hintergrund"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></header>
 <aside><nav id="nav"></nav><i class="fill"></i><button id="upd" class="up" hidden></button>
-<button class="app" id="set"><span class="ic gear"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></span><span>Einstellungen</span></button></aside>
+<button class="app" id="set" title="Einstellungen" aria-label="Einstellungen"><span class="ic gear"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></span></button></aside>
 <main id="main"></main>
 <script src="particles.js"></script><script src="ui.js"></script></body></html>

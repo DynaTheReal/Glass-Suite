@@ -18,6 +18,7 @@ Wichtig:
 
 - `DYNA` gibt es nur in DynaTools (`typeof DYNA !== 'undefined'`). Dort: kein eigener Autostart, keine eigenen Updates, kein Deinstallieren.
 - `hub.css` gilt nur in DynaTools (Glas-Stil, eigener Rahmen weg).
+- Das Design gilt für alle Apps und kommt aus den DynaTools-Einstellungen: `html[data-dt]` ist `black`, `claude`, `glass` (hell) oder `dglass` (dunkel), die Akzentfarbe ist `rgb(var(--dt))`. Jede App braucht dafür Regeln in ihrer `hub.css`.
 - `dyna.js` in den einzelnen Apps zeigt die Umzugs-Seite. Ohne DynaTools tut die Datei nichts, und das muss so bleiben.
 - Pakete enthalten kein `node_modules`. Braucht eine App ein neues npm-Paket oder eine andere Laufzeit, ist ein neues DynaTools-Setup nötig: `base` in `package.json` und `needs` in `dyna.json` erhöhen.
 - In DynaTools läuft Electron 45 mit koffi 3. koffi 2 stürzt dort ab. Das einzelne Rewind nutzt Electron 33 mit koffi 2, der Code in `src/win.js` muss mit beiden gehen.

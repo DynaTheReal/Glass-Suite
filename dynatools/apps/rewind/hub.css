@@ -1,4 +1,8 @@
-/* Nur in DynaTools: eigener Rahmen weg, Hintergrund vom Hauptfenster */
+/* Nur in DynaTools: eigener Rahmen weg, Hintergrund und Design vom Hauptfenster */
 .titlebar,.nohub{display:none!important}.shell{grid-template-rows:minmax(0,1fr)!important}.brand{margin-top:6px!important;-webkit-app-region:no-drag!important}
-html[data-skin="dglass"],html[data-skin="dglass"] body{background:transparent!important}html[data-skin="dglass"] .ambient,html[data-skin="dglass"] canvas.particles{display:none!important}
-html[data-skin="dglass"] .setup{background:transparent!important;backdrop-filter:none!important}html[data-skin="dglass"] body:has(.setup:not([hidden])) .shell{visibility:hidden}
+html,html body{background:transparent!important}.ambient,canvas.particles{display:none!important}
+.setup{background:transparent!important;backdrop-filter:none!important}body:has(.setup:not([hidden])) .shell{visibility:hidden}
+html[data-dt=claude]{--bg:#262624;--fg:250,249,245;--text:#faf9f5;--strong:#faf9f5;--mute:#c2c0b6;--dim:#9c9a92;--line:#3e3d3a;--line-2:#4a4945;--hi:#faf9f5;--on:#1f1e1d;--acc:217,119,87;--brandtx:linear-gradient(#faf9f5,#faf9f5)}
+html[data-dt=claude] .glass{background:#30302e!important;border-color:#3e3d3a!important}html[data-dt=claude] nav a.on{background:#30302e!important;box-shadow:inset 0 0 0 1px #3e3d3a!important}
+html[data-dt=claude] nav a.on::before{background:#d97757!important}html[data-dt=claude] :is(.st-meter i,.ram .rbar i,.track .fill,.cstat .rbar i){background:#d97757!important}html[data-dt=claude] select.field option{background:#30302e}
+html[data-dt=dglass]{--mute:rgba(244,244,246,.72)!important;--dim:rgba(244,244,246,.56)!important}

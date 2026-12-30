@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const { pathToFileURL } = require('url');
 const shim = require('./shim'), old = require('./old'), upd = require('./upd');
 const { base: BASE, data: DATA, cmp } = global.DT;
-const RAIL = 108, TOP = 40, LINK = path.join(DATA, 'link.json'), HUB = path.join(DATA, 'hub.json'), BAD = path.join(DATA, 'bad.json');
+const RAIL = 60, TOP = 40, LINK = path.join(DATA, 'link.json'), HUB = path.join(DATA, 'hub.json'), BAD = path.join(DATA, 'bad.json');
 const HIDDEN = process.argv.includes('--hidden'), PAGE = 'https://github.com/DynaTheReal/Glass-Suite/tree/main/dynatools';
 const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const write = (f, v) => { try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.t', JSON.stringify(v, null, 1)); fs.renameSync(f + '.t', f); } catch (e) { console.log('[save]', e.message); } };
@@ -16,7 +16,13 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns,CalculateNativeWinOcclusion');
 app.userAgentFallback = app.userAgentFallback.replace(/ (Electron|DynaTools)\/\S+/gi, '');
 
-let win = null, tray = null, cur = 'rewind', quitting = false, hub = { autostart: true, ...read(HUB, {}) };
+let win = null, tray = null, cur = 'rewind', quitting = false, hub = { autostart: true, design: 'black', tint: 'blau', light: false, ...read(HUB, {}) };
+const TINTS = ['blau', 'lila', 'pink', 'mint', 'sunset', 'aqua', 'graphit'], theme = () => ({ design: hub.design, tint: hub.tint, light: hub.design === 'glass' && !!hub.light });
+const winBg = () => hub.design === 'claude' ? '#262624' : hub.design === 'glass' ? (hub.light ? '#eef3fb' : '#0a0d16') : '#050608';
+function setTheme(k, v) {
+  if (k === 'design' && ['black', 'claude', 'glass'].includes(v)) hub.design = v; else if (k === 'tint' && TINTS.includes(v)) hub.tint = v; else if (k === 'light') hub.light = !!v; else return;
+  write(HUB, hub); win.setBackgroundColor(winBg()); for (const a of apps.values()) if (emb(a.id)) emb(a.id).theme(); push();
+}
 const apps = new Map(); // id -> { info, dir, version, state, m }
 let link = read(LINK, { apps: {} }); link.apps = link.apps || {}; link.exe = process.execPath;
 const L = id => link.apps[id] = link.apps[id] || {};
@@ -81,7 +87,7 @@ function layout() {
 }
 function createWin() {
   const b = hub.bounds || {};
-  win = new BrowserWindow({ width: b.width || 1420, height: b.height || 880, x: b.x, y: b.y, minWidth: 1160, minHeight: 720, frame: false, show: false, backgroundColor: '#050608', title: 'DynaTools', icon: path.join(__dirname, 'img', process.platform === 'win32' ? 'dyna.ico' : 'dyna.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
+  win = new BrowserWindow({ width: b.width || 1420, height: b.height || 880, x: b.x, y: b.y, minWidth: 1160, minHeight: 720, frame: false, show: false, backgroundColor: winBg(), title: 'DynaTools', icon: path.join(__dirname, 'img', process.platform === 'win32' ? 'dyna.ico' : 'dyna.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
   win.loadFile(path.join(__dirname, 'ui.html'));
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.on('resize', layout); win.on('focus', () => push()); win.on('blur', () => push()); win.on('maximize', () => push()); win.on('unmaximize', () => push());
@@ -100,6 +106,7 @@ function open(id) {
   } finally { opening = false; }
 }
 shim.setHost({
+  theme, themeCss: () => fs.readFileSync(path.join(__dirname, 'theme.css'), 'utf8'),
   win: () => win, visible: id => !!win && win.isVisible() && cur === id, hide: () => win.hide(), choice: id => L(id).choice,
   attach: e => win.contentView.addChildView(e.view), detach: e => { try { win.contentView.removeChildView(e.view); } catch {} },
   changed: () => { layout(); push(); },
@@ -147,7 +154,7 @@ async function manual() { if (Date.now() - auto < 60000) return; auto = Date.now
 
 // ---------- Oberfläche ----------
 const icons = new Map(), icon = a => { const f = path.join(a.dir, a.info.icon); if (!icons.has(f)) icons.set(f, pathToFileURL(f).href); return icons.get(f); };
-const state = () => ({ cur, focus: win.isFocused(), max: win.isMaximized(), version: global.DT.coreVersion, autostart: hub.autostart, checking, lastCheck, working, checkErr, needBase, restart: !!coreNew, core: !!found.core,
+const state = () => ({ cur, theme: theme(), light: !!hub.light, focus: win.isFocused(), max: win.isMaximized(), version: global.DT.coreVersion, autostart: hub.autostart, checking, lastCheck, working, checkErr, needBase, restart: !!coreNew, core: !!found.core,
   apps: list().map(a => ({ id: a.id, name: a.info.name, desc: a.info.desc, does: a.info.does, twice: a.info.twice, icon: icon(a), version: a.info.version, on: a.state === 'on', ready: !!(emb(a.id) && emb(a.id).ready), need: need(a), choice: L(a.id).choice || null, old: old.installed(a.info), busy: a.busy || null, error: a.error || '', update: found[a.id] ? found[a.id].version : null })) });
 let pt = null; function push() { layout(); if (pt) return; pt = setTimeout(() => { pt = null; if (win && !win.isDestroyed()) win.webContents.send('hub:state', state()); }, 30); }
 const mine = e => win && e.sender === win.webContents;
@@ -158,7 +165,7 @@ ipcMain.on('hub:do', (e, a, x, y) => {
   else if (a === 'open') open(x); else if (a === 'on') activate(x); else if (a === 'off') deactivate(x);
   else if (a === 'decide' && ['uninstall', 'deactivate', 'both', 'back'].includes(y)) decide(x, y);
   else if (a === 'check') check(); else if (a === 'update') (async () => { for (const id of x ? [x] : Object.keys(found)) await applyUpd(id); })();
-  else if (a === 'restart') { app.relaunch(); quit(); } else if (a === 'page') shell.openExternal(PAGE);
+  else if (a === 'theme') setTheme(x, y); else if (a === 'restart') { app.relaunch({ args: process.argv.slice(1).filter(v => v !== '--hidden') }); quit(); } else if (a === 'page') shell.openExternal(PAGE);
   else if (a === 'autostart') { hub.autostart = !hub.autostart; write(HUB, hub); old.autostart(hub.autostart); push(); }
 });
 
@@ -177,5 +184,5 @@ app.whenReady().then(() => {
   for (const t of [15000, 60000]) setTimeout(() => { for (const x of list()) if (L(x.id).choice === 'deactivate' && L(x.id).on && old.installed(x.info)) old.deactivate(x.info, true); }, t);
   setTimeout(() => { global.DT.coreOk(); check(); }, 20000); setInterval(check, 30 * 60000);
   old.autostart(hub.autostart);
-  if (process.env.DT_TEST) require(process.env.DT_TEST)({ apps, shim, open, activate, deactivate, decide, check, applyUpd, state, win: () => win, quit, found: () => found, manual, link: () => link });
+  if (process.env.DT_TEST) require(process.env.DT_TEST)({ apps, shim, open, activate, deactivate, decide, check, applyUpd, state, setTheme, win: () => win, quit, found: () => found, manual, link: () => link });
 });
