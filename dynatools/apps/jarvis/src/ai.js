@@ -20,7 +20,7 @@ function punish(c, e) {
 const free = c => !dead.has(c.key) && !(cool.get(cid(c)) > Date.now());
 function chain(mode, all) {
   const ks = p => S.cfg.keys.filter(k => k.provider === p).map(k => k.key), gem = GEM.flatMap(m => ks('gemini').map(key => ({ p: 'gemini', key, model: m }))), grq = GRQ.flatMap(m => ks('groq').map(key => ({ p: 'groq', key, model: m }))), ort = ORT.flatMap(m => ks('openrouter').map(key => ({ p: 'openrouter', key, model: m })));
-  const vision = mode === 'vision', first = S.cfg.prefer; const l = vision ? [...gem, ...grq.filter(c => /qwen/.test(c.model)), ...ort] : first === 'gemini' ? [...gem, ...grq, ...ort] : [...grq, ...gem, ...ort];
+  const best = m => /flash$/.test(m.model) ? 0 : 1, vision = mode === 'vision' || mode === 'point', first = S.cfg.prefer; const l = vision ? [...(mode === 'point' ? [...gem].sort((a, b) => best(a) - best(b)) : gem), ...grq.filter(c => /qwen/.test(c.model)), ...ort] : first === 'gemini' ? [...gem, ...grq, ...ort] : [...grq, ...gem, ...ort];
   return all ? l : l.filter(free);
 }
 // ---------- Formate ----------

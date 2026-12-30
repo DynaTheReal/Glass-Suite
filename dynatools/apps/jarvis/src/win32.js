@@ -12,6 +12,7 @@ const KI = koffi.struct(Q + 'KEYBDINPUT', { wVk: 'uint16', wScan: 'uint16', dwFl
 const INPUT = koffi.struct(Q + 'INPUT', { type: 'uint32', ki: KI });
 const EnumProc = koffi.proto('bool __stdcall ' + Q + 'EnumProc(intptr_t h, intptr_t l)');
 const f = (lib, s) => lib.func('__stdcall ' + s.split('|')[1], s.split('|')[0], s.split('|')[2] ? s.split('|')[2].split(',') : []);
+const CURSOR = koffi.struct(Q + 'CURSORINFO', { cb: 'uint32', flags: 'uint32', cur: 'intptr_t', x: 'int32', y: 'int32' }), GetCursorInfo = u.func(`bool __stdcall GetCursorInfo(_Inout_ ${Q}CURSORINFO *c)`), GetClipCursor = u.func(`bool __stdcall GetClipCursor(_Out_ ${Q}RECT *r)`), GetSystemMetrics = u.func('int __stdcall GetSystemMetrics(int i)');
 const GetForegroundWindow = u.func('intptr_t __stdcall GetForegroundWindow()'), GetWindowThreadProcessId = u.func('uint32 __stdcall GetWindowThreadProcessId(intptr_t h, _Out_ uint32 *pid)'),
   GetWindowTextW = u.func('int __stdcall GetWindowTextW(intptr_t h, _Out_ uint16 *s, int n)'), GetClassNameW = u.func('int __stdcall GetClassNameW(intptr_t h, _Out_ uint16 *s, int n)'),
   GetWindowRect = u.func(`bool __stdcall GetWindowRect(intptr_t h, _Out_ ${Q}RECT *r)`), IsWindowVisible = u.func('bool __stdcall IsWindowVisible(intptr_t h)'), IsIconic = u.func('bool __stdcall IsIconic(intptr_t h)'),
@@ -51,6 +52,17 @@ function focus(h) {
   BringWindowToTop(h); SetForegroundWindow(h);
   if (a && a !== me) AttachThreadInput(me, a, false); if (b && b !== me && b !== a) AttachThreadInput(me, b, false); return GetForegroundWindow() === h;
 }
+const nap = ms => new Promise(r => setTimeout(r, ms));
+// Holt ein Fenster wirklich nach vorne. War es minimiert, wird es groß gemacht. Prüft, ob es geklappt hat.
+async function raise(h) {
+  if (IsIconic(h)) { const big = !!(GetWindowLongW(h, -16) & 0x10000); ShowWindow(h, big ? 3 : 9); await nap(120); if (IsIconic(h)) { PostMessageW(h, 0x112, big ? 0xF030 : 0xF120, 0); await nap(250); } if (IsIconic(h)) return false; }
+  if (!IsWindowVisible(h)) ShowWindow(h, 5); if (focus(h)) return true; await nap(80); keybd_event(0x12, 0, 0, 0); keybd_event(0x12, 0, 2, 0); if (focus(h)) return true; await nap(120); return GetForegroundWindow() === h;
+}
+// Ist die Maus vom Spiel gefangen? Dann ist kein Menü offen.
+function mouseCaught(h) {
+  const c = { cb: koffi.sizeof(CURSOR), flags: 0, cur: 0, x: 0, y: 0 }; if (GetCursorInfo(c) && (!(c.flags & 1) || !c.cur)) return true;
+  const r = {}; if (!GetClipCursor(r)) return false; const w = rect(h), sw = GetSystemMetrics(78), sh = GetSystemMetrics(79); return (r.r - r.l < sw - 4 || r.b - r.t < sh - 4) && r.l >= w.x - 2 && r.t >= w.y - 2 && r.r <= w.x + w.w + 2 && r.b <= w.y + w.ht + 2;
+}
 const show = (h, c) => ShowWindow(h, c), close = h => PostMessageW(h, 0x10, 0, 0);
 function place(h, r, max) { ShowWindow(h, 4); SetWindowPos(h, 0, r.x, r.y, r.w, r.h, 0x14); if (max) ShowWindow(h, 3); }
 const top = (h, on) => SetWindowPos(h, on ? -1 : -2, 0, 0, 0, 0, 0x13);
@@ -60,6 +72,7 @@ for (let i = 1; i <= 24; i++) VK['f' + i] = 111 + i; for (let i = 0; i < 10; i++
 const EXT = new Set([33, 34, 35, 36, 37, 38, 39, 40, 45, 46, 91, 173, 174, 175, 176, 177, 178, 179]);
 const key = (vk, up) => keybd_event(vk, MapVirtualKeyW(vk, 0) & 255, (up ? 2 : 0) | (EXT.has(vk) ? 1 : 0), 0);
 function keys(combo) { const ks = String(combo).toLowerCase().split('+').map(x => VK[x.trim()]).filter(Boolean); if (!ks.length || ks.length !== String(combo).split('+').length) return false; ks.forEach(v => key(v)); ks.reverse().forEach(v => key(v, true)); return true; }
+const down = c => String(c).split('+').forEach(x => VK[x] && key(VK[x])), up = c => String(c).split('+').reverse().forEach(x => VK[x] && key(VK[x], true));
 function type(t) { const n = koffi.sizeof(INPUT); for (const c of t) for (let i = 0; i < c.length; i++) { const sc = c.charCodeAt(i), mk = fl => ({ type: 1, ki: { wVk: c === '\n' ? 13 : 0, wScan: c === '\n' ? 0 : sc, dwFlags: fl | (c === '\n' ? 0 : 4), time: 0, extra: 0, pad: 0 } }); SendInput(1, [mk(0)], n); SendInput(1, [mk(2)], n); } }
 // ---------- Ton (Core Audio) ----------
 const guid = s => { const p = s.split('-'), b = Buffer.alloc(16); b.writeUInt32LE(parseInt(p[0], 16), 0); b.writeUInt16LE(parseInt(p[1], 16), 4); b.writeUInt16LE(parseInt(p[2], 16), 6); Buffer.from(p[3] + p[4], 'hex').copy(b, 8); return b; };
@@ -82,4 +95,4 @@ const BLOB = koffi.struct(Q + 'DATA_BLOB', { n: 'uint32', p: 'void *' }), crypt 
 const Prot = crypt.func(`bool __stdcall CryptProtectData(${Q}DATA_BLOB *a, void *d, void *e, void *r, void *u, uint32 f, _Out_ ${Q}DATA_BLOB *o)`), Unprot = crypt.func(`bool __stdcall CryptUnprotectData(${Q}DATA_BLOB *a, void *d, void *e, void *r, void *u, uint32 f, _Out_ ${Q}DATA_BLOB *o)`);
 const dp = (fn, b) => { const o = {}; if (!fn({ n: b.length, p: b }, null, null, null, null, 1, o)) throw Error('Schutz fehlgeschlagen'); const r = Buffer.from(koffi.decode(o.p, koffi.array('uint8', o.n))); LocalFree(o.p); return r; };
 const protect = s => dp(Prot, Buffer.from(s, 'utf8')).toString('base64'), unprotect = s => dp(Unprot, Buffer.from(s, 'base64')).toString('utf8');
-module.exports = { protect, unprotect, WIN, koffi, foreground, windows, processes, kill, focus, show, close, place, top, scroll, keys, type, volume, sessions, rect, VK };
+module.exports = { raise, mouseCaught, down, up, protect, unprotect, WIN, koffi, foreground, windows, processes, kill, focus, show, close, place, top, scroll, keys, type, volume, sessions, rect, VK };

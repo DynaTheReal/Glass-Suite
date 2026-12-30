@@ -13,8 +13,26 @@ async function page(u, js, ms = 9000) {   // echter unsichtbarer Browser, wenn d
   try { await Promise.race([w.loadURL(u).catch(() => {}), new Promise(r => setTimeout(r, ms))]); await new Promise(r => setTimeout(r, 500)); return await Promise.race([w.webContents.executeJavaScript(js), new Promise((_, x) => setTimeout(() => x(Error('zu langsam')), 5000))]); } finally { try { w.destroy(); } catch {} if (hidden === w) hidden = null; }
 }
 const first = ps => new Promise(r => { let n = ps.length; if (!n) r([]); for (const p of ps) p.then(x => { if (x && x.length) r(x); else if (!--n) r([]); }, () => { if (!--n) r([]); }); });
-async function search(q) {   // alle Suchen gleichzeitig, die schnellste gewinnt
-  const e = encodeURIComponent(q), ok = p => p.then(l => l.filter(x => x.title && pub(x.url))); const r = await first([ok(get('https://html.duckduckgo.com/html/?kl=de-de&q=' + e, 3500).then(x => x.text()).then(ddg)), ok(get('https://www.bing.com/search?setlang=de&cc=DE&q=' + e, 3500).then(x => x.text()).then(bing))]); if (r.length) return r;
+const STOP = new Set('der die das ein eine einen dem den des und oder ist sind war was wer wie wo wann welche welcher welches für von vom im in auf mit zu zum zur mir mich mal bitte such suche raus heraus finde zeig zeige gibt es beste besten the of and for'.split(' '));
+const terms = s => [...new Set(String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{3,}/g) || [])].filter(w => !STOP.has(w)), hit = (ws, s) => { const t = ' ' + terms(s).join(' ') + ' '; return ws.length ? ws.filter(w => t.includes(' ' + w.slice(0, Math.max(4, w.length - 2)))).length / ws.length : 1; };
+const tidy = q => String(q).replace(/^(?:(?:kannst|könntest) du |bitte |mal |ey |jarvis,? |dann |und )+/i, '').replace(/^(?:such|suche|google|finde|guck|schau)\w*(?: mir| mal| bitte| nach| im internet)*\s+/i, '').replace(/\s+(?:raus|heraus|bitte|für mich)(?=\s|$)/gi, '').replace(/[?.!]+$/, '').trim() || q;
+// Sucht überall gleichzeitig und nimmt nur Treffer, die wirklich zur Frage passen
+async function search(q0) {
+  const q = tidy(q0), ws = terms(q), rank = l => { const u = new Set(); return l.map((x, i) => ({ ...x, s: hit(ws, x.title + ' ' + x.text) - i * .015 })).sort((a, b) => b.s - a.s).filter(x => !u.has(x.url) && u.add(x.url)); };
+  let l = rank(await search1(q)); const good = () => l.length && l[0].s > .45; if (!good()) l = rank([...l, ...await Promise.race([wiki(q).catch(() => []), new Promise(r => setTimeout(() => r([]), 2500))])]);
+  if (!good()) try { l = rank([...l, ...bing(await page('https://www.bing.com/search?setlang=de&cc=DE&q=' + encodeURIComponent(q), 'document.documentElement.outerHTML', 4000))]); } catch {}
+  const top = l.filter(x => x.s > .24); return top.length ? top : l.slice(0, 3);
+}
+// Liest aus einer Seite nur die Stelle, die zur Frage passt
+async function passage(u, q, max = 700) { const r = await get(u, 2600); if (!/html|text/.test(r.headers.get('content-type') || '')) return ''; const t = strip(await r.text()), ws = terms(q), ps = []; for (let i = 0; i < Math.min(t.length, 60000); i += 350) ps.push([i, hit(ws, t.slice(i, i + 700))]); const b = ps.sort((a, c) => c[1] - a[1] || a[0] - c[0])[0]; return b && b[1] > .3 ? t.slice(b[0], b[0] + max) : ''; }
+// Die Musik-Charts von heute, mit Covern (offizielle Liste von Apple Music, ohne Anmeldung)
+async function charts(cc = 'de', n = 10) {
+  try { const j = await (await get(`https://rss.marketingtools.apple.com/api/v2/${cc}/music/most-played/${n > 10 ? 25 : 10}/songs.json`, 5000)).json(), l = j.feed.results.map(x => ({ title: x.name, artist: x.artistName, cover: String(x.artworkUrl100 || '').replace(/\/\d+x\d+bb/, '/500x500bb') })); if (l.length) return l.slice(0, n); } catch {}
+  const j = await (await get(`https://itunes.apple.com/${cc}/rss/topsongs/limit=${n}/json`, 6000)).json(); return j.feed.entry.map(x => ({ title: x['im:name'].label, artist: x['im:artist'].label, cover: String(x['im:image'].slice(-1)[0].label).replace(/\/\d+x\d+bb/, '/500x500bb') }));
+}
+async function load(u) { if (!pub(u)) return null; const r = await get(u, 5000), ct = (r.headers.get('content-type') || '').split(';')[0]; if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(ct)) return null; return { src: `data:${ct};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}` }; }
+async function search1(q) {   // alle Suchen gleichzeitig. Kommt eine zuerst, darf die andere noch kurz nachliefern
+  const e = encodeURIComponent(q), ok = p => p.then(l => l.filter(x => x.title && pub(x.url))); const all = [], ps = [ok(get('https://html.duckduckgo.com/html/?kl=de-de&q=' + e, 3500).then(x => x.text()).then(ddg)), ok(get('https://www.bing.com/search?setlang=de&cc=DE&q=' + e, 3500).then(x => x.text()).then(bing))].map(p => p.then(l => { all.push(...l); return l; })); if ((await first(ps)).length) { await Promise.race([Promise.allSettled(ps), new Promise(r => setTimeout(r, 450))]); return all; }
   return first([ok(page('https://www.bing.com/search?setlang=de&cc=DE&q=' + e, 'document.documentElement.outerHTML', 4000).then(bing)), ok(wiki(q))]);
 }
 const strip = h => { const m = h.match(/<(?:article|main)[\s>][\s\S]*<\/(?:article|main)>/i); return ent((m && m[0].length > 1500 ? m[0] : h).replace(/<(script|style|noscript|svg|nav|header|footer|form|aside)[\s>][\s\S]*?<\/\1>/gi, ' ').replace(/<\/(p|li|h\d|tr|div)>/gi, ' \n ')); };
@@ -25,4 +43,4 @@ async function images(q) { const e = encodeURIComponent(q), ways = [async () => 
 async function image(q, used = new Set()) {   // lädt das erste Bild, das wirklich geht
   const l = await images(q); for (const i of l.slice(0, 5)) { if (used.has(i.full)) continue; for (const u of [i.full, i.thumb]) { if (!pub(u)) continue; try { const r = await get(u, 3500, { accept: 'image/avif,image/webp,image/png,image/jpeg,*/*' }), ct = (r.headers.get('content-type') || '').split(';')[0]; if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(ct)) continue; const b = Buffer.from(await r.arrayBuffer()); if (b.length < 3000 || b.length > 7e6) continue; used.add(i.full); return { src: `data:${ct};base64,${b.toString('base64')}`, page: pub(i.page) ? i.page : '' }; } catch {} } } return null;
 }
-module.exports = { search, read, image, images, pub, _: { ddg, bing, imgs, strip } };
+module.exports = { passage, charts, load, tidy, search, read, image, images, pub, _: { ddg, bing, imgs, strip } };
