@@ -1,5 +1,5 @@
 // Sofort-Befehle: gehen ohne KI, ohne Limit und ohne Wartezeit
-const M = require('./gedaechtnis'), Mc = require('./minecraft'), Sp = require('./spiel'), Rz = require('./rezepte'), S = require('./store');
+const M = require('./gedaechtnis'), Mc = require('./minecraft'), Sp = require('./spiel'), Wi = require('./widgets'), Rz = require('./rezepte'), S = require('./store');
 const Re = require('./rechnen'), T = require('./tools'), Apps = require('./apps'), W = require('./win32');
 const N = { null: 0, ein: 1, eins: 1, eine: 1, einen: 1, einer: 1, einem: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, fünfzehn: 15, zwanzig: 20, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90, hundert: 100, 'halbe': .5, 'anderthalb': 1.5 };
 const num = s => { const x = String(s).toLowerCase(); return x in N ? N[x] : parseFloat(x.replace(',', '.')); }, NR = '(\\d+(?:[.,]\\d+)?|' + Object.keys(N).join('|') + ')';
@@ -10,6 +10,7 @@ const art = s => s.replace(/^(?:die app |das programm |das spiel |das tool |die 
 const appHit = (q, min = .84) => { const r = Apps.find(art(q)); if (!r.length) return null; const lead = r[0].s - (r[1] ? r[1].s : 0); return r[0].s >= min || (r[0].s > .7 && lead > .1) ? r[0].a : null; };
 const winHit = q => { try { const r = Apps.find(art(q), W.windows(), w => [w.title, w.exe.replace(/\.exe$/i, ''), w.title.split(/ [-–—|] /).pop()]); return r.length && r[0].s > .8 ? r[0].a : null; } catch { return null; } };
 // Gibt { tool, args, say, show } zurück oder null. Macht selbst noch nichts.
+const sekBis = at => { const [h, m] = at.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0); if (d <= new Date()) d.setDate(d.getDate() + 1); return Math.round((d - Date.now()) / 1000); };
 function one(s0, prev, ai) {
   const s = clean(s0), l = s.toLowerCase(); if (!l) return null; let m; const sec = secs(l), at = l.match(/\bum (\d{1,2})(?:[:. ](\d{2}))? ?uhr(?: (\d{2}))?/), zeit = sec ? { seconds: sec } : at ? { at: at[1] + ':' + (at[2] || at[3] || '00') } : null, R = (tool, args, show) => ({ tool, args, show });
   // Merken: wird sofort gespeichert, ohne dass eine KI es vergessen kann
@@ -35,6 +36,8 @@ function one(s0, prev, ai) {
   // PC aus und so
   if (/^(?:(?:fahr|schalt|mach)\w* )?(?:den |meinen )?(?:pc|computer|rechner)(?![\wäöüß]).*(?<![\wäöüß])(?:aus|runter|herunter|herunterfahren|ausschalten)(?![\wäöüß])|^(?:herunterfahren|runterfahren)(?![\wäöüß])/.test(l) && !/bildschirm/.test(l)) { const z = zeit || (prev && prev.tool === 'timer' ? { seconds: prev.args.seconds, at: prev.args.at } : {}); return R('power', { action: 'shutdown', ...z }); }
   if (/^(?:(?:starte?|mach) )?(?:den |meinen )?(?:pc|computer|rechner) (?:neu|neu starten|neustarten)|^neustart(?:en)?(?: pc)?$/.test(l)) return R('power', { action: 'restart', ...(zeit || {}) }); if (/^(?:sperr\w* )?(?:den |meinen )?(?:pc|bildschirm|computer)(?: sperren)?$/.test(l) && /sperr/.test(l)) return R('power', { action: 'lock' }, 'Gesperrt');
+  // Timer, Zähler und andere Anzeigen, die stehen bleiben
+  const wg = Wi.plan(l, sec || (zeit && zeit.at ? sekBis(zeit.at) : 0)); if (wg) return wg;
   // Timer
   if (zeit && /(?<![\wäöüß])(?:timer|wecker|stoppuhr)(?![\wäöüß])/.test(l) && !/\bwie|wann\b/.test(l)) return R('timer', { action: 'add', ...zeit, text: 'Timer' });
   if (zeit && (m = l.match(/^erinner\w* mich\b.*?(?<![\wäöüß])(?:an|dass|daran,? dass)\s+(.+)$/) || l.match(/^erinner\w* mich(?<![\wäöüß])(?: in | um )[^a-z]*(?:\w+ )?(?:minuten?|stunden?|uhr) (.+)$/))) { const t = m[1].replace(/(?<![\wäöüß])(?:in \S+ (?:minuten?|stunden?|sekunden?)|um \d+(?::\d+)? ?uhr)(?![\wäöüß])/g, '').replace(/^(?:an|dass|das|den|die|zum) /, '').trim(); if (t) return R('timer', { action: 'add', ...zeit, text: t[0].toUpperCase() + t.slice(1) }); }
@@ -61,7 +64,7 @@ function one(s0, prev, ai) {
 const VERB = { open: 'öffne ', kill_task: 'beende den task ' }, WV = { close: 'schließ ', minimize: 'minimier ' };
 const verbOf = r => r && (VERB[r.tool] || r.tool === 'window' && WV[r.args.action]) || '';
 function plan(text, ai = true) {
-  const whole = one(text, null, ai), W1 = whole ? [whole] : null; if (whole && whole.text) return W1; if (whole && ['remember', 'mc_spiel', 'minecraft', 'rezept', 'point', 'charts'].includes(whole.tool)) return W1;
+  const whole = one(text, null, ai), W1 = whole ? [whole] : null; if (whole && whole.text) return W1; if (whole && ['remember', 'widget', 'mc_spiel', 'minecraft', 'rezept', 'point', 'charts'].includes(whole.tool)) return W1;
   const list = clean(text).match(/^(?:öffne|starte|start|schlie(?:ß|ss)e?|beende|minimiere?)\s/i); let p = (list ? clean(text) : String(text)).split(/\s*(?:,? und (?:danach |dann |dabei |auch |noch )*|, (?:danach |dann ))/i).filter(Boolean); if (list) p = p.flatMap(x => x.split(/\s*,\s*/)).filter(x => x.trim()); if (p.length < 2 || p.length > 6) return W1;
   const tail = !list && clean(text).match(/\s(öffnen|starten|schließen|minimieren)$/i); if (tail) p = p.map(x => new RegExp(tail[1] + '[.!?]*$', 'i').test(x.trim()) ? x : x.trim() + ' ' + tail[1]);
   const o = []; for (const x of p) { let r = one(x, o[o.length - 1], ai); const v = verbOf(o[o.length - 1]); if (v && (!r || r.say)) r = one(v + x, null, ai); if (!r) return W1; o.push(r); } return o;
