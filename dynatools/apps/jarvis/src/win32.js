@@ -78,6 +78,13 @@ function type(t) { const n = koffi.sizeof(INPUT); for (const c of t) for (let i 
 // Zweite Maus: kurz hin, klicken, und seine eigene Maus steht wieder da, wo sie war
 const curPos = () => { const c = { cb: koffi.sizeof(CURSOR), flags: 0, cur: 0, x: 0, y: 0 }; return GetCursorInfo(c) ? { x: c.x, y: c.y } : null; };
 function click(x, y, art) { const o = curPos(), [a, b] = art === 'rechts' ? [8, 16] : [2, 4]; SetCursorPos(x, y); for (let i = 0; i < (art === 'doppelt' ? 2 : 1); i++) { mouse_event(a, 0, 0, 0, 0); mouse_event(b, 0, 0, 0, 0); } if (o) setTimeout(() => SetCursorPos(o.x, o.y), 60); return true; }
+// Für Minecraft: Maus relativ schieben, Taste halten, Innenfläche vom Fenster
+const schub = (dx, dy) => mouse_event(1, dx >>> 0, dy >>> 0, 0, 0), knopf = (b, an) => mouse_event(b === 'rechts' ? (an ? 8 : 16) : (an ? 2 : 4), 0, 0, 0, 0), zeig = (x, y) => SetCursorPos(x, y);
+const POINT = koffi.struct(Q + 'POINT', { x: 'int', y: 'int' }), GetClientRect = u.func(`bool __stdcall GetClientRect(intptr_t h, _Out_ ${Q}RECT *r)`), ClientToScreen = u.func(`bool __stdcall ClientToScreen(intptr_t h, _Inout_ ${Q}POINT *p)`);
+function innen(h) { const r = {}, p = { x: 0, y: 0 }; if (!GetClientRect(h, r) || !ClientToScreen(h, p)) return null; return { x: p.x, y: p.y, w: r.r, h: r.b }; }
+// Hält ein anderes Programm diese Datei gesperrt? (Minecraft sperrt so die offene Welt)
+const CreateFileW = k.func('intptr_t __stdcall CreateFileW(str16 n, uint32 a, uint32 s, intptr_t q, uint32 c, uint32 f, intptr_t t)'), LockFile = k.func('bool __stdcall LockFile(intptr_t h, uint32 a, uint32 b, uint32 c, uint32 d)'), UnlockFile = k.func('bool __stdcall UnlockFile(intptr_t h, uint32 a, uint32 b, uint32 c, uint32 d)');
+function gesperrt(p) { const h = CreateFileW(p, 0xC0000000, 7, 0, 3, 0, 0); if (Number(h) === -1) return false; try { if (!LockFile(h, 0, 0, 1, 0)) return true; UnlockFile(h, 0, 0, 1, 0); return false; } finally { CloseHandle(h); } }
 async function drag(x, y, x2, y2) { const o = curPos(); SetCursorPos(x, y); mouse_event(2, 0, 0, 0, 0); await nap(60); for (let i = 1; i <= 16; i++) { SetCursorPos(Math.round(x + (x2 - x) * i / 16), Math.round(y + (y2 - y) * i / 16)); await nap(14); } await nap(60); mouse_event(4, 0, 0, 0, 0); if (o) SetCursorPos(o.x, o.y); return true; }
 function wheelAt(x, y, n) { const o = curPos(); SetCursorPos(x, y); mouse_event(0x800, 0, 0, n * 120, 0); if (o) setTimeout(() => SetCursorPos(o.x, o.y), 60); return true; }
 // ---------- Ton (Core Audio) ----------
@@ -101,4 +108,4 @@ const BLOB = koffi.struct(Q + 'DATA_BLOB', { n: 'uint32', p: 'void *' }), crypt 
 const Prot = crypt.func(`bool __stdcall CryptProtectData(${Q}DATA_BLOB *a, void *d, void *e, void *r, void *u, uint32 f, _Out_ ${Q}DATA_BLOB *o)`), Unprot = crypt.func(`bool __stdcall CryptUnprotectData(${Q}DATA_BLOB *a, void *d, void *e, void *r, void *u, uint32 f, _Out_ ${Q}DATA_BLOB *o)`);
 const dp = (fn, b) => { const o = {}; if (!fn({ n: b.length, p: b }, null, null, null, null, 1, o)) throw Error('Schutz fehlgeschlagen'); const r = Buffer.from(koffi.decode(o.p, koffi.array('uint8', o.n))); LocalFree(o.p); return r; };
 const protect = s => dp(Prot, Buffer.from(s, 'utf8')).toString('base64'), unprotect = s => dp(Unprot, Buffer.from(s, 'base64')).toString('utf8');
-module.exports = { click, drag, wheelAt, raise, mouseCaught, down, up, protect, unprotect, WIN, koffi, foreground, windows, processes, kill, focus, show, close, place, top, scroll, keys, type, volume, sessions, rect, VK };
+module.exports = { gesperrt, schub, knopf, zeig, innen, click, drag, wheelAt, raise, mouseCaught, down, up, protect, unprotect, WIN, koffi, foreground, windows, processes, kill, focus, show, close, place, top, scroll, keys, type, volume, sessions, rect, VK };

@@ -1,5 +1,5 @@
 // Sofort-Befehle: gehen ohne KI, ohne Limit und ohne Wartezeit
-const M = require('./gedaechtnis'), Mc = require('./minecraft'), Rz = require('./rezepte'), S = require('./store');
+const M = require('./gedaechtnis'), Mc = require('./minecraft'), Sp = require('./spiel'), Rz = require('./rezepte'), S = require('./store');
 const Re = require('./rechnen'), T = require('./tools'), Apps = require('./apps'), W = require('./win32');
 const N = { null: 0, ein: 1, eins: 1, eine: 1, einen: 1, einer: 1, einem: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, fünfzehn: 15, zwanzig: 20, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90, hundert: 100, 'halbe': .5, 'anderthalb': 1.5 };
 const num = s => { const x = String(s).toLowerCase(); return x in N ? N[x] : parseFloat(x.replace(',', '.')); }, NR = '(\\d+(?:[.,]\\d+)?|' + Object.keys(N).join('|') + ')';
@@ -16,6 +16,7 @@ function one(s0, prev, ai) {
   const re = Re.rechne(s0); if (re) return { say: re.say, text: re.text };
   const mk = !ai && M.wish(s0); if (mk) return R('remember', { text: mk });
   // Minecraft: Befehl in den Chat oder Rezept zeigen
+  const sp = Sp.plan(s0); if (sp) return R('mc_spiel', sp);
   const mc = Mc.plan(s0); if (mc) { const { show, ...a } = mc; return R('minecraft', { ...a, fest: true }, show); }
   if (Rz.ASK.test(l) && /minecraft|craft|rezept/.test(l) && !/ohne|welche|alle/.test(l)) { const id = Rz.inText(l); if (id) return R('rezept', { id }); }
   // Draufzeigen: „Welcher davon ist der Diamantblock?“
@@ -60,7 +61,7 @@ function one(s0, prev, ai) {
 const VERB = { open: 'öffne ', kill_task: 'beende den task ' }, WV = { close: 'schließ ', minimize: 'minimier ' };
 const verbOf = r => r && (VERB[r.tool] || r.tool === 'window' && WV[r.args.action]) || '';
 function plan(text, ai = true) {
-  const whole = one(text, null, ai), W1 = whole ? [whole] : null; if (whole && whole.text) return W1; if (whole && ['remember', 'minecraft', 'rezept', 'point', 'charts'].includes(whole.tool)) return W1;
+  const whole = one(text, null, ai), W1 = whole ? [whole] : null; if (whole && whole.text) return W1; if (whole && ['remember', 'mc_spiel', 'minecraft', 'rezept', 'point', 'charts'].includes(whole.tool)) return W1;
   const list = clean(text).match(/^(?:öffne|starte|start|schlie(?:ß|ss)e?|beende|minimiere?)\s/i); let p = (list ? clean(text) : String(text)).split(/\s*(?:,? und (?:danach |dann |dabei |auch |noch )*|, (?:danach |dann ))/i).filter(Boolean); if (list) p = p.flatMap(x => x.split(/\s*,\s*/)).filter(x => x.trim()); if (p.length < 2 || p.length > 6) return W1;
   const tail = !list && clean(text).match(/\s(öffnen|starten|schließen|minimieren)$/i); if (tail) p = p.map(x => new RegExp(tail[1] + '[.!?]*$', 'i').test(x.trim()) ? x : x.trim() + ' ' + tail[1]);
   const o = []; for (const x of p) { let r = one(x, o[o.length - 1], ai); const v = verbOf(o[o.length - 1]); if (v && (!r || r.say)) r = one(v + x, null, ai); if (!r) return W1; o.push(r); } return o;

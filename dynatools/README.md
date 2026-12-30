@@ -46,3 +46,5 @@ Wichtig:
 - `src/bau.js` baut in Minecraft: Formen werden zu einer `.mcfunction` im Datenpaket `jarvis` der offenen Einzelspieler-Welt. `src/bloecke.json` ist die Blockliste für 26.4.1 (misode/mcmeta, Zweig `summary`), bei neuen Versionen neu erzeugen.
 - `src/modell.js` und `src/modell/` bauen 3D-Modelle (manifold-3d, Apache 2.0, liegt bei) und öffnen sie in Bambu Studio. `src/rechnen.js` rechnet ohne KI.
 - In Antworten ist `**fett**` die eigentliche Antwort und wird blau gezeigt.
+
+Jarvis 1.5.0, Minecraft: `spiel.js` spielt von Hand (Position über F3+C, Blöcke und Inventar aus der Welt nach kurzem Pausieren, `welt.js`). Welt offen = `session.lock` ist gesperrt, nicht über das Log prüfen. Auf Servern steuert er absichtlich nicht. „Mit Command“ nimmt sofort `/place template` oder `/place structure`.
