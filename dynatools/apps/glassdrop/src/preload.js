@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('gd', {
   win: (a) => ipcRenderer.send('win', a),
   infoToast: (p) => ipcRenderer.send('info-toast', p),
   toastClick: (id) => ipcRenderer.send('toast-click', id),
+  gotSize: (h) => ipcRenderer.send('got-size', h), gotClose: () => ipcRenderer.send('got-close'), showDrop: (id, i) => ipcRenderer.send('show-drop', id, i),
+  dropAct: inv('drop-act'), dropDrag: (id, i) => ipcRenderer.send('drop-drag', id, i),
   toastClose: () => ipcRenderer.send('toast-close'),
   toastAnswer: (ok) => ipcRenderer.send('toast-answer', ok),
   popupSize: (w, h) => ipcRenderer.send('popup-size', w, h),

@@ -64,7 +64,7 @@ const PRESETS = {
 const IMG_EXT = ['.jpg', '.jpeg', '.png', '.webp', '.bmp', '.tif', '.tiff', '.heic', '.heif', '.avif', '.gif'];
 const VID_EXT = ['.mp4', '.mov', '.m4v', '.webm', '.mkv', '.avi', '.3gp', '.wmv'];
 const kindOf = n => { const e = path.extname(n).toLowerCase(); return IMG_EXT.includes(e) ? 'image' : VID_EXT.includes(e) ? 'video' : 'file'; };
-const safeName = n => String(n || 'Datei').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/^\.+/, '').slice(0, 180) || 'Datei';
+const safeName = n => String(n || 'Datei').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/^\.+/, '').slice(0, 180) || 'Datei';
 
 function runFF(args) {
   return new Promise((res, rej) => {
@@ -346,7 +346,117 @@ ipcMain.handle('set-cfg', (_e, patch) => {
 ipcMain.handle('new-code', () => { cfg.pairCode = code6(); cfg.trusted = []; saveCfg(); return cfg.pairCode; });
 ipcMain.handle('firewall', () => setupFirewall());
 ipcMain.on('win', (_e, a) => { if (!mainWin) return; if (a === 'min') mainWin.minimize(); else if (a === 'max') mainWin.isMaximized() ? mainWin.unmaximize() : mainWin.maximize(); else mainWin.hide(); });
-ipcMain.on('toast-click', (_e, id) => { hideToast(); showMain(id); });
+ipcMain.on('toast-click', (_e, id) => { hideToast(); if (id) openGot(id); else showMain(); });
+
+// Bilder in der Zwischenablage: altes und neues Electron (DynaTools) haben verschiedene Befehle dafür
+async function clipWriteImage(img) {
+  if (clipboard.writeImage) return clipboard.writeImage(img);
+  const { ClipboardItem } = require('electron');
+  await clipboard.write([new ClipboardItem({ 'image/png': new Blob([img.toPNG()], { type: 'image/png' }) })]);
+}
+async function clipReadImage() {
+  if (clipboard.readImage) return clipboard.readImage();
+  try { for (const it of await clipboard.read()) { const ty = it.types.find(x => x.startsWith('image/')); if (ty) return nativeImage.createFromBuffer(Buffer.from(await (await it.getType(ty)).arrayBuffer())); } } catch {}
+  return null;
+}
+// ---------- Empfangen-Popup: Datei ansehen und passende Knöpfe ----------
+let gotWin = null, gotOpen = false;
+const RUN_EXT = ['.exe', '.msi', '.bat', '.cmd', '.com', '.scr', '.ps1', '.vbs', '.vbe', '.js', '.jse', '.wsf', '.hta', '.reg', '.lnk', '.msix', '.appx', '.ahk', '.pif', '.cpl'];
+const PACK_EXT = ['.zip', '.tar', '.tgz', '.tar.gz'], TXT_EXT = ['.txt', '.md', '.json', '.csv', '.log', '.ini', '.xml', '.yml', '.yaml', '.html', '.css', '.py', '.lua'];
+const AUD_EXT = ['.mp3', '.wav', '.m4a', '.ogg', '.flac', '.aac', '.opus', '.wma'];
+const extn = f => /\.tar\.gz$/i.test(f.name) ? '.tar.gz' : path.extname(f.name).toLowerCase();
+function actionsFor(f) {
+  const e = extn(f), save = ['save', 'In Downloads speichern'], dir = ['explorer', 'Im Explorer zeigen'], as = ['saveas', 'Speichern unter …'], cp = ['copyfile', 'Datei kopieren'];
+  if (!fs.existsSync(f.path)) return [];
+  if (e === '.exe' || e === '.msi') return [['run', (e === '.exe' ? 'EXE' : 'Installer') + ' herunterladen und ausführen'], ['save', 'Nur herunterladen'], dir, as, cp];
+  if (RUN_EXT.includes(e)) return [save, ['run', 'Speichern und ausführen'], dir, cp];
+  if (f.kind === 'image') return [['open', 'Bild öffnen'], save, ['copyimg', 'Bild kopieren'], dir, as];
+  if (f.kind === 'video') return [['open', 'Video abspielen'], save, cp, dir, as];
+  if (AUD_EXT.includes(e)) return [['open', 'Anhören'], save, cp, dir, as];
+  if (PACK_EXT.includes(e)) return [['unzip', 'Entpacken und Ordner öffnen'], ['open', 'Öffnen'], save, dir, cp];
+  if (e === '.apk') return [save, dir, as, cp];
+  if (TXT_EXT.includes(e)) return [['open', 'Öffnen'], ['copytext', 'Text kopieren'], save, dir, as];
+  return [['open', 'Öffnen'], save, dir, as, cp];
+}
+const pubDrop = d => ({ id: d.id, from: d.from, files: d.files.map(f => ({ name: f.name, size: f.size, kind: f.kind, ext: path.extname(f.name).slice(1, 6).toUpperCase(), url: fileUrl(f.path), thumb: f.thumb && fs.existsSync(f.thumb) ? fileUrl(f.thumb) : '', exists: fs.existsSync(f.path), run: RUN_EXT.includes(extn(f)), actions: actionsFor(f) })) });
+function createGot() {
+  gotWin = new BrowserWindow({
+    width: 516, height: 520, frame: false, transparent: true, resizable: false, movable: false, show: false, skipTaskbar: true, alwaysOnTop: true,
+    hasShadow: false, fullscreenable: false, minimizable: false, maximizable: false, title: 'GlassDrop',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
+  });
+  gotWin.setAlwaysOnTop(true, 'screen-saver');
+  gotWin.on('closed', () => { gotWin = null; gotOpen = false; });
+  gotWin.loadFile(path.join(__dirname, 'app', 'got.html'));
+}
+function openGot(id, i) {
+  const d = db.inbox.find(x => x.id === id); if (!d) return showMain();
+  d.files.forEach(relocate);
+  if (!gotWin || gotWin.isDestroyed()) createGot();
+  d.seen = true; saveDb(); updateTray();
+  if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('inbox-changed');
+  const go = () => { gotOpen = true; placeGot(gotWin.getBounds().height); gotWin.webContents.send('got', pubDrop(d), i || 0); gotWin.show(); gotWin.focus(); };
+  if (gotWin.webContents.isLoading()) gotWin.webContents.once('did-finish-load', go); else go();
+}
+function placeGot(h) {
+  const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  gotWin.setBounds({ x: Math.round(a.x + (a.width - 516) / 2), y: a.y, width: 516, height: Math.min(Math.round(h), a.height) });
+}
+const isGot = e => gotWin && !gotWin.isDestroyed() && e.sender === gotWin.webContents;
+ipcMain.on('got-size', (e, h) => { if (isGot(e) && h > 100 && h < 1200) placeGot(h); });
+ipcMain.on('got-close', e => { if (isGot(e)) { gotOpen = false; gotWin.hide(); } });
+ipcMain.on('show-drop', (_e, id, i) => openGot(id, i));
+const freeName = (dir, name) => { const p = path.parse(name); let o = path.join(dir, name), i = 2; while (fs.existsSync(o)) o = path.join(dir, `${p.name} (${i++})${p.ext}`); return o; };
+async function toDownloads(f) {
+  const dir = app.getPath('downloads');
+  if (path.dirname(f.path).toLowerCase() === dir.toLowerCase()) return f.path; // liegt schon dort
+  const same = path.join(dir, f.name);
+  if (f.saved && fs.existsSync(f.saved) && fs.statSync(f.saved).size === f.size) return f.saved;
+  const out = freeName(dir, path.basename(same)); await fs.promises.copyFile(f.path, out); f.saved = out; saveDb(); return out;
+}
+const psRun = (cmd, file, o = {}) => new Promise((res, rej) => exec(`powershell -NoProfile -NonInteractive -STA -Command "${cmd}"`, { windowsHide: true, timeout: o.ms || 15000, env: { ...process.env, GD_FILE: file, GD_OUT: o.GD_OUT || '' } }, e => e ? rej(e) : res()));
+const opened = async (p, ok) => { const e = await shell.openPath(p); return e ? { err: 'Windows konnte die Datei nicht öffnen.' } : { ok, close: true }; };
+ipcMain.handle('drop-act', async (e, id, i, a) => {
+  if (!isGot(e)) return { err: 'Das hat nicht geklappt.' };
+  const d = db.inbox.find(x => x.id === id), f = d && d.files[i];
+  if (!f) return { err: 'Die Datei gibt es nicht mehr.' };
+  try {
+    if (a === 'all') { let n = 0; for (const x of d.files) if (fs.existsSync(x.path)) { await toDownloads(x); n++; } return { ok: n + ' Dateien in Downloads gespeichert', close: true }; }
+    if (!fs.existsSync(f.path)) return { err: 'Die Datei wurde verschoben oder gelöscht.' };
+    if (!actionsFor(f).some(x => x[0] === a)) return { err: 'Das geht mit dieser Datei nicht.' };
+    if (a === 'open') return await opened(f.path, 'Geöffnet');
+    if (a === 'run') return await opened(await toDownloads(f), 'In Downloads gespeichert und gestartet');
+    if (a === 'save') { await toDownloads(f); return { ok: 'In Downloads gespeichert', close: true }; }
+    if (a === 'explorer') { shell.showItemInFolder(f.path); return { ok: 'Im Explorer geöffnet', close: true }; }
+    if (a === 'saveas') {
+      const r = await dialog.showSaveDialog(gotWin, { defaultPath: path.join(app.getPath('downloads'), f.name) });
+      if (r.canceled || !r.filePath) return { cancel: true };
+      if (path.resolve(r.filePath) !== path.resolve(f.path)) await fs.promises.copyFile(f.path, r.filePath);
+      return { ok: 'Gespeichert', close: true };
+    }
+    if (a === 'copyimg') {
+      let img = nativeImage.createFromPath(f.path);
+      if (img.isEmpty()) { const t = path.join(TMP, 'copy.png'); try { await runFF(['-y', '-i', f.path, '-frames:v', '1', '-update', '1', t]); img = nativeImage.createFromPath(t); } catch {} }
+      if (img.isEmpty()) return { err: 'Dieses Bild kann ich nicht kopieren.' };
+      await clipWriteImage(img); return { ok: 'Bild kopiert, mit Strg + V einfügen', close: true };
+    }
+    if (a === 'copytext') { if (f.size > 5e6) return { err: 'Der Text ist zu groß zum Kopieren.' }; await clipboard.writeText(fs.readFileSync(f.path, 'utf8').replace(/^\ufeff/, '')); return { ok: 'Text kopiert', close: true }; }
+    if (a === 'copyfile') { await psRun('Set-Clipboard -LiteralPath $env:GD_FILE', f.path); return { ok: 'Datei kopiert, mit Strg + V einfügen', close: true }; }
+    if (a === 'unzip') {
+      const out = freeName(app.getPath('downloads'), f.name.replace(/(\.tar)?\.[^.]+$/i, '') || 'Entpackt'); fs.mkdirSync(out, { recursive: true });
+      const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
+      let ok = await new Promise(res => { const p = spawn(tar, ['-xf', f.path, '-C', out], { windowsHide: true, stdio: 'ignore' }); p.on('error', () => res(false)); p.on('close', c => res(c === 0)); });
+      if (!ok && extn(f) === '.zip' && process.platform === 'win32') ok = await psRun("Expand-Archive -LiteralPath $env:GD_FILE -DestinationPath $env:GD_OUT -Force -ErrorAction Stop", f.path, { GD_OUT: out, ms: 180000 }).then(() => true, () => false);
+      if (!ok) { fs.rmSync(out, { recursive: true, force: true }); return { err: 'Entpacken hat nicht geklappt. Nimm „Öffnen“.' }; }
+      return await opened(out, 'Entpackt in Downloads');
+    }
+  } catch { return { err: 'Das hat nicht geklappt.' }; }
+});
+ipcMain.on('drop-drag', (e, id, i) => {
+  const d = isGot(e) && db.inbox.find(x => x.id === id), f = d && d.files[i]; if (!f || !fs.existsSync(f.path)) return;
+  let ic = nativeImage.createFromPath(f.thumb && fs.existsSync(f.thumb) ? f.thumb : ICON); if (ic.isEmpty()) ic = nativeImage.createFromPath(ICON);
+  try { e.sender.startDrag({ file: f.path, icon: ic.resize({ width: 64 }) }); } catch {}
+});
 ipcMain.on('toast-close', () => { if (askResolve) askResolve(false); hideToast(); });
 ipcMain.on('info-toast', (_e, p) => toastSend('toast-info', p, 4500));
 
@@ -432,7 +542,7 @@ function clipFileList() {
 ipcMain.handle('clipboard-files', async () => {
   const files = await clipFileList();
   if (files.length) return files.map(info);
-  const img = await clipboard.readImage();
+  const img = await clipReadImage();
   if (img && !img.isEmpty()) {
     const p = path.join(CLIP, `Zwischenablage ${stamp()}.png`);
     fs.writeFileSync(p, img.toPNG()); return [info(p)];
@@ -448,7 +558,7 @@ ipcMain.handle('clipboard-files', async () => {
   return [];
 });
 
-if (HUB) DYNA.busy(async () => rx.size > 0 || popupOpen || !!askResolve || !!(mainWin && !mainWin.isDestroyed() && await mainWin.webContents.executeJavaScript('sending||selected.length>0')));
+if (HUB) DYNA.busy(async () => rx.size > 0 || popupOpen || gotOpen || !!(toastWin && !toastWin.isDestroyed() && toastWin.isVisible()) || !!askResolve || !!(mainWin && !mainWin.isDestroyed() && await mainWin.webContents.executeJavaScript('sending||selected.length>0')));
 // ---------- Start ----------
 app.whenReady().then(() => {
   const firstRun = !cfg.lastVersion;
@@ -458,6 +568,7 @@ app.whenReady().then(() => {
   createTray();
   createToast();
   createPopup();
+  createGot();
   registerHotkey(cfg.hotkey);
   createMain(!isHidden || !!app._justUpdated);
   // höchstens einmal von selbst fragen, danach nur noch über den Knopf

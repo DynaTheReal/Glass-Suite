@@ -41,6 +41,7 @@ main{flex:1;min-width:0;padding:28px 30px;overflow:auto}
 .tile{cursor:pointer;transition:.25s}
 .tile .thumb{width:100%;aspect-ratio:1;border-radius:16px}
 .tile:hover .thumb{border-color:var(--line2);box-shadow:0 0 26px rgba(var(--fg),.12);transform:translateY(-2px)}
+.gotbar{display:none;align-items:center;gap:14px;padding:12px 14px;margin-bottom:22px;border-radius:20px;border:1px solid var(--line2);background:rgba(var(--fg),.07);box-shadow:0 0 34px rgba(var(--fg),.1);animation:in .45s}.gotbar.on{display:flex}.gotbar .thumb{width:46px;height:46px}.gx{flex:1;min-width:0}.gx b{display:block;font-size:15px;color:var(--strong)}.gx span{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gotbar .btn{height:40px}
 .tile .thumb{transition:.25s;position:relative}.pl{position:absolute;inset:0;margin:auto;width:44px;height:44px;padding:11px;border-radius:50%;background:rgba(0,0,0,.5)}.tile.gone{cursor:default}.tile.gone .thumb{opacity:.45}
 .tn{font-size:12.5px;font-weight:600;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ts{font-size:11.5px;color:var(--dim);margin-top:2px}
@@ -158,6 +159,7 @@ button:focus{outline:none}
     <div class="status"><span class="dot" id="netdot"></span><b id="netst">Verbinde …</b><br><span id="ipline">–</span><br><span id="verline" style="color:var(--dim)"></span></div>
   </nav>
   <main>
+    <div class="gotbar" id="gotbar"><div class="thumb" id="gbt"></div><div class="gx"><b>Du hast etwas empfangen</b><span id="gbs"></span></div><button class="btn primary" id="gbo">Ansehen</button><button class="ib" id="gbx" title="Schließen"><svg width="14" height="14"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
     <section class="view" id="v-inbox">
       <div class="head"><div><div class="h1">Empfangen</div><div class="sub">Alles, was du vom Handy gedroppt hast.</div></div>
         <button class="btn" onclick="gd.openPath(S.folder)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>Ordner öffnen</button></div>
@@ -252,7 +254,14 @@ function go(v) {
   if (v === 'inbox') setTimeout(() => { gd.markSeen(); S.inbox.forEach(d => d.seen = true); badge(); }, 2500);
 }
 document.querySelectorAll('.nv').forEach(b => b.onclick = () => go(b.dataset.v));
-function badge() { const n = S.inbox.filter(d => !d.seen).length; const b = $('#badge'); b.textContent = n; b.classList.toggle('show', n > 0); }
+function badge() { const n = S.inbox.filter(d => !d.seen).length; const b = $('#badge'); b.textContent = n; b.classList.toggle('show', n > 0); gotbar(); }
+function gotbar() { // Hinweis ganz oben, solange etwas Neues da ist
+  const d = S.inbox.find(x => !x.seen), g = $('#gotbar'); g.classList.toggle('on', !!d); if (!d) return;
+  $('#gbt').innerHTML = thumbHTML(d.files[0]);
+  $('#gbs').textContent = (d.files.length === 1 ? d.files[0].name : d.files.length + ' Dateien') + ' · von ' + d.from;
+  $('#gbo').onclick = () => gd.showDrop(d.id, 0);
+  $('#gbx').onclick = async () => { await gd.markSeen(); S.inbox.forEach(x => x.seen = true); badge(); };
+}
 
 // ---------- Empfangen ----------
 function renderInbox(flashId) {
@@ -277,7 +286,7 @@ function renderInbox(flashId) {
     if (n) { n.scrollIntoView({ behavior: 'smooth', block: 'start' }); n.classList.add('flash'); setTimeout(() => n.classList.remove('flash'), 2600); }
   }
 }
-function openFile(id, i) { const d = S.inbox.find(x => x.id === id); if (d && d.files[i].exists) gd.openPath(d.files[i].path); }
+function openFile(id, i) { const d = S.inbox.find(x => x.id === id); if (d && d.files[i].exists) gd.showDrop(id, i); }
 function openDir(id) { gd.openDropDir(id); }
 async function delDrop(id) { await gd.deleteDrop(id); S.inbox = S.inbox.filter(d => d.id !== id); renderInbox(); badge(); }
 

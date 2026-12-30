@@ -63,8 +63,8 @@ function word(p) {
 }
 window.gd && gd.on('toast', p => {
   cur = p; mode = 'drop'; t.classList.remove('asking', 'info');
-  document.getElementById('ti').textContent = `Dir wurde${p.count === 1 ? '' : 'n'} ${word(p)} gesendet`;
-  document.getElementById('su').textContent = 'Tippe zum Öffnen · von ' + p.from;
+  document.getElementById('ti').textContent = `Du hast ${word(p)} empfangen`;
+  document.getElementById('su').textContent = 'Klick zum Ansehen · von ' + p.from;
   const th = document.getElementById('th');
   const f = p.first;
   th.innerHTML = (f && f.thumb) ? `<img src="${esc(f.thumb)}">` : (f && f.kind === 'image') ? `<img src="${esc(f.url)}">` : (f && f.kind === 'video') ? `<video muted autoplay loop src="${esc(f.url)}"></video>`

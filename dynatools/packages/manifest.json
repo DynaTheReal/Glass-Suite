@@ -8,10 +8,10 @@
    "needs": 1
   },
   "glassdrop": {
-   "version": "1.5.3",
-   "file": "glassdrop-1.5.3.dyna",
-   "size": 380235,
-   "sha256": "30f7afa8f816b9aecb19c4e7c9a4a6a7f40c5702f42a10d516cb5946c4793351",
+   "version": "1.5.4",
+   "file": "glassdrop-1.5.4.dyna",
+   "size": 389138,
+   "sha256": "9f59a750defa1641dc9ab8d10830572d0b74d555bb2f3b8a383a1d7204c016be",
    "needs": 1
   },
   "glasslink": {

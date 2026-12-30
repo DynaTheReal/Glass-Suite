@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; style-src 'self' 'unsafe-inline' file:; script-src 'self' 'unsafe-inline' file:; img-src file: data: blob:; media-src file: blob:">
+<link rel="stylesheet" href="../../web/assets/shared.css">
+<style>
+html,body{background:transparent!important;overflow:hidden;user-select:none}
+#b{position:absolute;left:28px;right:28px;top:14px;border-radius:32px;overflow:hidden;padding:20px 22px 18px;opacity:0;transform:translateY(-40px) scale(.94);transition:transform .5s cubic-bezier(.2,1.15,.3,1),opacity .28s;
+  background:radial-gradient(120% 90% at 50% -10%,rgba(255,255,255,.13),transparent 55%),linear-gradient(180deg,#101013,#060608);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 14px 26px rgba(0,0,0,.55)}
+#b.on{opacity:1;transform:none}
+canvas{position:absolute;inset:0;pointer-events:none}
+.h{display:flex;align-items:center;gap:12px;position:relative}.h .d{width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 14px #fff}
+.h b{font-size:18px;font-weight:800;letter-spacing:-.01em}.h span{font-size:13px;color:var(--mut);display:block;margin-top:1px}.h div{flex:1;min-width:0}
+.x{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--mut);background:rgba(255,255,255,.06)}.x:hover{background:rgba(255,255,255,.16);color:#fff}
+.pv{position:relative;margin-top:14px;height:208px;border-radius:20px;overflow:hidden;background:rgba(255,255,255,.045);border:1px solid var(--line);display:grid;place-items:center;cursor:grab}
+.pv.low{height:112px}.pv img,.pv video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.fi{display:flex;align-items:center;gap:16px}.fi i{font-style:normal;width:64px;height:64px;border-radius:18px;background:#fff;color:#000;display:grid;place-items:center;font-size:14px;font-weight:800;box-shadow:0 0 34px rgba(255,255,255,.35)}
+.nm{display:flex;gap:10px;margin-top:11px;font-size:13px;font-weight:600}.nm b{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nm span{color:var(--mut);flex:none}
+.sm{display:flex;gap:8px;margin-top:12px;overflow-x:auto;scrollbar-width:none}.sm::-webkit-scrollbar{display:none}.sm button{width:50px;height:50px;border-radius:13px;opacity:.55;transition:.2s}.sm button.on{opacity:1;border-color:#fff;box-shadow:0 0 16px rgba(255,255,255,.3)}
+.go{width:100%;height:48px;margin-top:14px;border-radius:15px;background:#fff;color:#000;font-weight:800;font-size:15px;box-shadow:0 0 30px rgba(255,255,255,.32);transition:.2s}.go:hover{box-shadow:0 0 44px rgba(255,255,255,.55)}
+.gr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.gr button{height:42px;border-radius:13px;border:1px solid var(--line2);background:rgba(255,255,255,.055);font-weight:700;font-size:13px;transition:.2s;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gr button:hover{background:rgba(255,255,255,.15)}.gr button:last-child:nth-child(odd){grid-column:1/-1}
+button:disabled{opacity:.4;pointer-events:none}button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.no{font-size:12px;color:var(--mut);margin-top:10px;text-align:center;min-height:16px}.no.ok{color:#fff;font-weight:700}
+</style></head><body>
+<div id="b" role="dialog" aria-labelledby="t"><canvas id="c"></canvas>
+  <div class="h"><i class="d"></i><div><b id="t">Du hast etwas empfangen</b><span id="s"></span></div><button class="x" id="x" aria-label="Schließen"><svg width="12" height="12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+  <div class="pv" id="pv" draggable="true"></div>
+  <div class="nm"><b id="n"></b><span id="z"></span></div>
+  <div class="sm" id="sm"></div>
+  <button class="go" id="go"></button><div class="gr" id="gr"></div><div class="no" id="no" role="status"></div>
+</div>
+<script>
+const $ = i => document.getElementById(i), b = $('b');
+const fmt = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : b < 1073741824 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1073741824).toFixed(2) + ' GB';
+const word = f => { const n = f.length, k = f.every(x => x.kind === 'image') ? ['ein Bild', 'Bilder'] : f.every(x => x.kind === 'video') ? ['ein Video', 'Videos'] : ['eine Datei', 'Dateien']; return n === 1 ? k[0] : n + ' ' + k[1]; };
+const mk = (t, p) => Object.assign(document.createElement(t), p);
+let D = null, I = 0, busy = false, closeT = 0;
+const fit = () => gd.gotSize(b.offsetHeight + 14 + 44);
+function note(t, ok) { $('no').textContent = t || ''; $('no').className = 'no' + (ok ? ' ok' : ''); fit(); }
+function plain(f) { const w = mk('div', { className: 'fi' }), i = mk('i', { textContent: f.ext || '?' }); w.append(i); $('pv').className = 'pv low'; $('pv').replaceChildren(w); fit(); }
+function preview(f) {
+  const pv = $('pv'); pv.className = 'pv';
+  const thumb = () => f.thumb ? pv.replaceChildren(mk('img', { src: f.thumb, draggable: false, onerror: () => plain(f) })) : plain(f);
+  if (f.exists && f.kind === 'image') pv.replaceChildren(mk('img', { src: f.url, draggable: false, onerror: thumb }));
+  else if (f.exists && f.kind === 'video') { const v = mk('video', { src: f.url, controls: true, muted: true, onerror: thumb }); if (f.thumb) v.poster = f.thumb; pv.replaceChildren(v); }
+  else thumb();
+}
+function show(i) {
+  I = i; const f = D.files[i]; $('n').textContent = f.name; $('n').title = f.name; $('z').textContent = fmt(f.size);
+  document.querySelectorAll('#sm button').forEach((x, k) => x.classList.toggle('on', k === i));
+  const [first, ...rest] = f.actions;
+  $('go').style.display = first ? '' : 'none'; if (first) { $('go').textContent = first[1]; $('go').onclick = () => act(first[0]); }
+  $('gr').replaceChildren(...rest.map(([k, t]) => mk('button', { textContent: t, onclick: () => act(k) })));
+  if (D.files.length > 1) $('gr').append(mk('button', { textContent: 'Alle in Downloads speichern', onclick: () => act('all') }));
+  preview(f);
+  note(!f.exists ? 'Die Datei wurde verschoben oder gelöscht.' : f.run ? 'Das ist ein Programm. Nur starten, wenn du ' + D.from + ' vertraust.' : '');
+}
+async function act(k) {
+  if (busy) return; busy = true; clearTimeout(closeT); document.querySelectorAll('#go,#gr button').forEach(x => x.disabled = true);
+  const id = D.id; let r; try { r = await gd.dropAct(id, I, k); } catch { r = { err: 'Das hat nicht geklappt.' }; }
+  busy = false; if (!D || D.id !== id) return; document.querySelectorAll('#go,#gr button').forEach(x => x.disabled = false);
+  if (r.cancel) return; if (r.err) return note(r.err);
+  note('✓ ' + r.ok, true); if (r.close) closeT = setTimeout(close, 1100);
+}
+function close() { clearTimeout(closeT); b.classList.remove('on'); document.querySelectorAll('video').forEach(v => v.pause()); setTimeout(() => { $('pv').replaceChildren(); gd.gotClose(); }, 300); }
+gd.on('got', (d, i) => {
+  clearTimeout(closeT); D = d; busy = false; $('t').textContent = 'Du hast ' + word(d.files) + ' empfangen'; $('s').textContent = 'von ' + d.from;
+  $('sm').style.display = d.files.length > 1 ? '' : 'none';
+  $('sm').replaceChildren(...d.files.map((f, k) => { const x = mk('button', { className: 'thumb', title: f.name, onclick: () => show(k) }); x.append(f.thumb ? mk('img', { src: f.thumb }) : mk('span', { className: 'ext', textContent: f.ext })); return x; }));
+  show(Math.min(i || 0, d.files.length - 1)); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); burst();
+});
+$('x').onclick = close; addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+$('pv').addEventListener('dragstart', e => { e.preventDefault(); if (D.files[I].exists) gd.dropDrag(D.id, I); });
+const c = $('c'), x = c.getContext('2d'); let P = [];
+function burst() { c.width = b.offsetWidth; c.height = b.offsetHeight; P = Array.from({ length: 60 }, () => ({ x: c.width / 2, y: 0, vx: (Math.random() - .5) * 13, vy: Math.random() * 6, r: Math.random() * 1.7 + .4, l: 1 })); requestAnimationFrame(step); }
+function step() { x.clearRect(0, 0, c.width, c.height); x.shadowColor = '#fff'; x.shadowBlur = 6; for (const p of P) { p.x += p.vx; p.y += p.vy; p.vx *= .965; p.vy *= .965; p.l -= .013; if (p.l > 0) { x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.3); x.fillStyle = `rgba(255,255,255,${p.l * .8})`; x.fill(); } } P = P.filter(p => p.l > 0); if (P.length) requestAnimationFrame(step); }
+</script></body></html>
