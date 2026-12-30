@@ -1,0 +1,12 @@
+{
+ "name": "jarvis",
+ "productName": "Jarvis",
+ "version": "1.2.0",
+ "description": "Jarvis",
+ "author": "DynaTheReal",
+ "main": "entry.js",
+ "dependencies": {
+  "koffi": "^2.9.2",
+  "sherpa-onnx-node": "^2.0.4"
+ }
+}

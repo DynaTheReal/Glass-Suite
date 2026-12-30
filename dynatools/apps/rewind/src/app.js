@@ -90,6 +90,11 @@ function run() {
   app.whenReady().then(start).catch(e => console.log('[start] failed', e));
 }
 
+// In DynaTools passiert vor der Einrichtung noch nichts: keine Aufnahme, keine Tasten
+const live = () => !HUB || !!cfg.get().setupDone;
+const recAgain = () => { if (live()) recorder.restart(); };
+function goLive() { if (!process.env.REWIND_NOREC) { recorder.start(); startTon(); } setupKeyboard(); pushStatus(); }
+
 async function start() {
   // Rewind reagiert immer sofort auf F8 – auch wenn der PC gerade hochfährt
   try { os.setPriority(process.pid, os.constants.priority.PRIORITY_ABOVE_NORMAL); } catch {}
@@ -111,7 +116,7 @@ async function start() {
   detector.on('event', ev => { lastEvent = ev; send(mainWin, 'event', ev); });
   recorder = new Recorder({ ffmpeg: FFMPEG, native: nativeSize, wantOcr: () => true, getMonitor: clipMonitor });
   recorder.on('monitor', m => { nativeSize = { w: m.w, h: m.h }; });
-  screen.on('display-added', () => recorder.restart()); screen.on('display-removed', () => recorder.restart());
+  screen.on('display-added', recAgain); screen.on('display-removed', recAgain);
   recorder.on('state', () => pushStatus());
   recorder.on('frame', f => {
     // Einfrier-Wächter: ändert sich das Bild nicht, obwohl gespielt wird?
@@ -123,7 +128,7 @@ async function start() {
   });
   recorder.on('state', st => { DL.log('[aufnahme]', st, recorder.encoder ? recorder.encoder.id : ''); if (st === 'rec') { watch.since = Date.now(); watch.changed = Date.now(); } });
   setInterval(checkFrozen, 3000);
-  if (!process.env.REWIND_NOREC) recorder.start();
+  if (!process.env.REWIND_NOREC && live()) recorder.start();
   cloud = new Cloud({ ffmpeg: FFMPEG });
   cloud.on('state', st => send(mainWin, 'cloud', st));
   cloud.on('library', () => { clearTimeout(cloud._lt); cloud._lt = setTimeout(() => send(mainWin, 'library', lib.view()), 250); });
@@ -135,14 +140,14 @@ async function start() {
   screenRec.on('state', st => { send(mainWin, 'rec', st); send(indicatorWin, 'ind', st); });
   screenRec.on('autostop', () => stopScreenRec());
   screenRec.on('crashed', () => { hideIndicator(); screenRec.set('idle'); showPopup({ mode: 'error', title: 'Aufnahme abgebrochen', sub: 'Der Encoder hat sich beendet' }, 3500); });
-  setupKeyboard();
+  if (live()) setupKeyboard();
 
   setupIpc();
   setupRecIpc();
-  registerHotkeys();
+  if (live()) registerHotkeys();
   createTray();
   createPopup();
-  if (!process.env.REWIND_NOREC) startTon();
+  if (!process.env.REWIND_NOREC && live()) startTon();
 
   setInterval(checkFortnite, 4000); checkFortnite();
   if (!HUB) { setInterval(checkUpdate, 15000); checkUpdate(); } // in DynaTools kommen Updates von dort
@@ -546,21 +551,22 @@ function fullState() {
 }
 
 function applySettings(patch) {
-  const before = cfg.get();
+  const before = cfg.get(), wasLive = live();
   const s = cfg.set(patch);
   if ('logo' in patch) applyLogo();
   const changed = k => JSON.stringify(before[k]) !== JSON.stringify(s[k]);
   if (['resolution', 'fps', 'quality', 'recording', 'detection', 'clipMonitor'].some(changed)) {
     if (changed('resolution') || changed('fps') || changed('quality')) cfg.set({ encoder: null });
-    recorder.restart();
+    if (wasLive) recAgain();
   }
   if (changed('perf') && guard) guard.setMode(s.perf === 'gpu' ? 'gpu' : 'auto');
   if (changed('bufferMin')) { audio.setKeep((s.bufferMin * 60 + 20) * 1000); voice.setKeep((s.bufferMin * 60 + 20) * 1000); }
-  if (changed('hotkeyClip') || changed('hotkeyShot')) registerHotkeys();
+  if (wasLive && (changed('hotkeyClip') || changed('hotkeyShot'))) registerHotkeys();
   if (!HUB && changed('autostart')) sys.setAutostart(!!s.autostart);
   if ((changed('mic') || changed('voice')) && captureWin && !captureWin.isDestroyed()) captureWin.reload();
   if (changed('detectAlways') && !s.detectAlways && !fortnite) detector.stop();
   if (tray && tray.rebuild) tray.rebuild();
+  if (!wasLive && live()) goLive();
   pushStatus();
   return s;
 }
@@ -613,7 +619,7 @@ function setupIpc() {
   ipcMain.handle('fullscreen:dismiss', () => { fsIssue = null; cfg.set({ fsIssue: null }); pushStatus(); return true; });
   ipcMain.handle('popup:preview', () => { const ks = cfg.get().keys || {}; showPopup({ mode: 'choose', preview: true, title: 'Clip speichern', defaultLabel: '10 Min', keys: ['1','2','3','4','5','6','7','8','9','0'].map(k => ({ k, label: ks[k] ? (ks[k] < 60 ? ks[k] + ' Sek' : Math.round(ks[k] / 60) + ' Min') : '–' })), ms: 3200 }, 3200); return true; });
   ipcMain.handle('shot:test', () => onShotKey());
-  ipcMain.handle('rec:restart', () => { cfg.set({ encoder: null, badCapture: [] }); recorder.restart(); return true; });
+  ipcMain.handle('rec:restart', () => { cfg.set({ encoder: null, badCapture: [] }); recAgain(); return true; });
   ipcMain.handle('app:uninstall', () => doUninstall());
   ipcMain.handle('app:quit', () => { quitting = true; app.quit(); });
   ipcMain.on('win', (_e, a) => {

@@ -1,6 +1,8 @@
 # DynaTools
 
-Alle Apps in einer: Rewind, GlassDrop und GlassLink.
+Alle Apps in einer: Rewind, GlassDrop, GlassLink und Jarvis.
+
+**[DynaTools herunterladen](https://github.com/DynaTheReal/Glass-Suite/releases/download/dynatools/DynaTools-Setup.exe)**
 
 DynaTools holt sich neue Versionen selbst von hier, und zwar nur die App, die wirklich neu ist.
 
@@ -8,7 +10,7 @@ DynaTools holt sich neue Versionen selbst von hier, und zwar nur die App, die wi
 
 Der Code jeder App liegt in `apps/<id>`. Derselbe Code läuft einzeln und in DynaTools.
 
-1. Änderung in `dynatools/apps/<id>/` machen (`rewind`, `glassdrop`, `glasslink`). DynaTools selbst liegt in `dynatools/core/`.
+1. Änderung in `dynatools/apps/<id>/` machen (`rewind`, `glassdrop`, `glasslink`, `jarvis`). DynaTools selbst liegt in `dynatools/core/`.
 2. Version erhöhen: in `dyna.json` **und** `package.json` der App (bei DynaTools in `core/core.json`).
 3. `node dynatools/publish.js` ausführen. Es baut nur Pakete, deren Version neu ist, und trägt sie in `packages/manifest.json` ein.
 4. Alles committen und auf `main` pushen. Fertig: DynaTools sucht alle 30 Sekunden, solange das Fenster offen ist, sonst sofort beim Öffnen. Es lädt und wechselt von allein, wartet aber, solange die App gerade gebraucht wird (`DYNA.busy`).
@@ -23,3 +25,16 @@ Wichtig:
 - Pakete enthalten kein `node_modules`. Braucht eine App ein neues npm-Paket oder eine andere Laufzeit, ist ein neues DynaTools-Setup nötig: `base` in `package.json` und `needs` in `dyna.json` erhöhen.
 - In DynaTools läuft Electron 45 mit koffi 3. koffi 2 stürzt dort ab. Das einzelne Rewind nutzt Electron 33 mit koffi 2, der Code in `src/win.js` muss mit beiden gehen.
 - Neue App: Ordner in `apps/` mit `dyna.json` anlegen, dann veröffentlichen. Sie taucht links in DynaTools auf.
+
+## Einrichtung und Download-Knöpfe
+
+- Auf einem neuen PC kommt zuerst die Einrichtung (`welcome()` in `core/ui.js`): Apps auswählen, dann nur die erste App einrichten. Die anderen starten erst beim Klick auf ihr Icon. Wer DynaTools schon hat, sieht das nicht.
+- Eine App darf vor ihrer eigenen Einrichtung nichts tun: keine Tasten, keine Aufnahme, keine Verbindung (`live()` in Rewind und Jarvis).
+- Das Setup liest seinen Dateinamen: `DynaTools-Setup-Rewind.exe` startet mit `--from=rewind`, Rewind ist dann vorausgewählt. Genauso `-Jarvis`, `-GlassDrop`, `-GlassLink`. Es ist immer dieselbe Datei, nur anders benannt.
+- Die Setups liegen in der Veröffentlichung mit dem festen Namen `dynatools`. Die Rewind-Website lädt von dort.
+
+## Jarvis
+
+- Stimme und Offline-Sprache (`bin/voice`, `bin/whisper`, zusammen 142 MB) stecken nur im Setup, nicht im Paket und nicht hier im Repo. Pfad in DynaTools: `DYNA.base + '/bin'`. Quellen: k2-fsa/sherpa-onnx, Release `tts-models`, `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2`, und ggml-org/whisper.cpp v1.8.4, `whisper-bin-x64.zip`.
+- In DynaTools koffi 3, einzeln koffi 2. `src/win32.js` und `src/hook.js` müssen mit beiden gehen.
+- Der blaue Look bleibt auch in DynaTools.

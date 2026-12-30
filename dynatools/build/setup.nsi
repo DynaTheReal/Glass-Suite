@@ -6,6 +6,7 @@ RequestExecutionLevel user
 !include LogicLib.nsh
 !include nsDialogs.nsh
 !include WinMessages.nsh
+!include WordFunc.nsh
 Name "${NAME} ${VER}"
 Caption "${NAME} Setup"
 OutFile "${OUT}"
@@ -154,8 +155,25 @@ Section
   WriteRegDWORD HKCU "${UNK}" "NoModify" 1
   WriteRegDWORD HKCU "${UNK}" "NoRepair" 1
   WriteRegDWORD HKCU "${UNK}" "EstimatedSize" ${KB}
+  ; "DynaTools-Setup-Rewind.exe" von der Rewind-Website: DynaTools startet mit der Einrichtung von Rewind
+  StrCpy $9 ""
+  !ifdef DESKTOP
+    !macro FROM N ID
+      ${WordFind} "$EXEFILE" "${N}" "E+1{" $8
+      IfErrors +2
+      StrCpy $9 " --from=${ID}"
+    !macroend
+    ClearErrors
+    !insertmacro FROM "Setup-Rewind" "rewind"
+    ClearErrors
+    !insertmacro FROM "Setup-Jarvis" "jarvis"
+    ClearErrors
+    !insertmacro FROM "Setup-GlassDrop" "glassdrop"
+    ClearErrors
+    !insertmacro FROM "Setup-GlassLink" "glasslink"
+  !endif
   IfSilent +2
-  Exec '"$INSTDIR\${NAME}.exe"'
+  Exec '"$INSTDIR\${NAME}.exe"$9'
 SectionEnd
 Section Uninstall
   !insertmacro STOP

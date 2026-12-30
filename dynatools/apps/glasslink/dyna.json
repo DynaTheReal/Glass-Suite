@@ -1,7 +1,7 @@
 {
  "id": "glasslink",
  "name": "GlassLink",
- "version": "2.2.3",
+ "version": "2.2.4",
  "order": 3,
  "window": "GlassLink",
  "main": "src/main.js",

@@ -46,4 +46,6 @@ async function guSet(on) {
   if (await exec('reg.exe', ['query', RUN, '/v', 'GlassUpdate'])) await exec('reg.exe', ['delete', RUN, '/v', 'GlassUpdate', '/f']);
   if (await running({ old: { name: 'GlassUpdate' } })) await exec('taskkill', ['/F', '/IM', 'GlassUpdate.exe']);
 }
-module.exports = { gu, guSet, installed, running, deactivate, uninstall, launch, autostart, exe };
+// Vorgänger, die dieselbe Taste benutzen (Haze, Nova): Autostart aus und schließen, nichts löschen
+async function rivals(names) { if (!WIN) return; for (const n of names) { if (!fs.existsSync(path.join(LOCAL, 'Programs', n, n + '.exe'))) continue; for (const v of [n, `app.${n.toLowerCase()}.assistant`, 'electron.app.' + n]) if (await exec('reg.exe', ['query', RUN, '/v', v])) await exec('reg.exe', ['delete', RUN, '/v', v, '/f']); if (await running({ old: { name: n } })) await exec('taskkill', ['/F', '/T', '/IM', n + '.exe']); } }
+module.exports = { rivals, gu, guSet, installed, running, deactivate, uninstall, launch, autostart, exe };

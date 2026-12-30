@@ -1,0 +1,4 @@
+/* Nur in DynaTools: Jarvis behält seinen blauen Look, nur Fensterleiste und Autostart kommen von DynaTools */
+#drag{display:none!important}.brand,aside{-webkit-app-region:no-drag!important}
+.home{padding-top:26px!important}.pg{padding-top:38px!important}.log{padding-top:34px!important}#wz{padding-top:30px!important}
+.row:has([data-sw=autostart]){display:none!important}

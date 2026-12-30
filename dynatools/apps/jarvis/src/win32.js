@@ -1,0 +1,85 @@
+// Direkter Zugriff auf Windows (ohne Hilfsprogramme im Hintergrund)
+const WIN = process.platform === 'win32';
+if (!WIN) { module.exports = require('./win32-stub'); return; }
+let koffi; try { koffi = require('koffi'); } catch (e) { module.exports = { ...require('./win32-stub'), error: e.message }; return; }
+// In DynaTools kann Jarvis mehrmals starten, Typnamen dürfen dabei nicht doppelt sein
+const Q = 'JV' + (globalThis.__jvN = (globalThis.__jvN || 0) + 1) + '_';
+const u = koffi.load('user32.dll'), k = koffi.load('kernel32.dll'), ole = koffi.load('ole32.dll');
+let dwm = null; try { dwm = koffi.load('dwmapi.dll'); } catch {}
+const RECT = koffi.struct(Q + 'RECT', { l: 'int', t: 'int', r: 'int', b: 'int' });
+const PE32 = koffi.struct(Q + 'PROCESSENTRY32W', { dwSize: 'uint32', cntUsage: 'uint32', pid: 'uint32', heap: 'uintptr_t', mod: 'uint32', threads: 'uint32', ppid: 'uint32', pri: 'int32', flags: 'uint32', exe: koffi.array('uint16', 260) });
+const KI = koffi.struct(Q + 'KEYBDINPUT', { wVk: 'uint16', wScan: 'uint16', dwFlags: 'uint32', time: 'uint32', extra: 'uintptr_t', pad: 'uint64' });
+const INPUT = koffi.struct(Q + 'INPUT', { type: 'uint32', ki: KI });
+const EnumProc = koffi.proto('bool __stdcall ' + Q + 'EnumProc(intptr_t h, intptr_t l)');
+const f = (lib, s) => lib.func('__stdcall ' + s.split('|')[1], s.split('|')[0], s.split('|')[2] ? s.split('|')[2].split(',') : []);
+const GetForegroundWindow = u.func('intptr_t __stdcall GetForegroundWindow()'), GetWindowThreadProcessId = u.func('uint32 __stdcall GetWindowThreadProcessId(intptr_t h, _Out_ uint32 *pid)'),
+  GetWindowTextW = u.func('int __stdcall GetWindowTextW(intptr_t h, _Out_ uint16 *s, int n)'), GetClassNameW = u.func('int __stdcall GetClassNameW(intptr_t h, _Out_ uint16 *s, int n)'),
+  GetWindowRect = u.func(`bool __stdcall GetWindowRect(intptr_t h, _Out_ ${Q}RECT *r)`), IsWindowVisible = u.func('bool __stdcall IsWindowVisible(intptr_t h)'), IsIconic = u.func('bool __stdcall IsIconic(intptr_t h)'),
+  EnumWindows = u.func(`bool __stdcall EnumWindows(${Q}EnumProc *cb, intptr_t l)`), ShowWindow = u.func('bool __stdcall ShowWindow(intptr_t h, int c)'), IsZoomed = u.func('bool __stdcall IsZoomed(intptr_t h)'),
+  SetWindowPos = u.func('bool __stdcall SetWindowPos(intptr_t h, intptr_t a, int x, int y, int w, int hh, uint32 fl)'), SetForegroundWindow = u.func('bool __stdcall SetForegroundWindow(intptr_t h)'),
+  BringWindowToTop = u.func('bool __stdcall BringWindowToTop(intptr_t h)'), AttachThreadInput = u.func('bool __stdcall AttachThreadInput(uint32 a, uint32 b, bool c)'),
+  PostMessageW = u.func('bool __stdcall PostMessageW(intptr_t h, uint32 m, uintptr_t w, intptr_t l)'), GetWindowLongW = u.func('int32 __stdcall GetWindowLongW(intptr_t h, int i)'),
+  keybd_event = u.func('void __stdcall keybd_event(uint8 vk, uint8 sc, uint32 fl, uintptr_t ex)'), MapVirtualKeyW = u.func('uint32 __stdcall MapVirtualKeyW(uint32 c, uint32 t)'),
+  SendInput = u.func(`uint32 __stdcall SendInput(uint32 n, ${Q}INPUT *p, int sz)`),
+  GetCurrentThreadId = k.func('uint32 __stdcall GetCurrentThreadId()'), OpenProcess = k.func('intptr_t __stdcall OpenProcess(uint32 a, bool i, uint32 p)'), CloseHandle = k.func('bool __stdcall CloseHandle(intptr_t h)'),
+  TerminateProcess = k.func('bool __stdcall TerminateProcess(intptr_t h, uint32 c)'), QueryFullProcessImageNameW = k.func('bool __stdcall QueryFullProcessImageNameW(intptr_t h, uint32 fl, _Out_ uint16 *s, _Inout_ uint32 *n)'),
+  CreateToolhelp32Snapshot = k.func('intptr_t __stdcall CreateToolhelp32Snapshot(uint32 f, uint32 p)'), Process32FirstW = k.func(`bool __stdcall Process32FirstW(intptr_t h, _Inout_ ${Q}PROCESSENTRY32W *p)`), Process32NextW = k.func(`bool __stdcall Process32NextW(intptr_t h, _Inout_ ${Q}PROCESSENTRY32W *p)`);
+const DwmGet = dwm && dwm.func('int32 __stdcall DwmGetWindowAttribute(intptr_t h, uint32 a, _Out_ uint32 *v, uint32 n)');
+const str = b => { let s = ''; for (const c of b) { if (!c) break; s += String.fromCharCode(c); } return s; };
+const text = h => { const b = new Uint16Array(512); GetWindowTextW(h, b, 511); return str(b); };
+const cls = h => { const b = new Uint16Array(128); GetClassNameW(h, b, 127); return str(b); };
+const pidOf = h => { const p = [0]; GetWindowThreadProcessId(h, p); return p[0]; };
+const rect = h => { const r = {}; return GetWindowRect(h, r) ? { x: r.l, y: r.t, w: r.r - r.l, ht: r.b - r.t } : { x: 0, y: 0, w: 0, ht: 0 }; };
+const exeCache = new Map();
+function exePath(pid) { if (exeCache.has(pid)) return exeCache.get(pid); let s = ''; const h = OpenProcess(0x1000, false, pid); if (h) { const b = new Uint16Array(1024), n = [1023]; if (QueryFullProcessImageNameW(h, 0, b, n)) s = str(b); CloseHandle(h); } if (exeCache.size > 400) exeCache.clear(); exeCache.set(pid, s); return s; }
+const base = p => p.replace(/^.*[\\/]/, '');
+function info(h) { if (!h) return null; const pid = pidOf(h), p = exePath(pid); return { h, pid, exe: base(p), path: p, title: text(h), cls: cls(h), min: IsIconic(h), max: IsZoomed(h), ...rect(h) }; }
+const SHELL = /^(Progman|WorkerW|Shell_TrayWnd|Shell_SecondaryTrayWnd|Windows\.UI\.Core\.CoreWindow|XamlExplorerHostIslandWindow)$/;
+function foreground() { return info(GetForegroundWindow()); }
+function windows() {
+  const hs = []; const cb = koffi.register(h => { if (IsWindowVisible(h)) hs.push(h); return true; }, koffi.pointer(EnumProc)); try { EnumWindows(cb, 0); } finally { koffi.unregister(cb); }
+  return hs.filter(h => { if (GetWindowLongW(h, -20) & 0x80) return false; if (DwmGet) { const v = [0]; try { if (DwmGet(h, 14, v, 4) === 0 && v[0]) return false; } catch {} } return true; }).map(info).filter(w => w.title && !SHELL.test(w.cls) && w.pid !== process.pid && w.w > 60);
+}
+function processes() {
+  const s = CreateToolhelp32Snapshot(2, 0), out = [], p = { dwSize: koffi.sizeof(PE32), cntUsage: 0, pid: 0, heap: 0, mod: 0, threads: 0, ppid: 0, pri: 0, flags: 0, exe: new Uint16Array(260) };
+  if (Process32FirstW(s, p)) do out.push({ pid: p.pid, ppid: p.ppid, exe: str(p.exe) }); while (Process32NextW(s, p)); CloseHandle(s); return out;
+}
+function kill(pid) { const h = OpenProcess(1, false, pid); if (!h) return false; const ok = TerminateProcess(h, 1); CloseHandle(h); return ok; }
+function focus(h) {
+  if (IsIconic(h)) ShowWindow(h, 9); const fg = GetForegroundWindow(), me = GetCurrentThreadId(), p = [0], a = GetWindowThreadProcessId(fg, p), b = GetWindowThreadProcessId(h, p);
+  if (a && a !== me) AttachThreadInput(me, a, true); if (b && b !== me && b !== a) AttachThreadInput(me, b, true);
+  BringWindowToTop(h); SetForegroundWindow(h);
+  if (a && a !== me) AttachThreadInput(me, a, false); if (b && b !== me && b !== a) AttachThreadInput(me, b, false); return GetForegroundWindow() === h;
+}
+const show = (h, c) => ShowWindow(h, c), close = h => PostMessageW(h, 0x10, 0, 0);
+function place(h, r, max) { ShowWindow(h, 4); SetWindowPos(h, 0, r.x, r.y, r.w, r.h, 0x14); if (max) ShowWindow(h, 3); }
+const top = (h, on) => SetWindowPos(h, on ? -1 : -2, 0, 0, 0, 0, 0x13);
+function scroll(h, notches) { const r = rect(h), x = r.x + (r.w >> 1), y = r.y + (r.ht >> 1); PostMessageW(h, 0x20A, (((notches * 120) & 0xffff) * 65536) >>> 0, ((y & 0xffff) * 65536 + (x & 0xffff)) | 0); }
+const VK = { enter: 13, esc: 27, escape: 27, tab: 9, space: 32, leertaste: 32, backspace: 8, delete: 46, entf: 46, insert: 45, home: 36, end: 35, ende: 35, pageup: 33, pagedown: 34, up: 38, down: 40, left: 37, right: 39, ctrl: 17, strg: 17, control: 17, shift: 16, umschalt: 16, alt: 18, win: 91, windows: 91, plus: 187, minus: 189, printscreen: 44, druck: 44, volup: 175, voldown: 174, volmute: 173, playpause: 179, next: 176, prev: 177, stop: 178 };
+for (let i = 1; i <= 24; i++) VK['f' + i] = 111 + i; for (let i = 0; i < 10; i++) VK['' + i] = 48 + i; for (let i = 65; i < 91; i++) VK[String.fromCharCode(i + 32)] = i;
+const EXT = new Set([33, 34, 35, 36, 37, 38, 39, 40, 45, 46, 91, 173, 174, 175, 176, 177, 178, 179]);
+const key = (vk, up) => keybd_event(vk, MapVirtualKeyW(vk, 0) & 255, (up ? 2 : 0) | (EXT.has(vk) ? 1 : 0), 0);
+function keys(combo) { const ks = String(combo).toLowerCase().split('+').map(x => VK[x.trim()]).filter(Boolean); if (!ks.length || ks.length !== String(combo).split('+').length) return false; ks.forEach(v => key(v)); ks.reverse().forEach(v => key(v, true)); return true; }
+function type(t) { const n = koffi.sizeof(INPUT); for (const c of t) for (let i = 0; i < c.length; i++) { const sc = c.charCodeAt(i), mk = fl => ({ type: 1, ki: { wVk: c === '\n' ? 13 : 0, wScan: c === '\n' ? 0 : sc, dwFlags: fl | (c === '\n' ? 0 : 4), time: 0, extra: 0, pad: 0 } }); SendInput(1, [mk(0)], n); SendInput(1, [mk(2)], n); } }
+// ---------- Ton (Core Audio) ----------
+const guid = s => { const p = s.split('-'), b = Buffer.alloc(16); b.writeUInt32LE(parseInt(p[0], 16), 0); b.writeUInt16LE(parseInt(p[1], 16), 4); b.writeUInt16LE(parseInt(p[2], 16), 6); Buffer.from(p[3] + p[4], 'hex').copy(b, 8); return b; };
+const CoInitializeEx = ole.func('int32 __stdcall CoInitializeEx(void *p, uint32 f)'), CoCreateInstance = ole.func('int32 __stdcall CoCreateInstance(void *c, void *o, uint32 x, void *i, _Out_ void **pp)');
+const P = {}; const proto = (n, args) => P[n] = P[n] || koffi.proto(`int32 __stdcall ${Q}${n}(void *self${args ? ', ' + args : ''})`);
+const pOut = proto('m_out', '_Out_ void **o'), pRel = proto('m_rel', ''), pDef = proto('m_def', 'int f, int r, _Out_ void **o'), pAct = proto('m_act', 'void *i, uint32 c, void *p, _Out_ void **o'), pSetF = proto('m_setf', 'float v, void *g'), pGetF = proto('m_getf', '_Out_ float *v'), pSetB = proto('m_setb', 'int v, void *g'), pGetI = proto('m_geti', '_Out_ int *v'), pGetU = proto('m_getu', '_Out_ uint32 *v'), pIdx = proto('m_idx', 'int i, _Out_ void **o'), pQI = proto('m_qi', 'void *i, _Out_ void **o');
+const call = (o, i, p, ...a) => { const vt = koffi.decode(o, 'void *'), fn = koffi.decode(vt, i * 8, 'void *'); return koffi.call(fn, p, o, ...a); };
+const rel = o => { try { o && call(o, 2, pRel); } catch {} };
+function device(flow) { CoInitializeEx(null, 2); const e = [null]; if (CoCreateInstance(guid('BCDE0395-E52F-467C-8E3D-C4579291692E'), null, 23, guid('A95664D2-9614-4F35-A746-DE8DB63617E6'), e) < 0) throw Error('kein Ton'); const d = [null], r = call(e[0], 4, pDef, flow, 1, d); rel(e[0]); if (r < 0 || !d[0]) throw Error('kein Tongerät'); return d[0]; }
+function endpoint(flow, fn) { const d = device(flow), v = [null]; const r = call(d, 3, pAct, guid('5CDF2C82-841E-4546-9722-0CF74078229A'), 23, null, v); rel(d); if (r < 0) throw Error('kein Tongerät'); try { return fn(v[0]); } finally { rel(v[0]); } }
+const volume = { get: (fl = 0) => endpoint(fl, v => { const x = [0], m = [0]; call(v, 9, pGetF, x); call(v, 15, pGetI, m); return { v: Math.round(x[0] * 100), mute: !!m[0] }; }), set: (n, fl = 0) => endpoint(fl, v => { if (call(v, 7, pSetF, Math.max(0, Math.min(1, n / 100)), null) < 0) throw Error('Lautstärke geht nicht'); if (n > 0) call(v, 14, pSetB, 0, null); }), mute: (on, fl = 0) => endpoint(fl, v => { call(v, 14, pSetB, on ? 1 : 0, null); }) };
+function sessions(fn) {
+  const d = device(0), m = [null], e = [null], n = [0], out = []; let r = call(d, 3, pAct, guid('77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F'), 23, null, m); rel(d); if (r < 0) return out;
+  call(m[0], 5, pOut, e); rel(m[0]); if (!e[0]) return out; call(e[0], 3, pGetI, n);
+  for (let i = 0; i < n[0]; i++) { const c = [null], c2 = [null], sv = [null], pid = [0]; if (call(e[0], 4, pIdx, i, c) < 0) continue; if (call(c[0], 0, pQI, guid('BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D'), c2) >= 0) { call(c2[0], 14, pGetU, pid); if (pid[0] && call(c[0], 0, pQI, guid('87CE5498-68D6-44E5-9215-6DA47EF883D8'), sv) >= 0) { const x = [0], mu = [0]; call(sv[0], 4, pGetF, x); call(sv[0], 6, pGetI, mu); const s = { pid: pid[0], exe: base(exePath(pid[0])), v: Math.round(x[0] * 100), mute: !!mu[0] }; if (fn) fn(s, y => call(sv[0], 3, pSetF, Math.max(0, Math.min(1, y / 100)), null), b => call(sv[0], 5, pSetB, b ? 1 : 0, null)); out.push(s); rel(sv[0]); } rel(c2[0]); } rel(c[0]); }
+  rel(e[0]); return out;
+}
+// ---------- Verschlüsseln (Windows, nur für dieses Benutzerkonto lesbar) ----------
+const BLOB = koffi.struct(Q + 'DATA_BLOB', { n: 'uint32', p: 'void *' }), crypt = koffi.load('crypt32.dll'), LocalFree = k.func('void * __stdcall LocalFree(void *p)');
+const Prot = crypt.func(`bool __stdcall CryptProtectData(${Q}DATA_BLOB *a, void *d, void *e, void *r, void *u, uint32 f, _Out_ ${Q}DATA_BLOB *o)`), Unprot = crypt.func(`bool __stdcall CryptUnprotectData(${Q}DATA_BLOB *a, void *d, void *e, void *r, void *u, uint32 f, _Out_ ${Q}DATA_BLOB *o)`);
+const dp = (fn, b) => { const o = {}; if (!fn({ n: b.length, p: b }, null, null, null, null, 1, o)) throw Error('Schutz fehlgeschlagen'); const r = Buffer.from(koffi.decode(o.p, koffi.array('uint8', o.n))); LocalFree(o.p); return r; };
+const protect = s => dp(Prot, Buffer.from(s, 'utf8')).toString('base64'), unprotect = s => dp(Unprot, Buffer.from(s, 'base64')).toString('utf8');
+module.exports = { protect, unprotect, WIN, koffi, foreground, windows, processes, kill, focus, show, close, place, top, scroll, keys, type, volume, sessions, rect, VK };

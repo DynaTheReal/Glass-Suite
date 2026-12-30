@@ -109,7 +109,7 @@ ipcMain.on('ui',(e,m)=>{if(!from(e,ui))return;const f=S.friends.find(x=>x.id===m
   case'nick':if(f){f.nick=String(m.v||'').trim().slice(0,40);save();push()}break;case'clearlog':S.log=[];save();push();break;
   case'report':clipboard.writeText('GlassLink '+app.getVersion()+' '+os.release()+'\nServer '+net.cl.map(c=>c.connected?'an':'aus').join(' ')+'\n'+LOG.join('\n'));break;case'folder':fs.mkdirSync(inbox(),{recursive:true});shell.openPath(inbox());break;
   case'set':if(m.k==='name'&&String(m.v).trim())S.name=String(m.v).trim().slice(0,40);
-    if(m.k==='theme'){S.theme=m.v==='light'?'light':'dark';try{ui.setTitleBarOverlay(tbo())}catch{}}if(m.k==='clip'){S.clip=!!m.v;clipWatch()}if(m.k==='setup')S.setup=true;if(m.k==='exit'&&EXIT[m.v])S.exit=m.v;if(m.k==='autostart'){S.autostart=!!m.v;autostart()}
+    if(m.k==='theme'){S.theme=m.v==='light'?'light':'dark';try{ui.setTitleBarOverlay(tbo())}catch{}}if(m.k==='clip'){S.clip=!!m.v;clipWatch()}if(m.k==='setup'){const neu=!S.setup;S.setup=true;if(HUB&&neu)net.start()}if(m.k==='exit'&&EXIT[m.v])S.exit=m.v;if(m.k==='autostart'){S.autostart=!!m.v;autostart()}
     if(m.k==='reachable'){S.reachable=!!m.v;if(!S.reachable)for(const s of[...hosts.keys()])dropHost(s,true)}
     save();net.hello(true);push();break}});
 ipcMain.on('viewer',(e,m)=>{const v=viewers.get(e.sender.id);if(!v)return;switch(m.a){
@@ -140,7 +140,7 @@ app.whenReady().then(()=>{load();autostart();Menu.setApplicationMenu(null);
   net=new Net(()=>S,()=>S.friends);net.on('state',push);net.on('log',m=>{note('[netz]',m);if(T)console.log(m)});net.on('msg',onMsg);
   net.on('rename',(f,n)=>{f.name=n;save();push()});
   net.on('paired',n=>{const o=S.friends.find(x=>x.id===n.id);if(o)net.unwatch(o);const f={...n,nick:o?.nick,perm:o?o.perm:'control',alt:o?[...new Set([o.secret,...(o.alt||[])])].filter(x=>x!==n.secret).slice(0,2):[]};note('[code]','verknuepft mit',n.name);for(const x of S.friends)if(x.id!==n.id&&x.name===n.name&&!net.isOn(x.id)){net.unwatch(x);S.friends=S.friends.filter(y=>y!==x)};S.friends=[...S.friends.filter(x=>x.id!==n.id),f];save();net.watch(f);setTimeout(()=>net.hello(),600);push();if(ui&&!ui.isDestroyed())ui.webContents.send('paired',f.id)});
-  net.fast=()=>!!(ui&&!ui.isDestroyed()&&ui.isVisible());net.start();
+  net.fast=()=>!!(ui&&!ui.isDestroyed()&&ui.isVisible());if(!HUB||S.setup)net.start(); // in DynaTools erst nach der Einrichtung
   powerMonitor.on('suspend',()=>net.bye());powerMonitor.on('resume',()=>{net.last.clear();push();net.cl.forEach(c=>c.reconnect())});
   let seenUi=false;setInterval(()=>{const v=net.fast();if(v&&!seenUi)net.hello();seenUi=v},1000);
   try{tray=new Tray(ico().resize({width:32,height:32}));tray.setToolTip('GlassLink');tray.on('click',showUI);

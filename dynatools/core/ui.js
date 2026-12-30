@@ -21,6 +21,16 @@ function appPage(a) {
   if (a.on) return h('div', { class: 'mid' }, a.ready ? null : h('div', { class: 'spin' }));
   return h('div', { class: 'mid' }, h('div', { class: 'glass start' }, h('img', { src: a.icon, alt: '' }), h('h1', {}, a.name), h('p', {}, a.desc), a.error ? h('p', { class: 'err' }, a.error) : null, h('button', { class: 'b pri', onclick: () => dt.do('on', a.id) }, 'Aktivieren')));
 }
+// ---------- Erste Einrichtung ----------
+let step = 0, picked = null;
+function welcome() {
+  if (!picked) picked = new Set(S.from ? [S.from] : []);
+  if (!step) return h('div', { class: 'wel' }, h('div', { class: 'halo' }, h('img', { src: 'img/dyna.png', alt: '' })), h('h1', {}, 'Willkommen bei DynaTools'), h('p', {}, 'Alle deine Apps an einem Ort. In einer Minute bist du fertig.'), h('button', { class: 'b pri', onclick: () => { step = 1; paint(); } }, "Los geht's"));
+  const go = h('button', { class: 'b pri', onclick: () => dt.do('setup', [...picked]) }), upd = () => { const n = S.apps.filter(a => picked.has(a.id)), f = n.find(a => a.id === S.from) || n[0]; go.disabled = !f; go.textContent = f ? f.name + ' einrichten' : 'Such dir eine App aus'; };
+  const l = [...S.apps].sort((a, b) => (b.id === S.from) - (a.id === S.from)).map(a => { const t = h('span', { class: 'tg', 'aria-checked': String(picked.has(a.id)) }), c = h('button', { class: 'pick', role: 'switch', 'aria-checked': String(picked.has(a.id)), onclick: () => { picked.has(a.id) ? picked.delete(a.id) : picked.add(a.id); const o = String(picked.has(a.id)); c.setAttribute('aria-checked', o); t.setAttribute('aria-checked', o); upd(); } }, h('img', { src: a.icon, alt: '' }), h('span', {}, h('b', {}, a.name), h('small', {}, a.desc)), t); return c; });
+  upd(); return h('div', { class: 'wel two' }, h('h1', {}, 'Was willst du benutzen?'), h('p', {}, 'Die anderen kannst du später jederzeit einschalten.'), h('div', { class: 'picks' }, ...l), go);
+}
+const paint = () => $('#main').replaceChildren(welcome());
 const GT = { blau: '47,123,255', lila: '138,61,255', pink: '235,45,120', mint: '0,165,130', sunset: '255,106,61', aqua: '0,160,214', graphit: '90,102,125' };
 function design() {
   const T = S.theme, d = (k, n, s, c, st) => h('button', { class: 'd', 'aria-pressed': String(T.design === k), onclick: () => dt.do('theme', 'design', k) }, h('span', { class: 'pv ' + c, style: st || null }, h('i'), h('u'), h('s')), h('b', {}, n), h('small', {}, s));
@@ -42,6 +52,7 @@ function settings() {
 function draw(s) {
   S = s; const T = s.theme, de = document.documentElement, k0 = ['black', 'claude'].includes(T.design) || (T.design === 'glass' && T.light) ? T.design : 'dglass', ds = ['black', 'claude', 'glass'].includes(T.design) ? '' : T.design;
   if (de.dataset.dt !== k0 || (de.dataset.ds || '') !== ds || de.dataset.dtint !== T.tint) { de.dataset.dt = k0; if (ds) de.dataset.ds = ds; else delete de.dataset.ds; de.dataset.dtint = T.tint; readLook(); }
+  const was = document.body.classList.contains('first'); document.body.classList.toggle('first', !!s.setup); if (s.setup) { rail(); anim(s.focus && T.design !== 'claude'); const k = 'first' + s.apps.map(a => a.id) + s.from; if (k !== sig) { sig = k; if (s.from && picked && !picked.has(s.from)) picked.add(s.from); paint(); } return; } if (was) sig = '';
   rail(); anim(s.focus && T.design !== 'claude'); const a = s.apps.find(x => x.id === s.cur), k = JSON.stringify([s.cur, a || { ...s, focus: 0, max: 0, cur: 0 }]);
   if (k === sig) return; sig = k; const y = $('#main').scrollTop; $('#main').replaceChildren(a ? appPage(a) : settings()); $('#main').scrollTop = y;
 }
