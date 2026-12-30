@@ -403,7 +403,7 @@ ipcMain.handle('clipboard-files', async () => {
   return [];
 });
 
-if (HUB) DYNA.busy(() => rx.size > 0);
+if (HUB) DYNA.busy(async () => rx.size > 0 || popupOpen || !!askResolve || !!(mainWin && !mainWin.isDestroyed() && await mainWin.webContents.executeJavaScript('sending||selected.length>0')));
 // ---------- Start ----------
 app.whenReady().then(() => {
   const firstRun = !cfg.lastVersion;

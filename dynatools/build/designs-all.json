@@ -1,0 +1,50 @@
+[
+ {
+  "id": "aurora",
+  "name": "Aurora",
+  "text": "Nordlichter in Grün und Lila",
+  "rgb": "70,240,170"
+ },
+ {
+  "id": "synth",
+  "name": "Synthwave",
+  "text": "Neon-Sonnenuntergang mit Gitter",
+  "rgb": "255,80,190"
+ },
+ {
+  "id": "carbon",
+  "name": "Carbon",
+  "text": "Rennauto-Look mit Rot",
+  "rgb": "255,66,72"
+ },
+ {
+  "id": "galaxy",
+  "name": "Galaxy",
+  "text": "Sterne und bunte Nebel",
+  "rgb": "180,130,255"
+ },
+ {
+  "id": "ocean",
+  "name": "Deep Ocean",
+  "text": "Tiefes Meer mit Lichtstrahlen",
+  "rgb": "80,215,245"
+ },
+ {
+  "id": "lava",
+  "name": "Lava",
+  "text": "Schwarz mit glühendem Orange",
+  "rgb": "255,122,44"
+ },
+ {
+  "id": "hacker",
+  "name": "Hacker",
+  "text": "Schwarz mit leuchtendem Grün",
+  "rgb": "70,255,130"
+ },
+ {
+  "id": "gold",
+  "name": "Black Gold",
+  "text": "Schwarz mit Gold",
+  "rgb": "236,190,96"
+ }
+]

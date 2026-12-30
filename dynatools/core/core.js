@@ -17,10 +17,12 @@ app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns,Cal
 app.userAgentFallback = app.userAgentFallback.replace(/ (Electron|DynaTools)\/\S+/gi, '');
 
 let win = null, tray = null, cur = 'rewind', quitting = false, hub = { autostart: true, design: 'black', tint: 'blau', light: false, ...read(HUB, {}) };
+const DESIGNS = ['black', 'claude', 'glass', ...read(path.join(__dirname, 'designs.json'), []).map(d => d.id)];
+if (!DESIGNS.includes(hub.design)) hub.design = 'black';
 const TINTS = ['blau', 'lila', 'pink', 'mint', 'sunset', 'aqua', 'graphit'], theme = () => ({ design: hub.design, tint: hub.tint, light: hub.design === 'glass' && !!hub.light });
 const winBg = () => hub.design === 'claude' ? '#262624' : hub.design === 'glass' ? (hub.light ? '#eef3fb' : '#0a0d16') : '#050608';
 function setTheme(k, v) {
-  if (k === 'design' && ['black', 'claude', 'glass'].includes(v)) hub.design = v; else if (k === 'tint' && TINTS.includes(v)) hub.tint = v; else if (k === 'light') hub.light = !!v; else return;
+  if (k === 'design' && DESIGNS.includes(v)) hub.design = v; else if (k === 'tint' && TINTS.includes(v)) hub.tint = v; else if (k === 'light') hub.light = !!v; else return;
   write(HUB, hub); win.setBackgroundColor(winBg()); for (const a of apps.values()) if (emb(a.id)) emb(a.id).theme(); push();
 }
 const apps = new Map(); // id -> { info, dir, version, state, m }
@@ -95,7 +97,7 @@ function createWin() {
   win.on('hide', () => { if (!win.isMaximized()) hub.bounds = win.getBounds(); write(HUB, hub); });
   for (const a of apps.values()) if (emb(a.id)) win.contentView.addChildView(emb(a.id).view);
 }
-function showWin() { const was = win.isVisible(); if (win.isMinimized()) win.restore(); win.show(); win.focus(); if (!was) manual(); }
+function showWin() { const was = win.isVisible(); if (win.isMinimized()) win.restore(); win.show(); win.focus(); if (!was && Date.now() - lastTry > 3000) check(); }
 function open(id) {
   if (opening) return; opening = true;
   try {
@@ -123,39 +125,56 @@ function trayMenu() {
 function quit() { quitting = true; for (const id of apps.keys()) stop(id); if (win && !win.isMaximized()) hub.bounds = win.getBounds(); write(HUB, hub); setTimeout(() => app.exit(0), 500); }
 
 // ---------- GlassUpdate (eingebaut) ----------
-let found = {}, checking = false, lastCheck = 0, working = null, coreNew = null, needBase = false, checkErr = '';
-async function check() {
-  if (checking) return; checking = true; push();
+let found = {}, checking = false, working = null, coreNew = null, needBase = false, checkErr = '', waiting = false, lastTry = 0; const fails = {};
+// Fenster offen: alle 30 Sekunden. Fenster zu: gar nicht, dafür sofort beim Öffnen.
+async function check(loud) {
+  if (checking) return; checking = true; lastTry = Date.now(); const before = JSON.stringify([found, needBase, checkErr]); if (loud) push();
   try {
-    const m = await upd.manifest(); lastCheck = Date.now(); checkErr = ''; found = {}; needBase = false;
-    const myBase = read(path.join(BASE, 'package.json'), {}).base || 1;
-    for (const [id, p] of Object.entries(m.apps || {})) {
-      const have = id === 'core' ? (coreNew || global.DT.coreVersion) : apps.has(id) ? apps.get(id).info.version : '0.0.0';
-      if (cmp(p.version, have) <= 0 || read(BAD, {})[id] === p.version) continue;
-      if ((p.needs || 1) > myBase) { needBase = true; continue; }
-      found[id] = p;
+    const m = await upd.manifest(); checkErr = '';
+    if (m) {
+      const f = {}, myBase = read(path.join(BASE, 'package.json'), {}).base || 1, t = read(path.join(DATA, 'core-try.json'), {}); needBase = false;
+      for (const [id, p] of Object.entries(m.apps || {})) {
+        const have = id === 'core' ? (coreNew || global.DT.coreVersion) : apps.has(id) ? apps.get(id).info.version : '0.0.0';
+        if (cmp(p.version, have) <= 0 || read(BAD, {})[id] === p.version || (id === 'core' && t.version === p.version && t.fails >= 2)) continue;
+        if ((p.needs || 1) > myBase) { needBase = true; continue; }
+        f[id] = p;
+      }
+      found = f;
     }
-  } catch (e) { checkErr = e.message; console.log('[update]', e.message); } finally { checking = false; push(); }
+  } catch (e) { checkErr = e.message; console.log('[update]', e.message); } finally { checking = false; if (loud || JSON.stringify([found, needBase, checkErr]) !== before) push(); }
+  auto();
 }
-const busy = a => { try { return !!(a && a.m && a.m.busy && a.m.busy()); } catch { return false; } };
+// Gerade gebraucht? (Fortnite, Clip speichern, Editor offen, Datei unterwegs, Freund verbunden, Text wird getippt)
+async function busy(a) {
+  if (!a || !a.m) return false;
+  try { if (a.m.busy && await a.m.busy()) return true; const e = a.m.embedded; if (e && win.isVisible() && cur === a.id) return await e.webContents.executeJavaScript("['INPUT','TEXTAREA','SELECT'].includes((document.activeElement||{}).tagName)&&document.hasFocus()"); } catch {}
+  return false;
+}
+// Lädt und wechselt von allein. Wird die App gerade gebraucht, wartet das Update.
+let autoRun = false, autoT = null;
+async function auto() {
+  if (autoRun) return; autoRun = true; clearTimeout(autoT); let left = false;
+  try {
+    for (const id of Object.keys(found)) { if ((fails[id] || { t: 0 }).t > Date.now()) { left = true; continue; } if (id !== 'core' && await busy(apps.get(id))) { left = true; continue; } await applyUpd(id); }
+    if (coreNew) { let b = false; for (const a of apps.values()) if (a.busy || await busy(a)) b = true; if (b) left = true; else return restart(); }
+  } finally { autoRun = false; if (waiting !== left) { waiting = left; push(); } if (left) autoT = setTimeout(auto, 10000); }
+}
+function restart() { app.relaunch({ args: [...process.argv.slice(1).filter(v => v !== '--hidden' && !v.startsWith('--app=')), win.isVisible() ? '--app=' + cur : '--hidden'] }); quit(); }
 async function applyUpd(id) {
   const p = found[id]; if (!p || working) return; working = id; push();
   try {
-    await upd.fetchApp(id, p); delete found[id];
+    await upd.fetchApp(id, p); delete found[id]; delete fails[id];
     if (id === 'core') coreNew = p.version;
-    else { const a = apps.get(id); if (a && a.state === 'on') { for (let i = 0; i < 240 && busy(a); i++) await new Promise(r => setTimeout(r, 500)); stop(id); start(id); if (cur === id && win.isVisible()) open(id); } scan(); }
-    clean(id);
-  } catch (e) { checkErr = e.message; console.log('[update]', id, e.message); } finally { working = null; push(); }
+    else { const a = apps.get(id); if (a && a.state === 'on') { stop(id); start(id); if (cur === id && win.isVisible()) open(id); } scan(); }
+    clean(id); console.log('[update] fertig', id, p.version);
+  } catch (e) { const n = ((fails[id] || {}).n || 0) + 1; fails[id] = { n, t: Date.now() + Math.min(30, 2 ** n) * 60000 }; checkErr = e.message; console.log('[update]', id, e.message); } finally { working = null; push(); }
 }
 function clean(id) { const d = path.join(DATA, 'apps', id); let v = []; try { v = fs.readdirSync(d).filter(x => !x.endsWith('.neu')).sort(cmp); } catch {} for (const x of v.slice(0, -2)) { const p = path.join(d, x); if (apps.get(id) && apps.get(id).dir === p) continue; try { try { fs.unlinkSync(path.join(p, 'node_modules')); } catch { try { fs.rmdirSync(path.join(p, 'node_modules')); } catch {} } fs.rmSync(p, { recursive: true, force: true }); } catch {} } }
-// Von Hand geöffnet: gleich suchen und alles laden, was gerade nicht gebraucht wird. Sonst nur ein Hinweis links.
-let auto = 0;
-async function manual() { if (Date.now() - auto < 60000) return; auto = Date.now(); await check(); for (const id of Object.keys(found)) if (!busy(apps.get(id))) await applyUpd(id); }
 
 // ---------- Oberfläche ----------
 const icons = new Map(), icon = a => { const f = path.join(a.dir, a.info.icon); if (!icons.has(f)) icons.set(f, pathToFileURL(f).href); return icons.get(f); };
-const state = () => ({ cur, theme: theme(), light: !!hub.light, focus: win.isFocused(), max: win.isMaximized(), version: global.DT.coreVersion, autostart: hub.autostart, checking, lastCheck, working, checkErr, needBase, restart: !!coreNew, core: !!found.core,
-  apps: list().map(a => ({ id: a.id, name: a.info.name, desc: a.info.desc, does: a.info.does, twice: a.info.twice, icon: icon(a), version: a.info.version, on: a.state === 'on', ready: !!(emb(a.id) && emb(a.id).ready), need: need(a), choice: L(a.id).choice || null, old: old.installed(a.info), busy: a.busy || null, error: a.error || '', update: found[a.id] ? found[a.id].version : null })) });
+const state = () => ({ cur, theme: theme(), extra: read(path.join(__dirname, 'designs.json'), []), light: !!hub.light, focus: win.isFocused(), max: win.isMaximized(), version: global.DT.coreVersion, autostart: hub.autostart, checking, working, checkErr, needBase, waiting, gu: old.gu() ? (hub.gu === 'on' ? 'on' : 'off') : null,
+  apps: list().map(a => ({ id: a.id, name: a.info.name, desc: a.info.desc, does: a.info.does, twice: a.info.twice, icon: icon(a), version: a.info.version, on: a.state === 'on', ready: !!(emb(a.id) && emb(a.id).ready), need: need(a), choice: L(a.id).choice || null, old: old.installed(a.info), busy: a.busy || null, error: a.error || '' })) });
 let pt = null; function push() { layout(); if (pt) return; pt = setTimeout(() => { pt = null; if (win && !win.isDestroyed()) win.webContents.send('hub:state', state()); }, 30); }
 const mine = e => win && e.sender === win.webContents;
 ipcMain.handle('hub:state', e => mine(e) ? state() : null);
@@ -164,8 +183,8 @@ ipcMain.on('hub:do', (e, a, x, y) => {
   if (a === 'min') win.minimize(); else if (a === 'max') win.isMaximized() ? win.unmaximize() : win.maximize(); else if (a === 'close') win.hide();
   else if (a === 'open') open(x); else if (a === 'on') activate(x); else if (a === 'off') deactivate(x);
   else if (a === 'decide' && ['uninstall', 'deactivate', 'both', 'back'].includes(y)) decide(x, y);
-  else if (a === 'check') check(); else if (a === 'update') (async () => { for (const id of x ? [x] : Object.keys(found)) await applyUpd(id); })();
-  else if (a === 'theme') setTheme(x, y); else if (a === 'restart') { app.relaunch({ args: process.argv.slice(1).filter(v => v !== '--hidden') }); quit(); } else if (a === 'page') shell.openExternal(PAGE);
+  else if (a === 'check') check(true); else if (a === 'gu') { hub.gu = hub.gu === 'on' ? 'off' : 'on'; write(HUB, hub); old.guSet(hub.gu === 'on'); push(); }
+  else if (a === 'theme') setTheme(x, y); else if (a === 'page') shell.openExternal(PAGE);
   else if (a === 'autostart') { hub.autostart = !hub.autostart; write(HUB, hub); old.autostart(hub.autostart); push(); }
 });
 
@@ -182,7 +201,9 @@ app.whenReady().then(() => {
   try { fs.watch(DATA, (_t, f) => { if (!f || String(f).startsWith('ask-')) asks(); }); } catch {} asks();
   // ältere Einzel-Apps ohne Umzugs-Seite könnten beim PC-Start trotzdem angehen: zweimal nachsehen, sonst nie
   for (const t of [15000, 60000]) setTimeout(() => { for (const x of list()) if (L(x.id).choice === 'deactivate' && L(x.id).on && old.installed(x.info)) old.deactivate(x.info, true); }, t);
-  setTimeout(() => { global.DT.coreOk(); check(); }, 20000); setInterval(check, 30 * 60000);
+  setTimeout(() => { if (read(path.join(DATA, 'core-try.json'), {}).version === global.DT.coreVersion) global.DT.coreOk(); }, 20000);
+  setInterval(() => { if (win.isVisible() && !win.isMinimized()) check(); }, 30000);
+  if (hub.gu !== 'on') old.guSet(false); // GlassUpdate steckt in DynaTools, die einzelne App bleibt aus
   old.autostart(hub.autostart);
-  if (process.env.DT_TEST) require(process.env.DT_TEST)({ apps, shim, open, activate, deactivate, decide, check, applyUpd, state, setTheme, win: () => win, quit, found: () => found, manual, link: () => link });
+  if (process.env.DT_TEST) require(process.env.DT_TEST)({ apps, shim, open, activate, deactivate, decide, check, applyUpd, state, setTheme, win: () => win, quit, found: () => found, auto, busy, link: () => link });
 });

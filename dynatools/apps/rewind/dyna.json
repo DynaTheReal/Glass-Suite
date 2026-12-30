@@ -1,7 +1,7 @@
 {
  "id": "rewind",
  "name": "Rewind",
- "version": "1.8.1",
+ "version": "1.8.2",
  "order": 1,
  "window": "Rewind",
  "main": "main.js",

@@ -6,3 +6,5 @@ html[data-dt=claude]{--bg:#262624;--fg:250,249,245;--text:#faf9f5;--strong:#faf9
 html[data-dt=claude] .glass{background:#30302e!important;border-color:#3e3d3a!important}html[data-dt=claude] nav a.on{background:#30302e!important;box-shadow:inset 0 0 0 1px #3e3d3a!important}
 html[data-dt=claude] nav a.on::before{background:#d97757!important}html[data-dt=claude] :is(.st-meter i,.ram .rbar i,.track .fill,.cstat .rbar i){background:#d97757!important}html[data-dt=claude] select.field option{background:#30302e}
 html[data-dt=dglass]{--mute:rgba(244,244,246,.72)!important;--dim:rgba(244,244,246,.56)!important}
+html[data-dt=dglass]{--t:var(--dt)!important}html[data-ds] .glass{background:linear-gradient(160deg,rgba(18,20,30,.62),rgba(12,14,22,.5))!important}
+html[data-ds] .card{background:rgba(12,14,22,.74)!important}

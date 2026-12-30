@@ -10,3 +10,4 @@ html[data-dt=glass] :is(.glass,.drop,.row,.status,.field,.keycap){background:lin
 html[data-dt=glass] .btn:not(.primary){background:rgba(255,255,255,.6)!important;border-color:rgba(255,255,255,.95)!important;box-shadow:0 4px 14px rgba(40,60,120,.09)}html[data-dt=glass] .nv.on{background:rgba(255,255,255,.75)!important;box-shadow:0 6px 18px rgba(40,60,120,.12)!important}html[data-dt=glass] .zone{border-color:rgba(var(--dt),.45)!important}html[data-dt=glass] .pcode{text-shadow:none}
 html[data-dt=dglass] .glass{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 55%,rgba(255,255,255,.09))!important;border-color:rgba(255,255,255,.18)!important}
 html[data-dt=dglass]{--mut:rgba(244,244,246,.72);--dim:rgba(244,244,246,.56)}
+html[data-ds] .glass{background:linear-gradient(160deg,rgba(18,20,30,.62),rgba(12,14,22,.5))!important}

@@ -2,7 +2,18 @@
 const { net } = require('electron'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const BASE = process.env.DT_UPD || 'https://raw.githubusercontent.com/DynaTheReal/Glass-Suite/main/dynatools/packages/';
 async function get(u, ms) { const r = await net.fetch(u, { cache: 'no-store', signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error('GitHub antwortet nicht (' + r.status + ')'); return Buffer.from(await r.arrayBuffer()); }
-const manifest = async () => JSON.parse((await get(BASE + 'manifest.json?t=' + Date.now(), 15000)).toString('utf8'));
+// GitHub erlaubt ohne Konto nur etwa 60 Anfragen pro Stunde und Adresse. Darum abwechselnd zwei Adressen, und mit ETag
+// kommt nur eine winzige Antwort zurück, solange sich nichts geändert hat. Bei "zu oft" macht die Adresse Pause.
+const SRC = (process.env.DT_UPD ? [BASE + 'manifest.json'] : ['https://api.github.com/repos/DynaTheReal/Glass-Suite/contents/dynatools/packages/manifest.json', BASE + 'manifest.json']).map(url => ({ url, etag: '', until: 0, wait: 0 }));
+let turn = 0, last = null;
+async function manifest() {
+  const now = Date.now(); let s = SRC[turn++ % SRC.length]; if (s.until > now) s = SRC.find(x => x.until <= now); if (!s) return last;
+  const r = await net.fetch(s.url, { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json', ...(s.etag ? { 'If-None-Match': s.etag } : {}) }, signal: AbortSignal.timeout(15000) });
+  if (r.status === 304) { s.wait = 0; return last; }
+  if (r.status === 403 || r.status === 429) { s.wait = Math.min(30 * 60000, (s.wait || 60000) * 2); s.until = now + Math.max(s.wait, (+r.headers.get('retry-after') || 0) * 1000); return last; }
+  if (!r.ok) throw new Error('GitHub antwortet nicht (' + r.status + ')');
+  const m = JSON.parse(await r.text()); s.etag = r.headers.get('etag') || ''; s.wait = 0; return last = m;
+}
 async function fetchApp(id, p) {
   if (!/^[a-z0-9-]+$/.test(id) || !/^\d+\.\d+\.\d+$/.test(p.version) || !/^[\w.-]+$/.test(p.file)) throw new Error('Ungültiges Paket');
   const b = await get(BASE + p.file, 180000);

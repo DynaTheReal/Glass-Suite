@@ -86,7 +86,7 @@ function run() {
   app.on('window-all-closed', e => { /* keep running in background */ });
   app.on('before-quit', () => { quitting = true; });
   app.on('will-quit', () => { globalShortcut.unregisterAll(); try { sysAudio && sysAudio.stop(); } catch {} try { recorder && recorder.stop(true); } catch {} try { detector && detector.stop(); } catch {} });
-  if (HUB) DYNA.busy(() => updBlocked());
+  if (HUB) DYNA.busy(async () => updBlocked() || exportsNow > 0 || !!(mainWin && !mainWin.isDestroyed() && mainWin.isVisible() && await mainWin.webContents.executeJavaScript("['editor','player'].includes(page)||!document.querySelector('#setup').hidden")));
   app.whenReady().then(start).catch(e => console.log('[start] failed', e));
 }
 
@@ -783,6 +783,7 @@ async function stopScreenRec() {
   }
 }
 
+let exportsNow = 0;
 function setupRecIpc() {
   const wrap = fn => async (...a) => { try { return { ok: true, data: await fn(...a) }; } catch (e) { return { ok: false, error: String(e.message || e) }; } };
   ipcMain.handle('rec:state', () => screenRec.info());
@@ -803,7 +804,7 @@ function setupRecIpc() {
     const base = path.basename(it.file, '.mp4').replace(/^Rewind_/, '');
     const out = path.join(dir, `Rewind_Edit_${base}_${Date.now().toString(36).slice(-4)}.mp4`);
     const vo = opts.voice && it.voice ? { file: it.voice, vol: +opts.voice.vol || 0 } : null;
-    const r = await exportEdit({ ffmpeg: FFMPEG, src: it.file, ...opts, voice: vo, out, onProgress: p => send(mainWin, 'editor:progress', { id, p }) });
+    exportsNow++; const r = await exportEdit({ ffmpeg: FFMPEG, src: it.file, ...opts, voice: vo, out, onProgress: p => send(mainWin, 'editor:progress', { id, p }) }).finally(() => { exportsNow--; });
     it.exports = [...(it.exports || []), { file: r.file, created: Date.now(), duration: r.duration, size: r.size }];
     lib.save(); send(mainWin, 'library', lib.view());
     return r;

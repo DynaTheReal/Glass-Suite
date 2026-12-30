@@ -1,31 +1,31 @@
 {
  "apps": {
   "core": {
-   "version": "1.1.0",
-   "file": "core-1.1.0.dyna",
-   "size": 311389,
-   "sha256": "b9212f80fc5868fc29cab68616e6f72e09b58b24b5c378ab9508d9049bf537dd",
+   "version": "1.2.0",
+   "file": "core-1.2.0.dyna",
+   "size": 315235,
+   "sha256": "ffdc789f2e8a8799ff01625b4e71f4c00859db9dc576ae428bfc55b96162cab1",
    "needs": 1
   },
   "glassdrop": {
-   "version": "1.5.1",
-   "file": "glassdrop-1.5.1.dyna",
-   "size": 378192,
-   "sha256": "f83b9ca63eb7c0c6e12fe0aa05fc2fcfc664b136c72903a1acfda20045341728",
+   "version": "1.5.2",
+   "file": "glassdrop-1.5.2.dyna",
+   "size": 378305,
+   "sha256": "fb8f3ea6d7d17def19dbdbe84b6f6ae68e4e658c7622e8c262eea2c073659b96",
    "needs": 1
   },
   "glasslink": {
-   "version": "2.2.1",
-   "file": "glasslink-2.2.1.dyna",
-   "size": 53559,
-   "sha256": "b736885bc8c20f69704c53a7998578080c43cf20e1a1303792c3ef9442836db7",
+   "version": "2.2.2",
+   "file": "glasslink-2.2.2.dyna",
+   "size": 53594,
+   "sha256": "28b47f07fc49555dd9636933f4f595f6991f287a588faf70a2e3f80e2e5fa8cc",
    "needs": 1
   },
   "rewind": {
-   "version": "1.8.1",
-   "file": "rewind-1.8.1.dyna",
-   "size": 2823994,
-   "sha256": "48956e98b6504f4b93a04b11eb1000cb757e4d529dad451502cfb19db665ec40",
+   "version": "1.8.2",
+   "file": "rewind-1.8.2.dyna",
+   "size": 2827048,
+   "sha256": "5391741182518ab7b8629730a230a63d0a99035cdb1973c1321679645fb2966e",
    "needs": 1
   }
  }

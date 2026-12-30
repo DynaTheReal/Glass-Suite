@@ -38,4 +38,12 @@ async function autostart(on) {
   if (on) { await exec('reg.exe', ['add', RUN, '/v', 'DynaTools', '/t', 'REG_SZ', '/d', e, '/f']); const b = ['/Create', '/TN', 'DynaTools Autostart', '/TR', e, '/SC', 'ONLOGON', '/F']; if ((await exec('schtasks.exe', [...b, '/RL', 'HIGHEST'])) === null) await exec('schtasks.exe', b); }
   else { await exec('reg.exe', ['delete', RUN, '/v', 'DynaTools', '/f']); await exec('schtasks.exe', ['/Delete', '/TN', 'DynaTools Autostart', '/F']); }
 }
-module.exports = { installed, running, deactivate, uninstall, launch, autostart, exe };
+// GlassUpdate (alte Update-App): Autostart aus und schließen, oder wieder an
+const GU = path.join(LOCAL, 'GlassUpdate', 'GlassUpdate.exe'), gu = () => fs.existsSync(GU);
+async function guSet(on) {
+  if (!WIN || !gu()) return;
+  if (on) return exec('reg.exe', ['add', RUN, '/v', 'GlassUpdate', '/t', 'REG_SZ', '/d', `"${GU}" --startup`, '/f']);
+  if (await exec('reg.exe', ['query', RUN, '/v', 'GlassUpdate'])) await exec('reg.exe', ['delete', RUN, '/v', 'GlassUpdate', '/f']);
+  if (await running({ old: { name: 'GlassUpdate' } })) await exec('taskkill', ['/F', '/IM', 'GlassUpdate.exe']);
+}
+module.exports = { gu, guSet, installed, running, deactivate, uninstall, launch, autostart, exe };
