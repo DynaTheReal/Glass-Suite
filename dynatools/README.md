@@ -52,3 +52,5 @@ Jarvis 1.5.0, Minecraft: `spiel.js` spielt von Hand (Position über F3+C, Blöck
 Jarvis 1.6.0: `widgets.js` + `ui/widget.html` sind Anzeigen, die auf dem Monitor bleiben (Timer, Zähler, Stoppuhr, Uhr, Notiz, freie HTML-Ansicht in einem abgeschotteten iframe). Gespeichert in `widgets.json`. `claude.js`: `art()` entscheidet, ob Claude den PC steuert, `folge()` hängt Nachsätze wie „mach das nochmal“ an den letzten Auftrag. Lange Befehle dürfen nie als reine Frage zu Claude gehen, sonst fehlen ihm die Maus-Werkzeuge.
 
 Jarvis 1.6.1: Ist Claude an, macht Claude alles, was nicht sofort ohne KI geht: ausdrücklich („nimm Claude“, „mit der Maus“), wenn die Gratis-KI ablehnt (`NEINS` in `agent.js`) und wenn deren Limit voll ist. Ein neuer Auftrag ersetzt den laufenden (`abbruch()`). Brettspiele: Werkzeuge `brett` und `zug`, nur gegen Bots.
+
+Jarvis 1.7.0: `limit.js` fragt Claude Code nach dem verbrauchten Limit (Kontrollanfrage `get_usage`, kostet keine Nachricht, von Anthropic noch als experimentell markiert). Stufen: alles, schwer, wenig, selten, voll. Kommt keine Angabe, gilt „schwer“. In Stufe „alles“ bekommt Claude über MCP alle Jarvis-Werkzeuge (`art` = `alles`).

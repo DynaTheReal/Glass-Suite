@@ -36,6 +36,8 @@ function one(s0, prev, ai) {
   // PC aus und so
   if (/^(?:(?:fahr|schalt|mach)\w* )?(?:den |meinen )?(?:pc|computer|rechner)(?![\wäöüß]).*(?<![\wäöüß])(?:aus|runter|herunter|herunterfahren|ausschalten)(?![\wäöüß])|^(?:herunterfahren|runterfahren)(?![\wäöüß])/.test(l) && !/bildschirm/.test(l)) { const z = zeit || (prev && prev.tool === 'timer' ? { seconds: prev.args.seconds, at: prev.args.at } : {}); return R('power', { action: 'shutdown', ...z }); }
   if (/^(?:(?:starte?|mach) )?(?:den |meinen )?(?:pc|computer|rechner) (?:neu|neu starten|neustarten)|^neustart(?:en)?(?: pc)?$/.test(l)) return R('power', { action: 'restart', ...(zeit || {}) }); if (/^(?:sperr\w* )?(?:den |meinen )?(?:pc|bildschirm|computer)(?: sperren)?$/.test(l) && /sperr/.test(l)) return R('power', { action: 'lock' }, 'Gesperrt');
+  // Claude-Limit
+  if (/(?:claude|clawd|cloud|klaud)\w*[- ]?(?:limit|verbrauch|nutzung)|(?:limit|verbrauch) von (?:claude|clawd|cloud)|(?:wochen|wöchentliche[sn]?) ?limit|wie viel (?:claude|limit) .*(?:übrig|noch|verbraucht)/.test(l) && !/schreib|bau/.test(l)) return R('claude_limit', {});
   // Timer, Zähler und andere Anzeigen, die stehen bleiben
   const wg = Wi.plan(l, sec || (zeit && zeit.at ? sekBis(zeit.at) : 0)); if (wg) return wg;
   // Timer
