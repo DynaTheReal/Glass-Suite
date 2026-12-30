@@ -1,0 +1,4 @@
+/* Nur in DynaTools: eigener Rahmen weg, Hintergrund vom Hauptfenster */
+.titlebar,.nohub{display:none!important}.shell{grid-template-rows:minmax(0,1fr)!important}.brand{margin-top:6px!important;-webkit-app-region:no-drag!important}
+html[data-skin="dglass"],html[data-skin="dglass"] body{background:transparent!important}html[data-skin="dglass"] .ambient,html[data-skin="dglass"] canvas.particles{display:none!important}
+html[data-skin="dglass"] .setup{background:transparent!important;backdrop-filter:none!important}html[data-skin="dglass"] body:has(.setup:not([hidden])) .shell{visibility:hidden}

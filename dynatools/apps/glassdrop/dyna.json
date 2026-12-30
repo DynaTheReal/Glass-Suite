@@ -1,0 +1,24 @@
+{
+ "id": "glassdrop",
+ "name": "GlassDrop",
+ "version": "1.5.0",
+ "order": 2,
+ "window": "GlassDrop",
+ "main": "src/main.js",
+ "icon": "build/icon.png",
+ "dataName": "GlassDrop",
+ "desc": "Schick Dateien zwischen Handy, iPad und PC hin und her.",
+ "twice": "Dein PC erscheint doppelt, und die Drop-Taste geht nur in einer App.",
+ "keep": [
+  "config.json",
+  "drops.json"
+ ],
+ "bothCopy": [],
+ "old": {
+  "name": "GlassDrop",
+  "uninstaller": "Uninstall GlassDrop.exe",
+  "run": [
+   "com.glassdrop.app"
+  ]
+ }
+}

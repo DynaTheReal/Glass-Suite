@@ -1,0 +1,22 @@
+{
+ "id": "glasslink",
+ "name": "GlassLink",
+ "version": "2.2.0",
+ "order": 3,
+ "window": "GlassLink",
+ "main": "src/main.js",
+ "icon": "src/icon.png",
+ "dataName": "GlassLink",
+ "ownKey": true,
+ "desc": "Steuere die PCs von deinen Freunden, als wären es deine.",
+ "twice": "Dein PC erscheint bei deinen Freunden doppelt.",
+ "keep": [
+  "glasslink.json",
+  "Local State"
+ ],
+ "bothCopy": [],
+ "old": {
+  "name": "GlassLink",
+  "uninstaller": "Uninstall.exe"
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "name": "GlassLink",
+ "productName": "GlassLink",
+ "version": "2.2.0",
+ "main": "entry.js",
+ "dependencies": {
+  "koffi": "^3.6.0",
+  "mqtt": "^5.18.1"
+ }
+}

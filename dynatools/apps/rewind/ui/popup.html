@@ -1,0 +1,277 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Rewind Popup</title>
+<link rel="stylesheet" href="glass.css">
+<style>
+html, body { background: transparent !important; overflow: hidden; }
+.wrap { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: center; padding-top: 8px; }
+.pop {
+  position: relative; display: none; min-width: 360px; max-width: 616px; padding: 14px 16px 16px; border-radius: 26px;
+  background: linear-gradient(160deg, rgba(28,28,32,.93), rgba(8,8,10,.94));
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 10px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.6);
+  overflow: hidden; transform-origin: 50% 0;
+}
+.pop::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(120deg, rgba(255,255,255,.55), rgba(255,255,255,.05) 30%, rgba(255,255,255,0) 60%, rgba(255,255,255,.3));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; }
+.pop.show { display: block; animation: drop .42s cubic-bezier(.2,1.25,.35,1) both; }
+.pop.hide { display: block; animation: lift .3s ease-in both; }
+@keyframes drop { from { opacity: 0; transform: translateY(-26px) scale(.92); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes lift { to { opacity: 0; transform: translateY(-20px) scale(.95); filter: blur(4px); } }
+canvas#fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .9; }
+.row { position: relative; display: flex; align-items: center; gap: 14px; }
+.ring { position: relative; width: 50px; height: 50px; flex: none; }
+.ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring .ico { position: absolute; inset: 0; display: grid; place-items: center; }
+.ring .ico svg { position: static; transform: none; width: 22px; height: 22px; filter: drop-shadow(0 0 8px rgba(255,255,255,.7)); }
+.txt { flex: 1; min-width: 0; }
+.t1 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.t2 { font-size: 12.5px; color: rgba(255,255,255,.62); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.del { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: rgba(255,255,255,.55); }
+.keys { position: relative; display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin-top: 12px; }
+.key { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 5px; border-radius: 11px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.key b { font-size: 13px; font-weight: 750; }
+.key span { font-size: 10px; color: rgba(255,255,255,.55); white-space: nowrap; }
+.bar { position: absolute; left: 18px; right: 18px; bottom: 6px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+.bar i { position: absolute; inset: 0; background: #fff; box-shadow: 0 0 12px #fff; transform-origin: 0 50%; }
+.spin { animation: spin 1s linear infinite; transform-origin: 50% 50%; }
+@keyframes spin { to { transform: rotate(270deg); } }
+.okburst { animation: burst .6s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes burst { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* ---------- Insel: schwarze Pille, die sich aufzieht (1.7.1) ---------- */
+.t2 { color: rgba(255,255,255,.62); }
+
+.pop { background: #000; border: 0; border-radius: 40px; padding: 13px 22px 20px; box-shadow: 0 14px 40px rgba(0,0,0,.55); animation: isl .62s cubic-bezier(.25,1.35,.35,1) both; }
+@keyframes isl { 0% { opacity: 1; clip-path: inset(0 calc(50% - 62px) calc(100% - 34px) round 20px); } 38% { clip-path: inset(0 calc(50% - 74px) calc(100% - 38px) round 20px); } 100% { opacity: 1; clip-path: inset(0 0 0 round 40px); } }
+.pop.hide { animation: islo .3s cubic-bezier(.6,0,.8,.3) both; } @keyframes islo { from { clip-path: inset(0 0 0 round 40px); } to { opacity: 0; clip-path: inset(0 calc(50% - 62px) calc(100% - 34px) round 20px); } }
+.pop::before, canvas#fx { display: none; } #body { animation: isb .4s .2s both; } @keyframes isb { from { opacity: 0; filter: blur(8px); transform: scale(.92); } }
+.ring > svg circle:last-child { stroke: #3d8bff; stroke-width: 3.4; } .ring .ico svg { filter: none; }
+.keys { gap: 7px; justify-items: center; margin-top: 13px; } .key { width: 50px; height: 50px; border-radius: 50%; border: 0; background: #1c1c1f; gap: 0; justify-content: center; padding: 0; } .key b { font-size: 16px; } .key span { font-size: 9.5px; }
+.key:last-child { background: #3d8bff; } .key:last-child span { color: #fff; }
+.bar { left: 42%; right: 42%; bottom: -11px; height: 4px; background: #2a2a2e; } .bar i { box-shadow: none; }
+
+/* Fünf Größen */
+.ring svg circle { filter: none !important; }
+.t1 em { display: none; } .sz-slim .t1 em { display: inline; } .sz-normal .lenhint, .sz-slim .lenhint { display: none; }
+.pop { width: max-content; max-width: 720px; min-width: 0; }
+.t2 { white-space: nowrap; }
+/* Mini: nur ein Kreis mit ablaufendem Ring */
+.sz-mini .pop { padding: 7px; border-radius: 50%; } .sz-mini .txt, .sz-mini .del, .sz-mini .keys, .sz-mini .bar { display: none; }
+.sz-mini .pop.show { animation: miniin .42s cubic-bezier(.25,1.5,.35,1) both; } .sz-mini .pop.hide { animation: miniout .22s ease-in both; }
+@keyframes miniin { from { transform: translateY(-70px) scale(.5); } } @keyframes miniout { to { transform: translateY(-70px) scale(.5); } }
+/* Schmal: eine Zeile */
+.sz-slim .pop { padding: 6px 20px 6px 7px; border-radius: 30px; } .sz-slim .row { gap: 11px; } .sz-slim .ring { width: 34px; height: 34px; } .sz-slim .ring > svg { width: 34px; height: 34px; } .sz-slim .ring .ico svg { width: 16px; height: 16px; }
+.sz-slim .t2, .sz-slim .del, .sz-slim .keys, .sz-slim .bar { display: none; } .sz-slim .t1 { font-size: 15px; } .sz-slim .t1 em { font-style: normal; color: rgba(255,255,255,.6); font-weight: 550; margin-left: 8px; }
+/* Normal: Text ohne Zahlen */
+.sz-normal .pop { padding: 12px 24px 12px 14px; border-radius: 38px; } .sz-normal .keys, .sz-normal .bar { display: none; } .sz-normal .del { margin-left: 14px; }
+/* Zahlen: nur Ring und Tasten */
+.sz-keys .pop.m-choose { padding: 7px 12px 7px 7px; border-radius: 34px; } .sz-keys .m-choose #body { display: flex; align-items: center; gap: 12px; } .sz-keys .m-choose .txt, .sz-keys .m-choose .del, .sz-keys .bar { display: none; }
+.sz-keys .m-choose .keys { margin: 0; display: flex; gap: 6px; } .sz-keys .m-choose .key { width: 40px; height: 40px; } .sz-keys .key span { font-size: 9px; } .sz-keys .pop:not(.m-choose) { padding: 10px 24px 10px 12px; }
+/* Ohne Zahlen: die Länge wird nur gezeigt, 1–0 gehen trotzdem */
+.gfx { display: flex; align-items: center; height: 40px; }
+.gfx i { display: block; background: #34343a; transition: background .16s calc(var(--i) * 14ms), transform .22s calc(var(--i) * 14ms), opacity .16s; }
+.gfx i.on { background: #fff; }
+.g-bars { gap: 5px; align-items: flex-end; height: 32px; } .g-bars i { width: 7px; border-radius: 4px; height: calc(7px + var(--i) * 2.7px); }
+.g-dots { gap: 8px; } .g-dots i { width: 9px; height: 9px; border-radius: 50%; } .g-dots i:not(.on) { transform: scale(.62); }
+.g-wave { gap: 4px; } .g-wave i { width: 4px; border-radius: 3px; height: var(--h); animation: wv 1s calc(var(--i) * -.17s) ease-in-out infinite alternate; } @keyframes wv { from { transform: scaleY(.45); } }
+.g-line { position: relative; width: 190px; } .g-line::before { content: ''; position: absolute; left: 0; right: 0; height: 5px; border-radius: 3px; background: #34343a; }
+.g-line i { position: absolute; right: 0; width: calc(var(--f) * 100%); height: 5px; border-radius: 3px; background: #fff; transition: width .3s cubic-bezier(.3,1.3,.5,1); } .g-line i::before { content: ''; position: absolute; left: -7px; top: -5px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #000; }
+.g-segs { gap: 4px; } .g-segs i { width: 19px; height: 20px; border-radius: 4px; } .g-segs i:first-child { border-radius: 10px 4px 4px 10px; } .g-segs i:last-child { border-radius: 4px 10px 10px 4px; } .g-segs.run i.on { animation: drain .2s calc(var(--ms) / 10 * (9 - var(--i)) + var(--ms) / 10) both; } @keyframes drain { to { background: #34343a; } }
+.gx .pop:is(.m-choose, .m-saving) { padding: 7px 24px 7px 7px; border-radius: 34px; } .gx #body > .row { gap: 15px; }
+.gx .pop:not(.m-choose):not(.m-saving) { padding: 10px 24px 10px 12px; }
+.gx-segs .pop:is(.m-choose, .m-saving) { padding: 6px 15px; }
+.gx-orbit .pop:is(.m-choose, .m-saving) { padding: 8px; border-radius: 50%; }
+.orbit { position: relative; width: 58px; height: 58px; display: grid; place-items: center; } .orbit > svg { position: absolute; inset: 0; transform: rotate(-90deg); } .orbit > svg path { fill: none; stroke: #34343a; stroke-width: 5; stroke-linecap: round; transition: stroke .16s calc(var(--i) * 14ms); } .orbit > svg path.on { stroke: #fff; } .orbit .ico svg { width: 21px; height: 21px; display: block; }
+.orbit.run > svg path.on { animation: odr .2s calc(var(--ms) / 10 * (10 - var(--i))) both; } @keyframes odr { to { stroke: #34343a; } }
+/* Groß: alles */
+.sz-full .pop.m-choose { min-width: 600px; } .sz-full .pop:not(.m-choose) { padding: 13px 26px 13px 16px; }
+</style></head>
+<body>
+<div class="wrap"><div class="pop" id="pop"><canvas id="fx"></canvas><div id="body"></div></div></div>
+<script>
+const pop = document.getElementById('pop'), body = document.getElementById('body'), fx = document.getElementById('fx');
+const I = {
+  rewind: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M11.5 6.5v11L3.6 12z"/><path d="M20.4 6.5v11L12.5 12z" opacity=".7"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  cam: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>',
+  rec: '<svg viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="6.5"/></svg>',
+  chip: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9 2.5v3M15 2.5v3M9 18.5v3M15 18.5v3M2.5 9h3M2.5 15h3M18.5 9h3M18.5 15h3"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 4l9 16H3z" stroke-linejoin="round"/><path d="M12 10v4M12 17v.5"/></svg>',
+};
+function fillRing(icon, ms) {
+  const C = 2 * Math.PI * 22;
+  return `<div class="ring"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="22" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.12)" stroke-width="2.6"/><circle cx="25" cy="25" r="22" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}" style="filter:drop-shadow(0 0 5px #fff)"><animate attributeName="stroke-dashoffset" from="${C}" to="0" dur="${ms}ms" fill="freeze"/></circle></svg><div class="ico">${icon}</div></div>`;
+}
+function ring(icon, progressMs, mode) {
+  const C = 2 * Math.PI * 22;
+  const anim = progressMs ? `<animate attributeName="stroke-dashoffset" from="0" to="${C}" dur="${progressMs}ms" fill="freeze"/>` : '';
+  const arc = mode === 'saving'
+    ? `<circle class="spin" cx="25" cy="25" r="22" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${C * 0.28} ${C}" style="filter:drop-shadow(0 0 5px #fff)"/>`
+    : `<circle cx="25" cy="25" r="22" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0" style="filter:drop-shadow(0 0 5px #fff)">${anim}</circle>`;
+  return `<div class="ring"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="22" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.12)" stroke-width="2.6"/>${arc}</svg><div class="ico ${mode === 'saved' || mode === 'shot' ? 'okburst' : ''}">${icon}</div></div>`;
+}
+const GX = ['bars', 'dots', 'wave', 'line', 'segs', 'orbit'], WH = [12, 22, 34, 18, 28, 38, 24, 14, 30, 36, 20, 32, 16, 26, 38, 22, 30, 12, 24, 16];
+const lit = f => Math.max(1, Math.round(f * 10));
+function gfx(t, f, ms) {
+  const run = ms ? ` run" style="--ms:${ms}ms` : '';
+  if (t === 'orbit') { let p = ''; for (let i = 0; i < 10; i++) { const a = (i * 36 + 7) * Math.PI / 180, b = (i * 36 + 29) * Math.PI / 180, c = r => `${(29 + 25 * Math.cos(r)).toFixed(2)} ${(29 + 25 * Math.sin(r)).toFixed(2)}`; p += `<path class="${i < lit(f) ? 'on' : ''}" style="--i:${i}" d="M${c(a)}A25 25 0 0 1 ${c(b)}"/>`; } return `<div class="orbit${run}"><svg viewBox="0 0 58 58">${p}</svg><div class="ico">${I.rewind}</div></div>`; }
+  if (t === 'line') return `<div class="gfx g-line" style="--f:${f}"><i style="--i:0"></i></div>`;
+  const n = t === 'wave' ? 20 : 10; let h = '';
+  for (let i = 0; i < n; i++) h += `<i class="${t === 'wave' ? (i >= n - lit(f) * 2 ? 'on' : '') : i < lit(f) ? 'on' : ''}" style="--i:${i}${t === 'wave' ? ';--h:' + WH[i] + 'px' : ''}"></i>`;
+  return `<div class="gfx g-${t}${run}">${h}</div>`;
+}
+function setFill(f) { const g = body.querySelector('.gfx, .orbit'); if (g.classList.contains('g-line')) { g.style.setProperty('--f', f); return; } g.classList.remove('run'); const e = [...g.querySelectorAll('.gfx > i, .orbit > svg path')], w = g.classList.contains('g-wave'); e.forEach((x, i) => x.classList.toggle('on', w ? i >= e.length - lit(f) * 2 : i < lit(f))); }
+let hideT, actx;
+// Cleaner Glas-Sound: weiche Sinus-Töne mit leichtem Hall
+function voice(t, f, vol, len, type) {
+  const o = actx.createOscillator(); o.type = type || 'sine'; o.frequency.value = f;
+  const g = actx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + len);
+  o.connect(g).connect(bus); o.start(t); o.stop(t + len + .05);
+}
+let bus;
+function chime(f, at, vol) { const t = actx.currentTime + .01; voice(t + at, f, vol, .55); voice(t + at, f * 2, vol * .22, .25); voice(t + at, f * 3.01, vol * .06, .12); }
+function noise(t, len, vol, f, q, type) {
+  const n = Math.floor(actx.sampleRate * len), buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
+  const src = actx.createBufferSource(); src.buffer = buf;
+  const bp = actx.createBiquadFilter(); bp.type = type || 'bandpass'; bp.frequency.value = f; bp.Q.value = q || 1;
+  const g = actx.createGain(); g.gain.value = vol;
+  src.connect(bp).connect(g).connect(bus); src.start(t);
+  return bp;
+}
+function sweep(t, f0, f1, len, vol, type) {
+  const o = actx.createOscillator(); o.type = type || 'sine';
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+  const g = actx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + len + .05);
+  o.connect(g).connect(bus); o.start(t); o.stop(t + len + .1);
+}
+// Sound-Pakete: choose = F8 gedrückt, saved = Clip gespeichert
+const PACKS = {
+  glass: {
+    choose: t => chime(1318.5, 0, .11),
+    saved: t => { chime(1046.5, 0, .12); chime(1568, .085, .12); chime(2093, .17, .09); },
+    hold: t => chime(880, 0, .07), discard: t => { chime(784, 0, .08); chime(587, .09, .07); },
+    shot: t => { voice(t, 2400, .08, .07); voice(t + .06, 1800, .07, .09); }, error: t => voice(t, 330, .09, .3, 'triangle'),
+  },
+  shutter: { // Profi-Kamera
+    choose: t => { noise(t, .035, .5, 4200, 2); noise(t + .045, .03, .35, 2600, 2); },
+    saved: t => { noise(t, .05, .7, 3000, 1.2); sweep(t, 180, 60, .08, .25); noise(t + .09, .06, .6, 1800, 1.4); sweep(t + .09, 140, 50, .09, .2); },
+    hold: t => noise(t, .04, .3, 3000, 2), discard: t => noise(t, .12, .35, 900, .8),
+    shot: t => { noise(t, .05, .7, 3000, 1.2); noise(t + .09, .06, .6, 1800, 1.4); }, error: t => sweep(t, 300, 120, .25, .12, 'triangle'),
+  },
+  arcade: { // 8-Bit
+    choose: t => { voice(t, 988, .06, .06, 'square'); voice(t + .06, 1319, .06, .1, 'square'); },
+    saved: t => [523, 659, 784, 1047].forEach((f, i) => voice(t + i * .07, f, .055, i === 3 ? .25 : .08, 'square')),
+    hold: t => voice(t, 660, .05, .08, 'square'), discard: t => { voice(t, 392, .06, .08, 'square'); voice(t + .08, 262, .06, .14, 'square'); },
+    shot: t => voice(t, 1568, .05, .07, 'square'), error: t => voice(t, 110, .08, .3, 'square'),
+  },
+  pop: { // Bubble
+    choose: t => sweep(t, 420, 1300, .07, .22),
+    saved: t => { sweep(t, 380, 1200, .07, .2); sweep(t + .1, 520, 1700, .07, .2); sweep(t + .2, 700, 2200, .08, .17); },
+    hold: t => sweep(t, 300, 800, .07, .15), discard: t => sweep(t, 900, 250, .1, .18),
+    shot: t => sweep(t, 600, 1800, .06, .2), error: t => sweep(t, 400, 150, .2, .15),
+  },
+  synth: { // Neon-Synth
+    choose: t => { voice(t, 659, .06, .25, 'sawtooth'); voice(t, 988, .04, .25, 'sawtooth'); },
+    saved: t => { [523, 659, 784, 988].forEach(f => voice(t, f, .035, .7, 'sawtooth')); sweep(t + .02, 2000, 6000, .4, .04, 'triangle'); },
+    hold: t => voice(t, 440, .05, .2, 'sawtooth'), discard: t => sweep(t, 600, 200, .3, .07, 'sawtooth'),
+    shot: t => voice(t, 1319, .05, .15, 'sawtooth'), error: t => voice(t, 98, .08, .4, 'sawtooth'),
+  },
+  whoosh: { // Luftzug + Bass
+    choose: t => { const f = noise(t, .22, .55, 600, 1.5); f.frequency.exponentialRampToValueAtTime(5000, t + .2); },
+    saved: t => { const f = noise(t, .35, .6, 400, 1.2); f.frequency.exponentialRampToValueAtTime(6000, t + .3); sweep(t + .28, 120, 45, .35, .5); chime(1568, .3, .06); },
+    hold: t => { const f = noise(t, .15, .4, 800, 2); f.frequency.exponentialRampToValueAtTime(3000, t + .14); },
+    discard: t => { const f = noise(t, .25, .5, 4000, 1.5); f.frequency.exponentialRampToValueAtTime(300, t + .24); },
+    shot: t => noise(t, .06, .6, 2500, 1.5), error: t => sweep(t, 160, 60, .3, .4),
+  },
+  pling: { // weiche Kalimba
+    choose: t => { voice(t, 1175, .12, .35); voice(t, 4700, .02, .08); },
+    saved: t => [784, 988, 1175, 1568].forEach((f, i) => { voice(t + i * .06, f, .1, .5); voice(t + i * .06, f * 4, .015, .06); }),
+    hold: t => voice(t, 880, .1, .3), discard: t => { voice(t, 880, .09, .3); voice(t + .1, 659, .09, .4); },
+    shot: t => voice(t, 1760, .09, .2), error: t => voice(t, 294, .1, .5),
+  },
+};
+function beep(kind, pack) {
+  try {
+    if (!actx) {
+      actx = new AudioContext();
+      // kleiner Hall: Delay mit Rückkopplung + Tiefpass
+      const out = actx.createGain(); out.gain.value = .9; out.connect(actx.destination);
+      bus = actx.createGain(); bus.connect(out);
+      const d = actx.createDelay(); d.delayTime.value = .085; const fb = actx.createGain(); fb.gain.value = .28;
+      const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3800;
+      bus.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(out);
+    }
+    if (actx.state === 'suspended') actx.resume();
+    const P = PACKS[pack] || PACKS.glass;
+    const k = kind === 'recsaved' ? 'saved' : kind;
+    if (P[k]) P[k](actx.currentTime + .01);
+  } catch {}
+}
+rw.on('beep', d => { try { beep(d.kind, d.sound); } catch {} });
+rw.on('popup', d => {
+  if (d.mode !== 'hide' && rw.popupShown) requestAnimationFrame(() => rw.popupShown(d.mode)); // Main weiß: Popup ist sichtbar
+  if (d.size !== undefined) document.body.className = GX.includes(d.size) ? `gx gx-${d.size}` : 'sz-' + (['error', 'perf', 'recsaved'].includes(d.mode) && /mini|slim|keys/.test(d.size) ? 'normal' : d.size || 'normal');
+  if (d.preview && d.sound && d.sound !== 'off') { beep('choose', d.sound); setTimeout(() => beep('saved', d.sound), 520); }
+  else if (d.sound && d.sound !== 'off' && d.mode !== 'hide' && d.mode !== 'saving') beep(d.mode, d.sound);
+  clearTimeout(hideT);
+  if (d.mode === 'hide') { pop.classList.remove('show'); pop.classList.add('hide'); return; }
+  pop.classList.remove('hide');
+  let html = '';
+  const gx = document.body.className.match(/gx-(\w+)/);
+  if (gx && (d.mode === 'choose' || (d.mode === 'saving' && d.fill !== undefined))) {
+    const run = d.mode === 'choose', g = gfx(gx[1], run ? 1 : d.fill, run ? d.ms : 0);
+    if (!run && body.querySelector('.gfx, .orbit')) { setFill(d.fill); pop.className = pop.className.replace(/\bm-\w+/g, '').trim() + ' m-saving'; return; } // nur umfärben, nichts springt
+    html = `<div class="row">${gx[1] === 'segs' || gx[1] === 'orbit' ? '' : ring(I.rewind, run ? d.ms : 0, d.mode)}${g}</div>`;
+  } else if (d.mode === 'choose') {
+    html = `<div class="row">${ring(I.rewind, d.ms, 'choose')}
+      <div class="txt"><div class="t1">${d.title}<em>${d.defaultLabel}</em></div><div class="t2">Letzte <b style="color:#fff">${d.defaultLabel}</b> werden gespeichert<span class="lenhint"> · 1–0 = andere Länge</span></div></div>
+      <div class="del"><span class="kbd">Entf</span>verwerfen</div></div>
+      <div class="keys">${d.keys.map(k => `<div class="key"><b>${k.k}</b><span>${k.label}</span></div>`).join('')}</div>
+      <div class="bar"><i id="bar"></i></div>`;
+  } else if (d.mode === 'hold') {
+    html = `<div class="row">${fillRing(I.rec, d.ms)}<div class="txt"><div class="t1">${esc(d.title)}</div><div class="t2">Halten … gleich startet der Countdown · loslassen = normaler Clip</div></div></div>
+      <div class="bar" style="bottom:6px"><i id="bar" style="transform:scaleX(0)"></i></div>`;
+  } else if (d.mode === 'recsaved') {
+    html = `<div class="row">${ring(I.check, 0, 'saved')}<div class="txt"><div class="t1">${esc(d.title)}</div><div class="t2">${esc(d.sub || '')}</div></div><div class="del"><span class="kbd">Enter</span>bearbeiten</div></div>
+      <div class="bar"><i id="bar"></i></div>`;
+  } else {
+    const icon = { saving: I.rewind, saved: I.check, discard: I.x, shot: I.cam, error: I.warn, perf: I.chip }[d.mode] || I.rewind;
+    html = `<div class="row">${ring(icon, 0, d.mode)}<div class="txt"><div class="t1">${esc(d.title)}</div><div class="t2">${esc(d.sub || '')}</div></div></div>`;
+  }
+  body.innerHTML = html;
+  pop.className = pop.className.replace(/\bm-\w+/g, '').trim() + ' m-' + d.mode;
+  if (!pop.classList.contains('show')) { pop.classList.add('show'); }
+  else { body.firstElementChild && body.firstElementChild.classList.add('fade-in'); }
+  const bar = document.getElementById('bar');
+  if (bar && d.mode === 'hold') bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: d.ms, easing: 'linear', fill: 'forwards' });
+  else if (bar) bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: d.ms, easing: 'linear', fill: 'forwards' });
+  if (d.mode === 'saved' || d.mode === 'shot' || d.mode === 'recsaved') burst();
+});
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+// sparkle particles
+const ctx = fx.getContext('2d'); let parts = [];
+function size() { fx.width = pop.clientWidth * 2; fx.height = pop.clientHeight * 2; }
+function burst() {
+  size();
+  for (let i = 0; i < 46; i++) { const a = Math.random() * Math.PI * 2, v = Math.random() * 3 + 1; parts.push({ x: 82, y: 66, vx: Math.cos(a) * v * 2, vy: Math.sin(a) * v, life: 1, r: Math.random() * 2.2 + .8 }); }
+}
+function amb() { if (pop.classList.contains('show') && Math.random() < .25) { size(); parts.push({ x: Math.random() * fx.width, y: fx.height + 4, vx: (Math.random() - .5) * .4, vy: -(Math.random() * .8 + .3), life: 1, r: Math.random() * 1.6 + .5, slow: 1 }); } }
+(function loop() {
+  amb();
+  ctx.clearRect(0, 0, fx.width, fx.height);
+  parts = parts.filter(p => p.life > 0);
+  for (const p of parts) {
+    p.x += p.vx; p.y += p.vy; p.life -= p.slow ? 0.006 : 0.018; p.vx *= .985; p.vy *= .985;
+    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
+    const pc = document.body.classList.contains('th-frost') ? '20,20,24' : document.body.classList.contains('th-holo') ? '140,240,255' : (getComputedStyle(document.body).getPropertyValue('--t1').trim() || '255,255,255');
+    g.addColorStop(0, `rgba(${pc},${p.life * .9})`); g.addColorStop(1, `rgba(${pc},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 5, 0, 7); ctx.fill();
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body></html>

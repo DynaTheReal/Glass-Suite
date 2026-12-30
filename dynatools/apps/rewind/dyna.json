@@ -1,0 +1,27 @@
+{
+ "id": "rewind",
+ "name": "Rewind",
+ "version": "1.8.0",
+ "order": 1,
+ "window": "Rewind",
+ "main": "main.js",
+ "icon": "assets/logo1-256.png",
+ "dataName": "Rewind",
+ "desc": "Drück F8 und speichere die letzten Minuten als Clip.",
+ "twice": "Beide nehmen auf, F8 speichert dann jeden Clip doppelt.",
+ "keep": [
+  "config.json",
+  "library.json",
+  "thumbs"
+ ],
+ "bothCopy": [
+  "config.json",
+  "library.json"
+ ],
+ "old": {
+  "name": "Rewind",
+  "tasks": [
+   "Rewind Autostart"
+  ]
+ }
+}

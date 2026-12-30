@@ -1,0 +1,2 @@
+document.documentElement.dataset.t=new URLSearchParams(location.search).get('t');const n=document.getElementById('n');let base='',t;
+gl.on('names',a=>{base=a.join(', ')+(a.length>1?' sind':' ist')+' auf deinem PC';n.textContent=base});gl.on('file',f=>{n.textContent='Datei bekommen: '+f;clearTimeout(t);t=setTimeout(()=>n.textContent=base,4000)});document.getElementById('k').onclick=()=>gl.send('kick');

@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="glass.css">
+<style>
+html,body{background:transparent!important;overflow:hidden}
+.pill{position:absolute;right:6px;top:6px;display:flex;align-items:center;gap:11px;height:48px;padding:0 16px 0 14px;border-radius:24px;background:linear-gradient(160deg,rgba(28,28,32,.92),rgba(8,8,10,.94));border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 8px 30px rgba(0,0,0,.5);animation:in .4s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes in{from{opacity:0;transform:translateY(-12px) scale(.9)}}
+.dot{width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.15),0 0 14px #fff;animation:p 1.2s ease-in-out infinite}
+@keyframes p{50%{opacity:.35}}
+b{font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+span{font-size:11.5px;color:rgba(255,255,255,.55)}
+</style></head><body>
+<div class="pill"><div class="dot"></div><b id="t">00:00</b><span><span class="kbd" style="height:20px;min-width:24px;font-size:10.5px">F8</span> Stopp</span></div>
+<script>
+let t0 = Date.now();
+rw.on('ind', st => { if (st.t0) t0 = st.t0; });
+setInterval(() => { const s = Math.max(0, Math.floor((Date.now() - t0) / 1000)); document.getElementById('t').textContent = (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 250);
+</script></body></html>

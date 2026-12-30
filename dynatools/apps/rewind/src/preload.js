@@ -1,0 +1,68 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+const on = (ch, cb) => { const f = (_e, d) => cb(d); ipcRenderer.on(ch, f); return () => ipcRenderer.removeListener(ch, f); };
+
+contextBridge.exposeInMainWorld('rw', {
+  state: () => ipcRenderer.invoke('state'),
+  set: patch => ipcRenderer.invoke('settings:set', patch),
+  testHotkey: acc => ipcRenderer.invoke('hotkeys:test', acc),
+  rename: (id, t, kind) => ipcRenderer.invoke('clip:rename', id, t, kind),
+  remove: (kind, id) => ipcRenderer.invoke('clip:delete', kind, id),
+  reveal: (kind, id) => ipcRenderer.invoke('clip:reveal', kind, id),
+  openFolder: () => ipcRenderer.invoke('folder:open'),
+  chooseFolder: () => ipcRenderer.invoke('folder:choose'),
+  applyUpdate: auto => ipcRenderer.invoke('update:apply', !!auto),
+  cancelUpdate: () => ipcRenderer.send('update:cancel'),
+  uiReady: () => ipcRenderer.send('ui:ready'),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  testPopup: () => ipcRenderer.invoke('popup:test'),
+  previewPopup: () => ipcRenderer.invoke('popup:preview'),
+  diagGet: () => ipcRenderer.invoke('diag:get'),
+  diagSet: (k, on) => ipcRenderer.invoke('diag:set', k, on),
+  fullscreenFix: () => ipcRenderer.invoke('fullscreen:fix'),
+  fullscreenDismiss: () => ipcRenderer.invoke('fullscreen:dismiss'),
+  voiceDelete: id => ipcRenderer.invoke('clip:voiceDelete', id),
+  popupShown: mode => ipcRenderer.send('popup:shown', mode),
+  testShot: () => ipcRenderer.invoke('shot:test'),
+  restartRec: () => ipcRenderer.invoke('rec:restart'),
+  uninstall: () => ipcRenderer.invoke('app:uninstall'),
+  quit: () => ipcRenderer.invoke('app:quit'),
+  win: a => ipcRenderer.send('win', a),
+  on,
+  cloud: {
+    state: () => ipcRenderer.invoke('cloud:state'),
+    save: p => ipcRenderer.invoke('cloud:save', p),
+    auth: (kind, email, pw) => ipcRenderer.invoke('cloud:auth', kind, email, pw),
+    signOut: () => ipcRenderer.invoke('cloud:signout'),
+    test: () => ipcRenderer.invoke('cloud:test'),
+    stats: () => ipcRenderer.invoke('cloud:stats'),
+    upload: id => ipcRenderer.invoke('cloud:upload', id),
+    remove: id => ipcRenderer.invoke('cloud:remove', id),
+    export: () => ipcRenderer.invoke('cloud:export'),
+  },
+  rec: {
+    state: () => ipcRenderer.invoke('rec:state'),
+    displays: () => ipcRenderer.invoke('rec:displays'),
+    set: p => ipcRenderer.invoke('rec:set', p),
+    start: () => ipcRenderer.invoke('rec:start'),
+    stop: () => ipcRenderer.invoke('rec:stop'),
+  },
+  editor: {
+    load: (kind, id) => ipcRenderer.invoke('editor:load', kind, id),
+    save: (kind, id, edit) => ipcRenderer.invoke('editor:save', kind, id, edit),
+    export: (kind, id, opts) => ipcRenderer.invoke('editor:export', kind, id, opts),
+  },
+  revealFile: f => ipcRenderer.invoke('file:reveal', f),
+  // capture window
+  captureCfg: () => ipcRenderer.invoke('capture:cfg'),
+  audio: (t, buf) => ipcRenderer.send('audio', t, buf),
+  voice: (t, buf) => ipcRenderer.send('voice', t, buf),
+  audioStatus: m => ipcRenderer.send('audio:status', m),
+  // installer
+  inst: {
+    info: () => ipcRenderer.invoke('inst:info'),
+    install: opts => ipcRenderer.invoke('inst:install', opts),
+    launch: () => ipcRenderer.invoke('inst:launch'),
+    close: () => ipcRenderer.send('inst:close'),
+  },
+});

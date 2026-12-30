@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../web/assets/shared.css">
+<style>
+html,body{background:transparent!important;overflow:hidden}
+.t{position:absolute;left:14px;right:14px;top:14px;height:96px;border-radius:26px;display:flex;align-items:center;gap:14px;padding:0 16px 0 14px;cursor:pointer;
+  background:linear-gradient(155deg,rgba(40,40,46,.92),rgba(12,12,14,.94) 60%,rgba(24,24,28,.94));border:1px solid rgba(255,255,255,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 30px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.4);
+  transform:translateY(-130px) scale(.92);opacity:0;transition:transform .6s cubic-bezier(.2,1.25,.35,1),opacity .35s;overflow:hidden}
+.t.on{transform:none;opacity:1}
+.t.off{transform:translateY(-130px) scale(.95);opacity:0;transition:transform .4s cubic-bezier(.6,0,.8,.4),opacity .35s}
+.t:hover{border-color:rgba(255,255,255,.3)}
+.t:active{transform:scale(.98)}
+.t::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.10) 50%,transparent 65%);background-size:250% 100%;animation:sh 2.4s .3s ease-out}
+@keyframes sh{from{background-position:160% 0}to{background-position:-80% 0}}
+.glow{pointer-events:none;position:absolute;width:160px;height:160px;border-radius:50%;left:-40px;top:-40px;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 65%);pointer-events:none}
+canvas{position:absolute;inset:0;pointer-events:none}
+.th{width:64px;height:64px;border-radius:17px;overflow:hidden;flex:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);display:grid;place-items:center;position:relative;box-shadow:0 0 24px rgba(255,255,255,.15)}
+.th img,.th video{width:100%;height:100%;object-fit:cover}
+.cnt{position:absolute;right:-1px;bottom:-1px;min-width:24px;height:24px;border-radius:12px 0 16px 0;background:#fff;color:#000;font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 6px}
+.tx{flex:1;min-width:0;position:relative;pointer-events:none}
+.ap{font-size:11px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.5);display:flex;align-items:center;gap:7px}
+.ap i{width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff}
+.ti{font-size:16px;font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.su{font-size:13px;color:rgba(255,255,255,.6);margin-top:2px}
+.go{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 0 22px rgba(255,255,255,.5);position:relative}
+.x{position:absolute;top:8px;right:10px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.4);opacity:0;transition:.2s;z-index:3}
+.t:hover .x{opacity:1}.x:hover{background:rgba(255,255,255,.12);color:#fff}
+.ask{display:none;gap:8px;flex:none;position:relative;z-index:5}
+.t.asking .ask{display:flex}.t.asking .go,.t.asking .timer,.t.asking .x{display:none}
+.ask button{height:40px;padding:0 15px;border-radius:13px;font-weight:800;font-size:13.5px;font-family:inherit}
+.ask .n{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#fff}
+.ask .y{background:#fff;color:#000;box-shadow:0 0 22px rgba(255,255,255,.45)}
+.t.info .go{display:none}
+.timer{position:absolute;left:24px;right:24px;bottom:0;height:2px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.timer b{display:block;height:100%;background:rgba(255,255,255,.7);transform-origin:left}
+.t.on .timer b{animation:tm 7s linear forwards}
+@keyframes tm{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+</style></head><body>
+<div class="t" id="t">
+  <div class="glow"></div><canvas id="c"></canvas>
+  <div class="th" id="th"></div>
+  <div class="tx"><div class="ap"><i></i>GLASSDROP</div><div class="ti" id="ti">Dir wurden Dateien gesendet</div><div class="su" id="su">Tippe zum Öffnen</div></div>
+  <div class="go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6l6 6-6 6"/></svg></div>
+  <button class="x" id="x"><svg width="10" height="10"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+  <div class="ask"><button class="n" id="no">Ablehnen</button><button class="y" id="yes">Annehmen</button></div>
+  <div class="timer"><b></b></div>
+</div>
+<script>
+let cur = null, mode = 'drop';
+const ICONS = { pc: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', tablet: '<rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="M11 18.5h2"/>', phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>' };
+const devIcon = t => `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round">${ICONS[t] || ICONS.phone}</svg>`;
+const ICON_PHONE = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>`;
+const fmt = b => b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : b < 1073741824 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1073741824).toFixed(2) + ' GB';
+function pop() { t.classList.remove('on', 'off'); void t.offsetWidth; t.classList.add('on'); burst(); }
+const t = document.getElementById('t');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function word(p) {
+  const k = p.kinds;
+  if (k.length === 1 && k[0] === 'image') return p.count === 1 ? 'ein Bild' : p.count + ' Bilder';
+  if (k.length === 1 && k[0] === 'video') return p.count === 1 ? 'ein Video' : p.count + ' Videos';
+  return p.count === 1 ? 'eine Datei' : p.count + ' Dateien';
+}
+window.gd && gd.on('toast', p => {
+  cur = p; mode = 'drop'; t.classList.remove('asking', 'info');
+  document.getElementById('ti').textContent = `Dir wurde${p.count === 1 ? '' : 'n'} ${word(p)} gesendet`;
+  document.getElementById('su').textContent = 'Tippe zum Öffnen · von ' + p.from;
+  const th = document.getElementById('th');
+  const f = p.first;
+  th.innerHTML = (f && f.kind === 'image') ? `<img src="${esc(f.url)}">` : (f && f.kind === 'video') ? `<video muted autoplay loop src="${esc(f.url)}"></video>`
+    : `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg>`;
+  if (p.count > 1) th.innerHTML += `<span class="cnt">${p.count}</span>`;
+  pop();
+});
+window.gd && gd.on('toast-ask', p => {
+  mode = 'ask'; t.classList.add('asking'); t.classList.remove('info');
+  document.getElementById('ti').textContent = p.from;
+  document.getElementById('su').textContent = (p.stranger ? 'Unbekannt (öffentlich) · ' : '') + `möchte ${word(p)} senden · ${fmt(p.total)}`;
+  document.getElementById('th').innerHTML = devIcon(p.fromType);
+  pop();
+});
+window.gd && gd.on('toast-info', p => {
+  mode = 'info'; t.classList.add('info'); t.classList.remove('asking');
+  document.getElementById('ti').textContent = p.title;
+  document.getElementById('su').textContent = p.sub || '';
+  document.getElementById('th').innerHTML = ICON_PHONE;
+  pop();
+});
+document.getElementById('yes').onclick = e => { e.stopPropagation(); gd.toastAnswer(true); };
+document.getElementById('no').onclick = e => { e.stopPropagation(); gd.toastAnswer(false); };
+window.gd && gd.on('toast-hide', () => { t.classList.remove('on'); t.classList.add('off'); });
+t.onclick = () => { if (mode === 'drop' && cur) gd.toastClick(cur.id); else if (mode === 'info') gd.toastClick(null); };
+document.getElementById('x').onclick = e => { e.stopPropagation(); gd.toastClose(); };
+
+// kleine Glitzer-Partikel beim Reinfliegen
+const c = document.getElementById('c'), x = c.getContext('2d');
+let parts = [];
+function burst() {
+  c.width = t.clientWidth * 2; c.height = t.clientHeight * 2; x.setTransform(2, 0, 0, 2, 0, 0);
+  parts = Array.from({ length: 46 }, () => ({ x: 46, y: 48, vx: Math.random() * 7 + 1, vy: (Math.random() - .5) * 4, r: Math.random() * 1.6 + .4, l: 1 }));
+  requestAnimationFrame(step);
+}
+function step() {
+  x.clearRect(0, 0, c.width, c.height);
+  parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vx *= .955; p.vy *= .955; p.l -= .014;
+    if (p.l > 0) { x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.3); x.fillStyle = `rgba(255,255,255,${p.l * .9})`; x.shadowColor = '#fff'; x.shadowBlur = 6; x.fill(); } });
+  parts = parts.filter(p => p.l > 0);
+  if (parts.length) requestAnimationFrame(step);
+}
+</script>
+</body></html>

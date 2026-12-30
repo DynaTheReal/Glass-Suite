@@ -1,0 +1,55 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>capture</title></head>
+<body>
+<script>
+// Captures system audio (Windows loopback) + optional microphone and streams 16-bit PCM to the main process.
+const WORKLET = `
+class Tap extends AudioWorkletProcessor {
+  constructor() { super(); this.buf = new Float32Array(4800 * 2); this.n = 0; }
+  process(inputs) {
+    const inp = inputs[0];
+    if (!inp || !inp.length) return true;
+    const L = inp[0], R = inp[1] || inp[0];
+    for (let i = 0; i < L.length; i++) {
+      this.buf[this.n * 2] = L[i]; this.buf[this.n * 2 + 1] = R[i]; this.n++;
+      if (this.n === 4800) { this.port.postMessage(this.buf.slice(0)); this.n = 0; }
+    }
+    return true;
+  }
+}
+registerProcessor('tap', Tap);`;
+
+(async () => {
+  const cfg = await rw.captureCfg();
+  const ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'playback' });
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' })));
+  const tap = new AudioWorkletNode(ctx, 'tap', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' });
+  const mute = ctx.createGain(); mute.gain.value = 0; tap.connect(mute).connect(ctx.destination);
+  let sources = 0;
+  if (cfg.loopback !== false) try {
+    const ds = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1, width: 320, height: 180 }, audio: true });
+    // Bild sofort komplett beenden (nur der PC-Ton wird gebraucht). Ein weiterlaufendes Bildschirm-Abgreifen
+    // lässt in Vollbild-Spielen den Mauszeiger verschwinden.
+    ds.getVideoTracks().forEach(t => { try { t.stop(); ds.removeTrack(t); } catch {} });
+    const at = ds.getAudioTracks();
+    if (at.length) { ctx.createMediaStreamSource(new MediaStream(at)).connect(tap); sources++; rw.audioStatus('loopback ok'); }
+    else rw.audioStatus('no loopback track');
+  } catch (e) { rw.audioStatus('loopback failed: ' + e.message); }
+  const toI16 = f => { const i16 = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const v = Math.max(-1, Math.min(1, f[i])); i16[i] = v < 0 ? v * 32768 : v * 32767; } return i16; };
+  // Stimme: eigene Spur (eigener Tap), wird NICHT in den PC-Ton gemischt
+  if (cfg.voice) {
+    try {
+      const ms = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const vtap = new AudioWorkletNode(ctx, 'tap', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' });
+      const vm = ctx.createGain(); vm.gain.value = 0; vtap.connect(vm).connect(ctx.destination);
+      ctx.createMediaStreamSource(ms).connect(vtap);
+      vtap.port.onmessage = e => rw.voice(Date.now(), toI16(e.data).buffer);
+      rw.audioStatus('voice ok');
+    } catch (e) { rw.audioStatus('voice failed: ' + e.message); }
+  }
+  if (!sources) { if (cfg.loopback === false) rw.audioStatus('PC-Ton über rwaudio.exe'); return; }
+  tap.port.onmessage = e => rw.audio(Date.now(), toI16(e.data).buffer);
+  if (ctx.state !== 'running') ctx.resume();
+})();
+</script>
+</body></html>
