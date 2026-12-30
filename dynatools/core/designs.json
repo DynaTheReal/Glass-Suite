@@ -1,1 +1,8 @@
-[]
+[
+ {
+  "id": "gold",
+  "name": "Black Gold",
+  "text": "Schwarz mit Gold",
+  "rgb": "236,190,96"
+ }
+]
