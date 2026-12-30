@@ -42,3 +42,7 @@ Wichtig:
 - `src/minecraft.js`: Befehle in den Chat. Abgeschickt wird nur, wenn er es sagt oder etwas tun lassen will ("bring mich ins End"). Befehle, die aus dem Internet stammen, werden nur eingefügt.
 - `src/gedaechtnis.js`: Merken ohne Doppelte. Eine Frage wird nie gespeichert. Jarvis antwortet immer, "(Nicht für mich)" gibt es nicht mehr.
 - In Spielen mit Anti-Cheat zeigt Jarvis nichts auf dem Bildschirm (`point`).
+- `src/claude.js`: schwere Aufgaben über das unveränderte Claude Code, in dem der Nutzer selbst angemeldet ist (`claude -p`, eigener MCP-Anschluss auf 127.0.0.1). Standard ist aus. Nur privat gedacht: keine Claude-Anmeldung in Jarvis anbieten und nie Anmeldedaten lesen.
+- `src/bau.js` baut in Minecraft: Formen werden zu einer `.mcfunction` im Datenpaket `jarvis` der offenen Einzelspieler-Welt. `src/bloecke.json` ist die Blockliste für 26.4.1 (misode/mcmeta, Zweig `summary`), bei neuen Versionen neu erzeugen.
+- `src/modell.js` und `src/modell/` bauen 3D-Modelle (manifold-3d, Apache 2.0, liegt bei) und öffnen sie in Bambu Studio. `src/rechnen.js` rechnet ohne KI.
+- In Antworten ist `**fett**` die eigentliche Antwort und wird blau gezeigt.

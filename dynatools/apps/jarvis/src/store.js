@@ -1,5 +1,5 @@
 const fs = require('fs'), path = require('path'); let UD;
-const DEF = { keys: [], name: '', voice: true, voiceId: 9, voiceRate: 1.08, volumeStep: 4, button: 1, micId: '', micWarm: false, autostart: true, keepBoard: 0, city: '', words: [], setupDone: false, lastVersion: '', prefer: 'auto', sounds: true };
+const DEF = { keys: [], name: '', voice: true, voiceId: 9, voiceRate: 1.08, volumeStep: 4, button: 1, micId: '', micWarm: false, autostart: true, keepBoard: 0, city: '', words: [], setupDone: false, lastVersion: '', prefer: 'auto', sounds: true, claude: false, claudeGross: 'opus' };
 const S = { cfg: { ...DEF }, facts: [], skills: [], todos: [], timers: [], chats: [] };
 const file = n => path.join(UD, n + '.json');
 const read = (n, d) => { for (const p of [file(n), file(n) + '.bak']) try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch {} return d; };

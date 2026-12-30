@@ -1,6 +1,6 @@
 // Sofort-Befehle: gehen ohne KI, ohne Limit und ohne Wartezeit
 const M = require('./gedaechtnis'), Mc = require('./minecraft'), Rz = require('./rezepte'), S = require('./store');
-const T = require('./tools'), Apps = require('./apps'), W = require('./win32');
+const Re = require('./rechnen'), T = require('./tools'), Apps = require('./apps'), W = require('./win32');
 const N = { null: 0, ein: 1, eins: 1, eine: 1, einen: 1, einer: 1, einem: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, fünfzehn: 15, zwanzig: 20, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90, hundert: 100, 'halbe': .5, 'anderthalb': 1.5 };
 const num = s => { const x = String(s).toLowerCase(); return x in N ? N[x] : parseFloat(x.replace(',', '.')); }, NR = '(\\d+(?:[.,]\\d+)?|' + Object.keys(N).join('|') + ')';
 const secs = s => { let t = 0; for (const m of s.matchAll(new RegExp('(?:^|\\s)' + NR + '\\s*(sekunden?|sek|minuten?|min|stunden?|std)(?=\\s|$)', 'gi'))) t += num(m[1]) * (/^sek/i.test(m[2]) ? 1 : /^min/i.test(m[2]) ? 60 : 3600); return Math.round(t); };
@@ -13,6 +13,7 @@ const winHit = q => { try { const r = Apps.find(art(q), W.windows(), w => [w.tit
 function one(s0, prev, ai) {
   const s = clean(s0), l = s.toLowerCase(); if (!l) return null; let m; const sec = secs(l), at = l.match(/\bum (\d{1,2})(?:[:. ](\d{2}))? ?uhr(?: (\d{2}))?/), zeit = sec ? { seconds: sec } : at ? { at: at[1] + ':' + (at[2] || at[3] || '00') } : null, R = (tool, args, show) => ({ tool, args, show });
   // Merken: wird sofort gespeichert, ohne dass eine KI es vergessen kann
+  const re = Re.rechne(s0); if (re) return { say: re.say, text: re.text };
   const mk = !ai && M.wish(s0); if (mk) return R('remember', { text: mk });
   // Minecraft: Befehl in den Chat oder Rezept zeigen
   const mc = Mc.plan(s0); if (mc) { const { show, ...a } = mc; return R('minecraft', { ...a, fest: true }, show); }
@@ -59,10 +60,10 @@ function one(s0, prev, ai) {
 const VERB = { open: 'öffne ', kill_task: 'beende den task ' }, WV = { close: 'schließ ', minimize: 'minimier ' };
 const verbOf = r => r && (VERB[r.tool] || r.tool === 'window' && WV[r.args.action]) || '';
 function plan(text, ai = true) {
-  const whole = one(text, null, ai), W1 = whole ? [whole] : null; if (whole && ['remember', 'minecraft', 'rezept', 'point', 'charts'].includes(whole.tool)) return W1;
+  const whole = one(text, null, ai), W1 = whole ? [whole] : null; if (whole && whole.text) return W1; if (whole && ['remember', 'minecraft', 'rezept', 'point', 'charts'].includes(whole.tool)) return W1;
   const list = clean(text).match(/^(?:öffne|starte|start|schlie(?:ß|ss)e?|beende|minimiere?)\s/i); let p = (list ? clean(text) : String(text)).split(/\s*(?:,? und (?:danach |dann |dabei |auch |noch )*|, (?:danach |dann ))/i).filter(Boolean); if (list) p = p.flatMap(x => x.split(/\s*,\s*/)).filter(x => x.trim()); if (p.length < 2 || p.length > 6) return W1;
   const tail = !list && clean(text).match(/\s(öffnen|starten|schließen|minimieren)$/i); if (tail) p = p.map(x => new RegExp(tail[1] + '[.!?]*$', 'i').test(x.trim()) ? x : x.trim() + ' ' + tail[1]);
   const o = []; for (const x of p) { let r = one(x, o[o.length - 1], ai); const v = verbOf(o[o.length - 1]); if (v && (!r || r.say)) r = one(v + x, null, ai); if (!r) return W1; o.push(r); } return o;
 }
-async function exec(l, cx) { const show = [], say = []; let bad = false; for (const p of l) { if (p.say) { say.push(p.say); show.push(p.say); continue; } const r = await T.run(p.tool, p.args, cx); if (typeof r === 'string') { const f = /^FEHLER/.test(r); bad = bad || f; show.push(f ? 'Das hat nicht geklappt' : p.show || r); } else if (r && r.ok) { show.push(p.show || r.ok); if (r.say) say.push(r.say); } else { bad = true; if (r && r.fehler && p.tool !== 'open') say.push(r.fehler + '.'); show.push((r && r.fehler) || 'Das hat nicht geklappt'); } cx.did && cx.did.push({ name: p.tool }); } return { text: show.join('. '), say: say.join(' '), bad }; }
+async function exec(l, cx) { const show = [], say = []; let bad = false; for (const p of l) { if (p.say) { say.push(p.say); show.push(p.text || p.say); continue; } const r = await T.run(p.tool, p.args, cx); if (typeof r === 'string') { const f = /^FEHLER/.test(r); bad = bad || f; show.push(f ? 'Das hat nicht geklappt' : p.show || r); } else if (r && r.ok) { show.push(p.show || r.ok); if (r.say) say.push(r.say); } else { bad = true; if (r && r.fehler && p.tool !== 'open') say.push(r.fehler + '.'); show.push((r && r.fehler) || 'Das hat nicht geklappt'); } cx.did && cx.did.push({ name: p.tool }); } return { text: show.join('. '), say: say.join(' '), bad }; }
 module.exports = { plan, exec, clean };

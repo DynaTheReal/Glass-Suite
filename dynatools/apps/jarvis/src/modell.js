@@ -1,0 +1,9 @@
+// 3D-Modelle für den Drucker: Formen rein, STL und Vorschaubild raus
+const fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
+function baue(name, teile) {
+  const d = path.join(os.homedir(), 'Documents', 'Jarvis 3D'), n = String(name || 'Modell').replace(/[^\wäöüÄÖÜß .-]/g, '').trim().slice(0, 50) || 'Modell'; fs.mkdirSync(d, { recursive: true }); let f = path.join(d, n + '.stl'); const png = path.join(os.tmpdir(), 'jarvis-modell.png');
+  return new Promise(res => { const c = spawn(process.execPath, [path.join(__dirname, 'modell', 'kind.mjs')], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }); let o = '', e = ''; const t = setTimeout(() => { c.kill(); res({ fehler: 'Das Modell ist zu kompliziert' }); }, 60000); c.stdout.on('data', x => o += x); c.stderr.on('data', x => e += x); c.on('error', x => { clearTimeout(t); res({ fehler: x.message }); }); c.on('close', () => { clearTimeout(t); try { const j = JSON.parse(o); res(j.ok ? { ...j, datei: f, bild: fs.readFileSync(png).toString('base64') } : j); } catch { res({ fehler: 'Modell ging nicht: ' + e.slice(0, 300) }); } }); c.stdin.end(JSON.stringify({ teile, stl: f, png })); });
+}
+const BAMBU = () => [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs')].filter(Boolean).map(p => path.join(p, 'Bambu Studio', 'bambu-studio.exe')).find(p => fs.existsSync(p));
+function inBambu(f) { if (!/\.(stl|3mf)$/i.test(f) || !fs.existsSync(f)) return { fehler: 'Die Datei gibt es nicht' }; const b = BAMBU(); if (!b) return { fehler: 'Bambu Studio habe ich nicht gefunden' }; const c = spawn(b, [f], { detached: true, stdio: 'ignore' }); c.on('error', () => {}); c.unref(); return { ok: 'Bambu Studio öffnet das Modell. Das dauert ein paar Sekunden.' }; }
+module.exports = { baue, inBambu, BAMBU };

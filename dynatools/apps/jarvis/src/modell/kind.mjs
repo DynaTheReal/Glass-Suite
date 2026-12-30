@@ -1,0 +1,41 @@
+// Baut aus einer Liste von Formen ein druckbares 3D-Modell. Läuft in einem eigenen Prozess, führt keinen fremden Code aus.
+import fs from 'fs'; import zlib from 'zlib'; import path from 'path'; import { fileURLToPath } from 'url'; import Module from './manifold.mjs';
+const here = path.dirname(fileURLToPath(import.meta.url)), m = await Module({ wasmBinary: fs.readFileSync(path.join(here, 'manifold.wasm')) }); m.setup(); const { Manifold, CrossSection } = m;
+const num = (v, n, lo = -2000, hi = 2000) => { v = +v; if (!Number.isFinite(v) || v < lo || v > hi) throw Error(`${n} fehlt oder ist ungültig`); return v; }, vec = (v, n, l = 3) => { if (!Array.isArray(v) || v.length !== l) throw Error(`${n} braucht ${l} Zahlen`); return v.map(x => num(x, n)); }; let count = 0;
+const seg = (o, r) => Math.max(8, Math.min(160, Math.round(+o.ecken || Math.max(32, r * 5))));
+const rrect = (w, h, r, n = 48) => { r = Math.max(0, Math.min(r, w / 2 - .01, h / 2 - .01)); return r > .01 ? CrossSection.square([w - 2 * r, h - 2 * r], true).offset(r, 'Round', 2, n) : CrossSection.square([w, h], true); };
+function form(o) {
+  if (++count > 3000) throw Error('Zu viele Formen'); if (!o || typeof o !== 'object') throw Error('Form fehlt'); let r; const T = o.teile, many = () => { if (!Array.isArray(T) || !T.length) throw Error(`${o.form}: teile fehlt`); return T.map(form); };
+  switch (o.form) {
+    case 'quader': { const [x, y, z] = vec(o.mass, 'mass').map(v => num(v, 'mass', .01)), k = +o.rund || 0; r = o.kanten === 'alle' && k ? Manifold.hull([-1, 1].flatMap(a => [-1, 1].flatMap(b => [-1, 1].map(c => Manifold.sphere(Math.min(k, x / 2 - .01, y / 2 - .01, z / 2 - .01), 32).translate([a * (x / 2 - Math.min(k, x / 2 - .01, y / 2 - .01, z / 2 - .01)), b * (y / 2 - Math.min(k, x / 2 - .01, y / 2 - .01, z / 2 - .01)), c * (z / 2 - Math.min(k, x / 2 - .01, y / 2 - .01, z / 2 - .01))]))))) .translate([0, 0, z / 2]) : rrect(x, y, k).extrude(z); break; }
+    case 'zylinder': { const a = num(o.r, 'r', .01), b = o.r2 == null ? a : num(o.r2, 'r2', 0); r = Manifold.cylinder(num(o.h, 'h', .01), a, b, seg(o, Math.max(a, b))); break; }
+    case 'kugel': r = Manifold.sphere(num(o.r, 'r', .01), seg(o, +o.r)); break;
+    case 'umriss': { if (!Array.isArray(o.punkte) || o.punkte.length < 3) throw Error('umriss braucht punkte'); let c = new CrossSection([o.punkte.map(p => vec(p, 'punkte', 2))], 'NonZero'); if (o.rund) c = c.offset(-o.rund, 'Round', 2, 48).offset(+o.rund, 'Round', 2, 48); r = c.extrude(num(o.h, 'h', .01), 0, +o.drehung || 0, o.oben ? [+o.oben, +o.oben] : [1, 1]); break; }
+    case 'drehkoerper': r = new CrossSection([o.punkte.map(p => vec(p, 'punkte', 2))], 'NonZero').revolve(seg(o, 20)); break;
+    case 'zusammen': r = Manifold.union(many()); break; case 'abziehen': { const p = many(); r = p.length > 1 ? p[0].subtract(Manifold.union(p.slice(1))) : p[0]; break; } case 'schnitt': r = Manifold.intersection(many()); break; case 'huelle': r = Manifold.hull(many()); break;
+    case 'wiederhole': { const n = Math.round(num(o.anzahl, 'anzahl', 1, 400)), s = o.schritt ? vec(o.schritt, 'schritt') : [0, 0, 0], d = o.drehschritt ? vec(o.drehschritt, 'drehschritt') : [0, 0, 0], b = Manifold.union(many()); r = Manifold.union(Array.from({ length: n }, (_, i) => b.rotate(d.map(v => v * i)).translate(s.map(v => v * i)))); break; }
+    default: throw Error(`Form „${o.form}“ gibt es nicht`);
+  }
+  if (o.spiegeln) r = r.mirror(vec(o.spiegeln, 'spiegeln')); if (o.skaliere) r = r.scale(Array.isArray(o.skaliere) ? vec(o.skaliere, 'skaliere') : +o.skaliere); if (o.drehe) r = r.rotate(vec(o.drehe, 'drehe')); if (o.pos) r = r.translate(vec(o.pos, 'pos')); return r;
+}
+function stl(t) { const n = t.length / 9, b = Buffer.alloc(84 + n * 50); b.write('Jarvis'); b.writeUInt32LE(n, 80); let p = 84; for (let i = 0; i < n; i++) { const q = i * 9, a = [t[q + 3] - t[q], t[q + 4] - t[q + 1], t[q + 5] - t[q + 2]], c = [t[q + 6] - t[q], t[q + 7] - t[q + 1], t[q + 8] - t[q + 2]], v = [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]], l = Math.hypot(...v) || 1; for (const x of v) { b.writeFloatLE(x / l, p); p += 4; } for (let k = 0; k < 9; k++) { b.writeFloatLE(t[q + k], p); p += 4; } p += 2; } return b; }
+const crcT = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; }), crc = b => { let c = ~0; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
+function png(w, h, px) { const ck = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), o = Buffer.alloc(d.length + 12); o.writeUInt32BE(d.length, 0); b.copy(o, 4); o.writeUInt32BE(crc(b), d.length + 8); return o; }, raw = Buffer.alloc(h * (w * 3 + 1)); for (let y = 0; y < h; y++) px.copy(raw, y * (w * 3 + 1) + 1, y * w * 3, (y + 1) * w * 3); const H = Buffer.alloc(13); H.writeUInt32BE(w, 0); H.writeUInt32BE(h, 4); H[8] = 8; H[9] = 2; return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ck('IHDR', H), ck('IDAT', zlib.deflateSync(raw)), ck('IEND', Buffer.alloc(0))]); }
+// Vier Ansichten: schräg oben, schräg unten, von oben, von der Seite
+function bild(t, bb) {
+  const C = 560, w = C * 2, h = C * 2, px = Buffer.alloc(w * h * 3), mid = [0, 1, 2].map(i => (bb.min[i] + bb.max[i]) / 2), R = Math.hypot(...[0, 1, 2].map(i => bb.max[i] - bb.min[i])) / 2 || 1; for (let i = 0; i < w * h; i++) { px[i * 3] = 6; px[i * 3 + 1] = 18; px[i * 3 + 2] = 40; }
+  [[-35, 28], [145, -35], [0, 89.9], [0, 0]].forEach(([az, el], v) => {
+    const a = az * Math.PI / 180, e = el * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(e), se = Math.sin(e), ox = (v & 1) * C + C / 2, oy = (v >> 1) * C + C / 2, s = C * .46 / R, zb = new Float32Array(C * C).fill(-1e9), P = i => { const x = t[i] - mid[0], y = t[i + 1] - mid[1], z = t[i + 2] - mid[2], x1 = x * ca + y * sa, y1 = -x * sa + y * ca; return [x1, z * ce + y1 * se, -y1 * ce + z * se]; };
+    for (let i = 0; i < t.length; i += 9) {
+      const A = P(i), B = P(i + 3), D = P(i + 6), nx = (B[1] - A[1]) * (D[2] - A[2]) - (B[2] - A[2]) * (D[1] - A[1]), ny = (B[2] - A[2]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[2] - A[2]), nz = (B[0] - A[0]) * (D[1] - A[1]) - (B[1] - A[1]) * (D[0] - A[0]), l = Math.hypot(nx, ny, nz); if (!l || nz <= 0) continue;
+      const k = Math.min(1, .22 + .78 * Math.max(0, (nx * -.35 + ny * .55 + nz * .76) / l)), X = q => ox + q[0] * s, Y = q => oy - q[1] * s, x = [X(A), X(B), X(D)], y = [Y(A), Y(B), Y(D)], ar = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0]); if (!ar) continue;
+      for (let yy = Math.max(oy - C / 2, Math.floor(Math.min(...y))); yy <= Math.min(oy + C / 2 - 1, Math.ceil(Math.max(...y))); yy++) for (let xx = Math.max(ox - C / 2, Math.floor(Math.min(...x))); xx <= Math.min(ox + C / 2 - 1, Math.ceil(Math.max(...x))); xx++) { const u = ((x[1] - xx) * (y[2] - yy) - (x[2] - xx) * (y[1] - yy)) / ar, q = ((x[2] - xx) * (y[0] - yy) - (x[0] - xx) * (y[2] - yy)) / ar, z0 = 1 - u - q; if (u < -1e-6 || q < -1e-6 || z0 < -1e-6) continue; const z = u * A[2] + q * B[2] + z0 * D[2], zi = (yy - oy + C / 2) * C + xx - ox + C / 2; if (z <= zb[zi]) continue; zb[zi] = z; const p = (yy * w + xx) * 3; px[p] = 70 * k; px[p + 1] = 175 * k; px[p + 2] = 255 * k; }
+    }
+  }); return png(w, h, px);
+}
+let s = ''; for await (const c of process.stdin) s += c;
+try {
+  const j = JSON.parse(s); let o = Manifold.union(j.teile.map(form)); if (o.isEmpty()) throw Error('Das Modell ist leer'); let b = o.boundingBox(); o = o.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2, -b.min[2]]); b = o.boundingBox();
+  const g = o.getMesh(), t = new Float32Array(g.triVerts.length * 3); for (let i = 0; i < g.triVerts.length; i++) for (let k = 0; k < 3; k++) t[i * 3 + k] = g.vertProperties[g.triVerts[i] * g.numProp + k];
+  fs.writeFileSync(j.stl, stl(t)); fs.writeFileSync(j.png, bild(t, b)); process.stdout.write(JSON.stringify({ ok: true, mass: [0, 1, 2].map(i => Math.round((b.max[i] - b.min[i]) * 100) / 100), cm3: Math.round(o.volume() / 10) / 100, teile: o.decompose().length, dreiecke: g.triVerts.length / 3 }));
+} catch (e) { process.stdout.write(JSON.stringify({ fehler: String(e && e.message || e) })); }

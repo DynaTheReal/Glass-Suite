@@ -21,6 +21,7 @@ const GetForegroundWindow = u.func('intptr_t __stdcall GetForegroundWindow()'), 
   BringWindowToTop = u.func('bool __stdcall BringWindowToTop(intptr_t h)'), AttachThreadInput = u.func('bool __stdcall AttachThreadInput(uint32 a, uint32 b, bool c)'),
   PostMessageW = u.func('bool __stdcall PostMessageW(intptr_t h, uint32 m, uintptr_t w, intptr_t l)'), GetWindowLongW = u.func('int32 __stdcall GetWindowLongW(intptr_t h, int i)'),
   keybd_event = u.func('void __stdcall keybd_event(uint8 vk, uint8 sc, uint32 fl, uintptr_t ex)'), MapVirtualKeyW = u.func('uint32 __stdcall MapVirtualKeyW(uint32 c, uint32 t)'),
+  SetCursorPos = u.func('bool __stdcall SetCursorPos(int x, int y)'), mouse_event = u.func('void __stdcall mouse_event(uint32 fl, uint32 x, uint32 y, int32 d, uintptr_t ex)'),
   SendInput = u.func(`uint32 __stdcall SendInput(uint32 n, ${Q}INPUT *p, int sz)`),
   GetCurrentThreadId = k.func('uint32 __stdcall GetCurrentThreadId()'), OpenProcess = k.func('intptr_t __stdcall OpenProcess(uint32 a, bool i, uint32 p)'), CloseHandle = k.func('bool __stdcall CloseHandle(intptr_t h)'),
   TerminateProcess = k.func('bool __stdcall TerminateProcess(intptr_t h, uint32 c)'), QueryFullProcessImageNameW = k.func('bool __stdcall QueryFullProcessImageNameW(intptr_t h, uint32 fl, _Out_ uint16 *s, _Inout_ uint32 *n)'),
@@ -74,6 +75,11 @@ const key = (vk, up) => keybd_event(vk, MapVirtualKeyW(vk, 0) & 255, (up ? 2 : 0
 function keys(combo) { const ks = String(combo).toLowerCase().split('+').map(x => VK[x.trim()]).filter(Boolean); if (!ks.length || ks.length !== String(combo).split('+').length) return false; ks.forEach(v => key(v)); ks.reverse().forEach(v => key(v, true)); return true; }
 const down = c => String(c).split('+').forEach(x => VK[x] && key(VK[x])), up = c => String(c).split('+').reverse().forEach(x => VK[x] && key(VK[x], true));
 function type(t) { const n = koffi.sizeof(INPUT); for (const c of t) for (let i = 0; i < c.length; i++) { const sc = c.charCodeAt(i), mk = fl => ({ type: 1, ki: { wVk: c === '\n' ? 13 : 0, wScan: c === '\n' ? 0 : sc, dwFlags: fl | (c === '\n' ? 0 : 4), time: 0, extra: 0, pad: 0 } }); SendInput(1, [mk(0)], n); SendInput(1, [mk(2)], n); } }
+// Zweite Maus: kurz hin, klicken, und seine eigene Maus steht wieder da, wo sie war
+const curPos = () => { const c = { cb: koffi.sizeof(CURSOR), flags: 0, cur: 0, x: 0, y: 0 }; return GetCursorInfo(c) ? { x: c.x, y: c.y } : null; };
+function click(x, y, art) { const o = curPos(), [a, b] = art === 'rechts' ? [8, 16] : [2, 4]; SetCursorPos(x, y); for (let i = 0; i < (art === 'doppelt' ? 2 : 1); i++) { mouse_event(a, 0, 0, 0, 0); mouse_event(b, 0, 0, 0, 0); } if (o) setTimeout(() => SetCursorPos(o.x, o.y), 60); return true; }
+async function drag(x, y, x2, y2) { const o = curPos(); SetCursorPos(x, y); mouse_event(2, 0, 0, 0, 0); await nap(60); for (let i = 1; i <= 16; i++) { SetCursorPos(Math.round(x + (x2 - x) * i / 16), Math.round(y + (y2 - y) * i / 16)); await nap(14); } await nap(60); mouse_event(4, 0, 0, 0, 0); if (o) SetCursorPos(o.x, o.y); return true; }
+function wheelAt(x, y, n) { const o = curPos(); SetCursorPos(x, y); mouse_event(0x800, 0, 0, n * 120, 0); if (o) setTimeout(() => SetCursorPos(o.x, o.y), 60); return true; }
 // ---------- Ton (Core Audio) ----------
 const guid = s => { const p = s.split('-'), b = Buffer.alloc(16); b.writeUInt32LE(parseInt(p[0], 16), 0); b.writeUInt16LE(parseInt(p[1], 16), 4); b.writeUInt16LE(parseInt(p[2], 16), 6); Buffer.from(p[3] + p[4], 'hex').copy(b, 8); return b; };
 const CoInitializeEx = ole.func('int32 __stdcall CoInitializeEx(void *p, uint32 f)'), CoCreateInstance = ole.func('int32 __stdcall CoCreateInstance(void *c, void *o, uint32 x, void *i, _Out_ void **pp)');
@@ -95,4 +101,4 @@ const BLOB = koffi.struct(Q + 'DATA_BLOB', { n: 'uint32', p: 'void *' }), crypt 
 const Prot = crypt.func(`bool __stdcall CryptProtectData(${Q}DATA_BLOB *a, void *d, void *e, void *r, void *u, uint32 f, _Out_ ${Q}DATA_BLOB *o)`), Unprot = crypt.func(`bool __stdcall CryptUnprotectData(${Q}DATA_BLOB *a, void *d, void *e, void *r, void *u, uint32 f, _Out_ ${Q}DATA_BLOB *o)`);
 const dp = (fn, b) => { const o = {}; if (!fn({ n: b.length, p: b }, null, null, null, null, 1, o)) throw Error('Schutz fehlgeschlagen'); const r = Buffer.from(koffi.decode(o.p, koffi.array('uint8', o.n))); LocalFree(o.p); return r; };
 const protect = s => dp(Prot, Buffer.from(s, 'utf8')).toString('base64'), unprotect = s => dp(Unprot, Buffer.from(s, 'base64')).toString('utf8');
-module.exports = { raise, mouseCaught, down, up, protect, unprotect, WIN, koffi, foreground, windows, processes, kill, focus, show, close, place, top, scroll, keys, type, volume, sessions, rect, VK };
+module.exports = { click, drag, wheelAt, raise, mouseCaught, down, up, protect, unprotect, WIN, koffi, foreground, windows, processes, kill, focus, show, close, place, top, scroll, keys, type, volume, sessions, rect, VK };
