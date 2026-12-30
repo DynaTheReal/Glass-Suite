@@ -38,3 +38,7 @@ Wichtig:
 - Stimme und Offline-Sprache (`bin/voice`, `bin/whisper`, zusammen 142 MB) stecken nur im Setup, nicht im Paket und nicht hier im Repo. Pfad in DynaTools: `DYNA.base + '/bin'`. Quellen: k2-fsa/sherpa-onnx, Release `tts-models`, `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2`, und ggml-org/whisper.cpp v1.8.4, `whisper-bin-x64.zip`.
 - In DynaTools koffi 3, einzeln koffi 2. `src/win32.js` und `src/hook.js` müssen mit beiden gehen.
 - Der blaue Look bleibt auch in DynaTools.
+- `src/rezepte.json` sind die echten Minecraft-Rezepte (26.4.1, aus misode/mcmeta). Bei einer neuen Minecraft-Version neu erzeugen. Rezepte nie von der KI ausdenken lassen.
+- `src/minecraft.js`: Befehle in den Chat. Abgeschickt wird nur, wenn er es sagt oder etwas tun lassen will ("bring mich ins End"). Befehle, die aus dem Internet stammen, werden nur eingefügt.
+- `src/gedaechtnis.js`: Merken ohne Doppelte. Eine Frage wird nie gespeichert. Jarvis antwortet immer, "(Nicht für mich)" gibt es nicht mehr.
+- In Spielen mit Anti-Cheat zeigt Jarvis nichts auf dem Bildschirm (`point`).
