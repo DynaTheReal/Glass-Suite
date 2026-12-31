@@ -1,5 +1,5 @@
 const fs = require('fs'), path = require('path'); let UD;
-const DEF = { keys: [], name: '', voice: true, voiceId: 9, voiceRate: 1.08, volumeStep: 4, button: 1, micId: '', micWarm: false, autostart: true, keepBoard: 0, city: '', words: [], setupDone: false, lastVersion: '', prefer: 'auto', reihe: [], sounds: true, claude: false, claudeBis: 90, claudeOft: 'auto', gpt: false, gptBis: 90, mcMit: '', claudeGross: 'opus', look: {}, schritte: true, keysPc: false, ohneFragen: false, heyJarvis: false, ps: false, kopien: false, freunde: true, hoer: {} };
+const DEF = { keys: [], name: '', voice: true, voiceId: 9, voiceRate: 1.08, volumeStep: 4, button: 1, micId: '', micWarm: false, autostart: true, keepBoard: 0, city: '', words: [], setupDone: false, lastVersion: '', prefer: 'auto', reihe: [], oeff: false, sounds: true, claude: false, claudeBis: 90, claudeOft: 'auto', gpt: false, gptBis: 90, mcMit: '', claudeGross: 'opus', look: {}, schritte: true, keysPc: false, ohneFragen: false, heyJarvis: false, ps: false, kopien: false, freunde: true, hoer: {} };
 const S = { cfg: { ...DEF }, facts: [], skills: [], todos: [], timers: [], chats: [], widgets: [], waechter: [], handy: {}, spotify: {} };
 const file = n => path.join(UD, n + '.json');
 const read = (n, d) => { for (const p of [file(n), file(n) + '.bak']) try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch {} return d; };
@@ -13,7 +13,8 @@ S.flush = n => { for (const x of n ? [n] : Object.keys(pend)) { clearTimeout(pen
 // ---------- Schlüssel erkennen und aus Haze/Nova übernehmen ----------
 S.kind = k => /^gsk_\w{20,}$/.test(k) ? 'groq' : /^sk-or-[\w-]{20,}$/.test(k) ? 'openrouter' : /^AIza[\w-]{30,}$/.test(k) || /^AQ\.[\w.-]{20,}$/.test(k) ? 'gemini' : '';
 // In welcher Reihenfolge die KIs drankommen. Ist eine leer, kommt die nächste
-const ALLE = ['claude', 'gpt', 'openrouter', 'groq', 'gemini']; S.reihe = () => { const r = (Array.isArray(S.cfg.reihe) ? S.cfg.reihe : []).filter((x, i, l) => ALLE.includes(x) && l.indexOf(x) === i); return [...r, ...ALLE.filter(x => !r.includes(x))]; };
+const ALLE = ['claude', 'gpt', 'openrouter', 'groq', 'gemini', 'public']; S.reihe = () => { const r = (Array.isArray(S.cfg.reihe) ? S.cfg.reihe : []).filter((x, i, l) => ALLE.includes(x) && l.indexOf(x) === i); return [...r, ...ALLE.filter(x => !r.includes(x))]; };
+S.hatKI = () => !!(S.cfg.keys.length || S.cfg.oeff);
 S.addKey = k => { k = String(k || '').trim(); const p = S.kind(k); if (!p) return ''; if (!S.cfg.keys.some(x => x.key === k)) { S.cfg.keys.push({ provider: p, key: k }); S.save('cfg'); } return p; };
 S.importHaze = appData => {
   const r = { keys: 0, todos: 0, facts: 0, models: 0, from: '' };

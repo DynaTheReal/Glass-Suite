@@ -3,7 +3,7 @@ const fetch = require('./netfetch');
 const S = require('./store'); const cool = new Map(), dead = new Map(), plain = new Set();
 const G = () => process.env.JARVIS_MOCK || 'https://generativelanguage.googleapis.com', Q = () => process.env.JARVIS_MOCK || 'https://api.groq.com', O = () => process.env.JARVIS_MOCK || 'https://openrouter.ai';
 const GEM = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'], GRQ = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'], ORT = ['openrouter/free'];
-const NAME = { gemini: 'Gemini', groq: 'Groq', openrouter: 'OpenRouter' };
+const OE = () => require('./oeffentlich'), NAME = { gemini: 'Gemini', groq: 'Groq', openrouter: 'OpenRouter' };
 class ApiErr extends Error { constructor(st, msg, wait) { super(msg); this.status = st; this.wait = wait; } }
 function waitOf(t, h) { const ra = +(h && h.get('retry-after')); if (ra) return ra * 1000; if (/per ?day|PerDay|daily|\bRPD\b|\bTPD\b/i.test(t)) return 3 * 3600e3; const g = t.match(/"retryDelay":\s*"([\d.]+)s"/); if (g) return +g[1] * 1000 + 500; const q = t.match(/try again in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)s)?/); if (q) return ((+q[1] || 0) * 3600 + (+q[2] || 0) * 60 + (+q[3] || 0)) * 1000 + 500; return 60e3; }
 async function http(url, opt, signal, ms = 14000) {
@@ -17,6 +17,7 @@ async function sse(url, opt, signal, ms, on) {
 }
 const cid = c => c.key.slice(-6) + '|' + c.model;
 function punish(c, e) {
+  if (c.oe && e instanceof ApiErr && (e.status === 401 || e.status === 403)) { cool.set(cid(c), Date.now() + 600e3); return; }
   if (!(e instanceof ApiErr)) { cool.set(cid(c), Date.now() + 120e3); return; }
   if (e.status === 404 || /not found|decommission|no longer|not supported for/i.test(e.message)) cool.set(cid(c), Date.now() + 24 * 3600e3);
   else if (e.status === 401 || e.status === 403 || /api key not valid|invalid api key|API_KEY_INVALID/i.test(e.message)) dead.set(c.key, e.message.slice(0, 120));
@@ -25,7 +26,7 @@ function punish(c, e) {
 const free = c => !dead.has(c.key) && !(cool.get(cid(c)) > Date.now());
 function chain(mode, all, denk) {
   const ks = p => S.cfg.keys.filter(k => k.provider === p).map(k => k.key), gem = GEM.flatMap(m => ks('gemini').map(key => ({ p: 'gemini', key, model: m }))), grq = GRQ.flatMap(m => ks('groq').map(key => ({ p: 'groq', key, model: m }))), ort = ORT.flatMap(m => ks('openrouter').map(key => ({ p: 'openrouter', key, model: m })));
-  const best = m => /flash$/.test(m.model) ? 0 : 1, vision = mode === 'vision' || mode === 'point', nach = { gemini: denk ? [...gem].sort((a, b) => best(a) - best(b)) : gem, groq: grq, openrouter: ort }; const l = vision ? [...(mode === 'point' ? [...gem].sort((a, b) => best(a) - best(b)) : gem), ...grq.filter(c => /qwen/.test(c.model)), ...ort]   : S.reihe().flatMap(p => nach[p] || []);
+  const best = m => /flash$/.test(m.model) ? 0 : 1, vision = mode === 'vision' || mode === 'point', nach = { gemini: denk ? [...gem].sort((a, b) => best(a) - best(b)) : gem, groq: grq, openrouter: ort, public: [...(OE().hat('groq') ? GRQ.map(m => ({ p: 'groq', key: 'public-groq', model: m, oe: true })) : []), ...(OE().hat('openrouter') ? ORT.map(m => ({ p: 'openrouter', key: 'public-orou', model: m, oe: true })) : [])] }; const l = vision ? [...(mode === 'point' ? [...gem].sort((a, b) => best(a) - best(b)) : gem), ...grq.filter(c => /qwen/.test(c.model)), ...ort, ...nach.public.filter(c => /qwen|router/.test(c.model))]   : S.reihe().flatMap(p => nach[p] || []);
   return all ? l : l.filter(free);
 }
 // ---------- Formate ----------
@@ -56,7 +57,7 @@ async function one(c, { system, messages, tools, temp = .4, max = 3000, signal, 
     const ps = (((j.candidates || [])[0] || {}).content || {}).parts || []; const calls = ps.filter(p => p.functionCall).map(p => ({ id: 'c' + S.id(), gid: p.functionCall.id, name: p.functionCall.name, args: p.functionCall.args || {} })), text = ps.filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
     if (!calls.length && !text) throw new ApiErr(500, 'leere Antwort'); return { text, calls, gem: ps };
   }
-  const url = c.p === 'groq' ? Q() + '/openai/v1/chat/completions' : O() + '/api/v1/chat/completions';
+  const url = c.oe ? OE().url(c.p) + 'chat/completions' : c.p === 'groq' ? Q() + '/openai/v1/chat/completions' : O() + '/api/v1/chat/completions';
   const body = { model: c.model, messages: toOpenAI(system, messages), temperature: temp, max_completion_tokens: max }; if (tools && tools.length) { body.tools = tools.map(t => ({ type: 'function', function: t })); body.tool_choice = 'auto'; } if (/gpt-oss/.test(c.model)) body.reasoning_effort = STUFE[st] > 1 ? 'medium' : 'low';
   const kopf = { 'content-type': 'application/json', authorization: 'Bearer ' + c.key }; let m; if (onText) { m = { content: '', tool_calls: [] }; let denkt = false; await sse(url, { method: 'POST', headers: kopf, body: JSON.stringify({ ...body, stream: true }) }, signal, ms || 14000, j => { const d = ((j.choices || [])[0] || {}).delta || {}; if (d.content) { m.content += d.content; if (/<think>/.test(m.content) && !/<\/think>/.test(m.content)) denkt = true; else if (denkt) denkt = false; else if (!/<think>/.test(m.content) && !/^<t?h?i?n?k?$/.test(m.content)) onText(d.content); } for (const t of d.tool_calls || []) { const i = t.index || 0, v = m.tool_calls[i] = m.tool_calls[i] || { id: '', function: { name: '', arguments: '' } }; if (t.id) v.id = t.id; if (t.function) { if (t.function.name) v.function.name += t.function.name; if (t.function.arguments) v.function.arguments += t.function.arguments; } } }); m.tool_calls = m.tool_calls.filter(Boolean); }
   else m = (((await http(url, { method: 'POST', headers: kopf, body: JSON.stringify(body) }, signal, ms || 14000)).choices || [])[0] || {}).message || {};
@@ -68,15 +69,15 @@ const sieht = () => chain('vision', true).some(c => !dead.has(c.key));
 const HEDGE = () => +process.env.JARVIS_HEDGE || 3500;
 async function chat(o) {
   const gut = l => o.stark ? l.filter(c => !/20b|openrouter\/free/.test(c.model)) : l; let l = gut(chain(o.mode, false, o.denk === 'medium')); if (!l.length && o.stark) throw Object.assign(Error('Die guten Gratis-KIs sind gerade leer'), { none: true, stark: true }); if (!l.length) { const w = Math.min(...chain(o.mode, true).filter(c => !dead.has(c.key)).map(c => (cool.get(cid(c)) || 0) - Date.now())); if (w > 0 && w < (o.geduld || 12000)) { await new Promise(r => setTimeout(r, w + 150)); l = chain(o.mode, false, o.denk === 'medium'); } }
-  if (!l.length) throw Object.assign(Error(S.cfg.keys.length ? 'Die KI-Limits sind gerade voll' : 'Es fehlt noch ein API-Key'), { none: true });
+  if (!l.length) throw Object.assign(Error(S.hatKI() ? S.cfg.keys.length ? 'Die KI-Limits sind gerade voll' : 'Der Public API Key ist gerade leer, weil ihn alle zusammen benutzen' : 'Es fehlt noch ein API-Key'), { none: true });
   const stick = o.stick && l.findIndex(c => cid(c) === o.stick.id); if (stick > 0) l.unshift(l.splice(stick, 1)[0]);
   return new Promise((res, rej) => {
     let i = 0, act = 0, done = false, last = null, T, redet = 0; const acs = [], end = () => { done = true; clearTimeout(T); acs.forEach(a => a.abort()); if (o.signal) o.signal.removeEventListener('abort', stop); }, stop = () => { if (!done) { end(); rej(Error('abgebrochen')); } }; if (o.signal) { if (o.signal.aborted) return rej(Error('abgebrochen')); o.signal.addEventListener('abort', stop); }
     const next = () => { if (done) return; clearTimeout(T); while (i < l.length && !free(l[i])) i++; if (i >= l.length || act >= 3) { if (!act) { end(); rej(Object.assign(Error('Gerade antwortet keine KI'), { none: true, last })); } return; } const c = l[i++], ac = new AbortController(), t0 = Date.now(); acs.push(ac); act++; T = setTimeout(next, o.hedge || HEDGE());
-      const nr = i; one(c, { ...o, signal: ac.signal, onText: o.onText && (t => { if (done) return; if (!redet) { redet = nr; clearTimeout(T); } if (redet === nr) o.onText(t); }) }).then(r => { if (done || redet && redet !== nr) return; end(); r.via = NAME[c.p] + ' · ' + c.model.replace(/^.*\//, ''); r.ms = Date.now() - t0; if (o.stick) o.stick.id = cid(c); res(r); }, e => { act--; if (done) return; if (redet === nr) redet = -1; punish(c, e); last = e; S.log && S.log(`KI ${c.p}/${c.model}: ${e.status || ''} ${String(e.message).slice(0, 170)}`); next(); }); };
+      const nr = i; one(c, { ...o, signal: ac.signal, onText: o.onText && (t => { if (done) return; if (!redet) { redet = nr; clearTimeout(T); } if (redet === nr) o.onText(t); }) }).then(r => { if (done || redet && redet !== nr) return; end(); r.via = (c.oe ? 'Public Key' : NAME[c.p]) + ' · ' + c.model.replace(/^.*\//, ''); r.ms = Date.now() - t0; if (o.stick) o.stick.id = cid(c); res(r); }, e => { act--; if (done) return; if (redet === nr) redet = -1; punish(c, e); last = e; S.log && S.log(`KI ${c.p}/${c.model}: ${e.status || ''} ${String(e.message).slice(0, 170)}`); next(); }); };
     next();
   });
 }
 async function test(k) { const p = S.kind(k); if (!p) return { ok: false, msg: 'Das sieht nicht wie ein Key aus' }; dead.delete(k); try { if (p === 'gemini') await http(G() + '/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': k } }, null, 12000); else await http(p === 'groq' ? Q() + '/openai/v1/models' : O() + '/api/v1/key', { headers: { authorization: 'Bearer ' + k } }, null, 12000); return { ok: true, msg: 'Funktioniert' }; } catch (e) { if (e.status === 401 || e.status === 403 || e.status === 400) dead.set(k, 'ungültig'); return { ok: false, msg: e.status ? 'Key wird nicht angenommen' : 'Keine Verbindung' }; } }
 const status = k => dead.has(k) ? 'ungültig' : [...cool].some(([i, t]) => i.startsWith(k.slice(-6) + '|') && t > Date.now()) ? 'teilweise voll' : 'bereit';
-module.exports = { geht: p => chain('smart').some(c => c.p === p), sieht, chat, test, status, http, cool, dead, NAME, Q, reset: () => { cool.clear(); dead.clear(); }, any: () => chain('smart').length > 0 };
+module.exports = { geht: p => chain('smart').some(c => p === 'public' ? c.oe : !c.oe && c.p === p), sieht, chat, test, status, http, cool, dead, NAME, Q, reset: () => { cool.clear(); dead.clear(); }, any: () => chain('smart').length > 0 };

@@ -114,12 +114,19 @@
    ]
   },
   "jarvis": {
-   "version": "1.30.1",
-   "file": "jarvis-1.30.1.dyna",
-   "size": 6212867,
-   "sha256": "fc6a753d04252e8fa35f3c0b4a20e252d08512c97eaae5f23f6d3aa55551898b",
+   "version": "1.31.0",
+   "file": "jarvis-1.31.0.dyna",
+   "size": 6224078,
+   "sha256": "90064464479dfb1e6f2053759b74cfc1b6f09d8b1eb7d371b4cb9f88b64ce752",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.31.0",
+     "l": [
+      "Neu: „Use Public API Key“ für alle, die keinen eigenen Key haben (not recommended)",
+      "Beim ersten Start siehst du sofort, wie es losgeht"
+     ]
+    },
     {
      "v": "1.30.1",
      "l": [
@@ -159,16 +166,6 @@
       "Minecraft: Hausbauen geht vor, er wartet genau, bis Spiel und Welt offen sind, und schickt Befehle selbst ab",
       "Das Schritte-Fenster kannst du mit der Maus verschieben",
       "Handy-App 3.5: hört sofort zu, große Mikrofontaste, Menü mit allen Bildschirmen"
-     ]
-    },
-    {
-     "v": "1.26.0",
-     "l": [
-      "Jarvis erkennt jetzt Horizon als Minecraft und startet es direkt aus deiner Taskleiste",
-      "„Öffne Horizon und bau mir ein Haus“: Er geht selbst in deine Welt und baut",
-      "Häuser bekommen ein Fundament und schweben nicht mehr, fehlende Blöcke setzt er nach",
-      "Sind die guten Gratis-KIs leer, antwortet Claude statt der ganz kleinen KI",
-      "Neu bei KI und Keys: „Claude benutzen bis“ und „Wie oft“"
      ]
     }
    ]
