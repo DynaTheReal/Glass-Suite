@@ -114,12 +114,22 @@
    ]
   },
   "jarvis": {
-   "version": "1.26.0",
-   "file": "jarvis-1.26.0.dyna",
-   "size": 6185027,
-   "sha256": "f1e52775dad8b1c37be07f4880ecc4a3132b2c5eaeaee5b10bf2bfacd6fc6172",
+   "version": "1.27.0",
+   "file": "jarvis-1.27.0.dyna",
+   "size": 6204222,
+   "sha256": "144eb74c8d45e38ecfeb98949f8bb6c36f134766d280b98accb8ac4186c0d2c8",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.27.0",
+     "l": [
+      "Neu: ChatGPT verbinden, ohne API-Key, bei „KI und Keys“",
+      "Claude und ChatGPT stehen jetzt mit bei den Keys als „verbunden“",
+      "Minecraft: Hausbauen geht vor, er wartet genau, bis Spiel und Welt offen sind, und schickt Befehle selbst ab",
+      "Das Schritte-Fenster kannst du mit der Maus verschieben",
+      "Handy-App 3.5: hört sofort zu, große Mikrofontaste, Menü mit allen Bildschirmen"
+     ]
+    },
     {
      "v": "1.26.0",
      "l": [
@@ -162,14 +172,6 @@
       "Nach dem Bauen prüft Jarvis jeden Block und setzt fehlende nach",
       "„Fix den Bug“ repariert das letzte Haus",
       "Läuft Minecraft schon, öffnet er keinen Launcher mehr. Sonst nimmt er OneClient"
-     ]
-    },
-    {
-     "v": "1.23.0",
-     "l": [
-      "Jarvis gibt es nur noch einmal: Öffnest du die Handy-App, fliegt er aus „Neuer Chat“ ins Handy. Ein Druck auf den leeren Platz holt ihn zurück",
-      "Neu: Erinnerungen kommen aufs Handy, mit eigenem Cloudflare-Dienst sogar bei ausgeschaltetem PC (Einstellungen, Handy)",
-      "Handy-App 3.2: startet wieder zuverlässig"
      ]
     }
    ]

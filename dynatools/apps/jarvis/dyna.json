@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.26.0",
+ "version": "1.27.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,16 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.27.0",
+   "l": [
+    "Neu: ChatGPT verbinden, ohne API-Key, bei „KI und Keys“",
+    "Claude und ChatGPT stehen jetzt mit bei den Keys als „verbunden“",
+    "Minecraft: Hausbauen geht vor, er wartet genau, bis Spiel und Welt offen sind, und schickt Befehle selbst ab",
+    "Das Schritte-Fenster kannst du mit der Maus verschieben",
+    "Handy-App 3.5: hört sofort zu, große Mikrofontaste, Menü mit allen Bildschirmen"
+   ]
+  },
   {
    "v": "1.26.0",
    "l": [

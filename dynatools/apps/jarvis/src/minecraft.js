@@ -5,7 +5,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // spreadplayers sucht festen Boden, so landet er nicht im Leeren, in Lava oder auf dem Nether-Dach.
 const LIST = [
   [/(?<![\wäöüß])(?:ins?|zum|im) (?:das )?end\b|\bend[- ]?dimension\b/, '/execute in minecraft:the_end run spreadplayers 20 0 0 8 false @s', 'Ab ins End'],
-  [/(?<![\wäöüß])(?:in den|in die|innen|zum|im) (?:nether|hölle)(?![\wäöüß])|\bnether(?<![\wäöüß])(?=.*(?<![\wäöüß])(?:bring|teleport|tp)(?![\wäöüß]))/, '/execute in minecraft:the_nether run spreadplayers 0 0 0 30 under 120 false @s', 'Ab in den Nether'],
+  [/(?<![\wäöüß])(?:in den|in die|innen|ins|in|zum|zur|im) (?:nether|netter|nether\w*|hölle)(?![\wäöüß])|\bnether(?<![\wäöüß])(?=.*(?<![\wäöüß])(?:bring|teleport|tp)(?![\wäöüß]))/, '/execute in minecraft:the_nether run spreadplayers 0 0 0 30 under 120 false @s', 'Ab in den Nether'],
   [/(?<![\wäöüß])(?:oberwelt|overworld|normale welt)(?![\wäöüß])/, '/execute in minecraft:overworld run spreadplayers ~ ~ 0 8 false @s', 'Zurück in die Oberwelt'],
   [/(?<![\wäöüß])(?:kreativ|creativ|creative)\w*\b/, '/gamemode creative', 'Kreativmodus'], [/(?<![\wäöüß])(?:überleben\w*|survival)(?![\wäöüß])/, '/gamemode survival', 'Überlebensmodus'], [/(?<![\wäöüß])(?:zuschauer\w*|spectator|spektator)(?![\wäöüß])/, '/gamemode spectator', 'Zuschauermodus'],
   [/(?<![\wäöüß])(?:inventar behalten|keep ?inventory|inventar nicht verlier\w*)(?![\wäöüß])/, t => '/gamerule keep_inventory ' + (/(?<![\wäöüß])(?:aus|off|ausmach\w*|deaktivier\w*)(?![\wäöüß])/.test(t) ? 'false' : 'true'), 'Inventar behalten'],
@@ -54,4 +54,6 @@ async function run(a, cx, busy) {
   if (a.send) { if (cx && cx.web) return 'Steht im Chat. Schau kurz drüber, der Befehl kommt aus dem Internet. Dann sag „schick ab“'; await press('enter'); last = 0; if (w.horizon) await until(world, 400); return 'Abgeschickt: ' + c; }
   return 'Steht im Chat: ' + c;
 }
-module.exports = { istMc, istHorizon, plan, run, wish, find, LIST };
+// „Nur reinsetzen, nicht abschicken“: Nur dann bleibt der Befehl in seiner eigenen Welt im Chat stehen
+const lassen = t => NOT.test(t) || /(?<![\wäöüß])nur (?:rein|ein|in den chat)/i.test(t);
+module.exports = { lassen, istMc, istHorizon, plan, run, wish, find, LIST };

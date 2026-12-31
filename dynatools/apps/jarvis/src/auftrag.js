@@ -5,6 +5,8 @@ const an = () => S.cfg.schritte !== false;
 function fenster() { if (lebt()) return bereit; f = X.overlay({ x: 0, y: 0, width: 900, height: 700 }); f.setContentProtection(true); bereit = new Promise(r => f.webContents.once('did-finish-load', r)); X.page(f, 'auftrag.html'); return bereit; }
 // Nie dort, wo Claude gerade klickt, und nicht dort, wo er selbst arbeitet, solange es einen freien Monitor gibt
 function platz() {
+  // Hat er es selbst irgendwo hingezogen, bleibt es dort, solange der Monitor da ist
+  const m = S.cfg.schrittePos, md = m && X.displays().find(d => m.x + 60 >= d.workArea.x && m.x + 200 <= d.workArea.x + d.workArea.width && m.y + 10 >= d.workArea.y && m.y + 80 <= d.workArea.y + d.workArea.height); if (md) { const a = md.workArea; A.auf = md.id; A.schmal = !!m.schmal || a.width < 1000; const W = A.schmal ? Math.min(390, a.width) : Math.min(1080, Math.round(a.width * .62)), H = A.schmal ? Math.min(500, a.height - 40) : Math.min(720, Math.round(a.height * .84)); f.setBounds({ x: m.x, y: m.y, width: W, height: H }); f.setIgnoreMouseEvents(false); return; }
   const l = X.displays(), act = X.activeDisplay(), da = A.disp && A.disp.id, frei = l.filter(d => d.id !== da), d = frei.find(x => x.id !== act.id) || frei[0] || l[0], a = d.workArea, eng = d.id === da || l.length === 1; A.schmal = eng || a.width < 1000;
   const W = A.schmal ? Math.min(390, a.width) : Math.min(1080, Math.round(a.width * .62)), H = A.schmal ? Math.min(500, a.height - 40) : Math.min(720, Math.round(a.height * .84)); A.auf = d.id;
   f.setBounds(A.schmal ? { x: a.x + a.width - W - 12, y: a.y + a.height - H - 12, width: W, height: H } : { x: Math.round(a.x + (a.width - W) / 2), y: Math.round(a.y + (a.height - H) / 2), width: W, height: H }); f.setIgnoreMouseEvents(false);
@@ -22,11 +24,16 @@ function punkt(x, y) { if (A && A.offen && lebt()) X.tell(f, 'a-punkt', { x, y }
 // Nur hinschauen verschiebt das Menü nicht. Erst wenn Claude dort klickt, wo es liegt, geht es zur Seite.
 function wo(d) { if (A && d && !A.offen) A.disp = d; }
 async function frei(d, ms = 900) {
-  if (!A || !d) return; A.disp = d; if (!A.offen || !lebt() || A.auf !== d.id) return; if (X.displays().length > 1) { platz(); malen(); return warteMs(60); }
+  if (!A || !d) return; A.disp = d; if (!A.offen || !lebt() || A.auf !== d.id) return; if (X.displays().length > 1 && !S.cfg.schrittePos) { platz(); malen(); return warteMs(60); }
   f.setIgnoreMouseEvents(true); clearTimeout(frT); frT = setTimeout(() => lebt() && f.setIgnoreMouseEvents(false), ms); return warteMs(20);
 }
 function ende(t, ok) { if (!A || A.ende) return; A.bis = Date.now(); A.ok = !!ok; A.ende = cut(String(t || 'Fertig').replace(/\*\*/g, ''), 420); if (ok && !/(?<![\wäöüß])(nicht|leider|konnte|fehlt|fehlen|nur teilweise)(?![\wäöüß])/i.test(A.ende)) A.fertig = A.plan.length; if (!A.offen) { A = null; return; } clearTimeout(frT); if (lebt()) f.setIgnoreMouseEvents(false); malen(); clearTimeout(zuT); zuT = setTimeout(zu, ok ? Math.min(7000, 3200 + A.ende.length * 20) : /^Gestoppt|^Mache/.test(A.ende) ? 650 : 3000); }
 // Pausiert: Das Menü bleibt offen, die Uhr steht, und er bekommt einen Knopf zum Weitermachen
 function pause(t) { if (!A || A.ende) return; if (t && !A.pause) A.pt = Date.now(); if (!t && A.pause) A.t0 += Date.now() - A.pt; A.pause = t || ''; if (t) { A.jetzt = 'Pausiert: ' + t; versteckt = false; if (A.offen) malen(); else auf(); } else { A.jetzt = 'Macht weiter'; malen(); } mit(); }
-function klick(m) { if (m === 'weiter') return X.weiter && X.weiter(); if (m === 'stopp') { const a = A; if (a && a.stopp) a.stopp(); if (A === a) ende('Gestoppt.', false); } else if (m === 'zu') { versteckt = true; zu(); } }
+// Ziehen: Das Fenster folgt der Maus, bis er loslässt
+let zT = null; function zieh(an) {
+  clearInterval(zT); zT = null; if (!lebt()) return; const s = require('electron').screen; if (!an) { if (A && A.zog) { const b = f.getBounds(), d = s.getDisplayMatching(b); S.cfg.schrittePos = { x: b.x, y: b.y, schmal: !!A.schmal }; A.auf = d.id; A.zog = false; S.save('cfg'); } return; }
+  const c = s.getCursorScreenPoint(), b = f.getBounds(), t0 = Date.now(); let alt = ''; zT = setInterval(() => { if (!lebt() || Date.now() - t0 > 60000) return zieh(false); const n = s.getCursorScreenPoint(), x = b.x + n.x - c.x, y = b.y + n.y - c.y; if (Math.abs(n.x - c.x) + Math.abs(n.y - c.y) < 4 && !(A && A.zog) || x + ',' + y === alt) return; alt = x + ',' + y; if (A) A.zog = true; f.setBounds({ x, y, width: b.width, height: b.height }); }, 10);
+}
+function klick(m) { if (m === 'zieh') return zieh(true); if (m === 'los') return zieh(false); if (m === 'weiter') return X.weiter && X.weiter(); if (m === 'stopp') { const a = A; if (a && a.stopp) a.stopp(); if (A === a) ende('Gestoppt.', false); } else if (m === 'zu') { versteckt = true; zu(); } }
 module.exports = { pause, init: x => { X = x; }, start, plan, tat, dazu, bild, punkt, wo, frei, ende, zu, klick, zeig: () => { if (!A) return false; versteckt = false; auf(); return true; }, weg: () => { if (!A || !A.offen) return false; versteckt = true; zu(); return true; }, art: () => A ? A.art : '', da: () => !!A, offen: () => !!(A && A.offen), auf: () => A && A.offen ? A.auf : null, fenster: () => f };

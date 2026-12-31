@@ -101,3 +101,4 @@ Rewind 1.9.0: `ruhig()` in `ui/app.js` lässt beim Ziehen am Balken nur einen Sp
 - Jarvis 1.24.1: „Benachrichtige mich“ am PC und Handy, Handy-App 3.3.0 fragt direkt nach der Erlaubnis
 - Jarvis 1.25.0: „Warte … und mach dann …“ (`src/spaeter.js`), weiß, was er kann, Handy-App 3.4.0 mit neuer Fortschrittsleiste
 - 2026-12-31: Jarvis 1.26.0 erkennt Horizon als Minecraft, startet aus der Taskleiste, baut Häuser selbst, Claude-Grenze einstellbar
+- 2026-12-31: Jarvis 1.27.0 kann ChatGPT über das eigene Konto nutzen (offizielles Codex, app-server, ohne API-Key), Minecraft-Start und Warten verbessert, Schritte-Fenster verschiebbar, Handy-App 3.5.0
