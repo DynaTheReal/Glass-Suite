@@ -51,6 +51,7 @@ LoadLanguageFile "${NSISDIR}\Contrib\Language files\German.nlf"
 !endif
 !include FileFunc.nsh
 Var IMG
+Var UPDT
 Var BTN
 Page custom pgStart
 Page instfiles "" pgInst
@@ -59,6 +60,13 @@ UninstPage instfiles
 
 Function .onInit
   InitPluginsDir
+  StrCpy $UPDT 0
+  ${GetParameters} $R9
+  ClearErrors
+  ${GetOptions} $R9 "/UPDATE" $R8
+  ${IfNot} ${Errors}
+    StrCpy $UPDT 1
+  ${EndIf}
   File "/oname=$PLUGINSDIR\a.bmp" "${BMPA}"
   File "/oname=$PLUGINSDIR\b.bmp" "${BMPB}"
   File "/oname=$PLUGINSDIR\k.bmp" "${BMPK}"
@@ -103,6 +111,9 @@ Function hideOld
   !insertmacro HIDE 1256
 FunctionEnd
 Function pgStart
+  ${If} $UPDT == 1
+    Abort
+  ${EndIf}
   Call hideOld
   nsDialogs::Create 1018
   Pop $0
@@ -135,6 +146,8 @@ Function pgInst
   GetDlgItem $1 $0 1006
   ShowWindow $1 0
   GetDlgItem $1 $0 1038
+  ShowWindow $1 0
+  GetDlgItem $1 $0 1029
   ShowWindow $1 0
   System::Call "user32::CreateWindowEx(i 0, t 'STATIC', t '', i 0x5400000E, i 0, i 0, i ${W}, i ${H}, p r0, p 0, p 0, p 0) p .r2"
   System::Call "user32::LoadImage(p 0, t '$PLUGINSDIR\b.bmp', i 0, i 0, i 0, i 0x10) p .r3"
@@ -200,6 +213,9 @@ Section
     ${IfNot} ${Silent}
       !insertmacro SCHREIB 2
       SetOutPath "$INSTDIR"
+      ${If} $UPDT == 1
+        StrCpy $9 "$9 --kurz"
+      ${EndIf}
       Exec '"$INSTDIR\${NAME}.exe" "--setup-show=$PLUGINSDIR"$9'
     ${EndIf}
     !insertmacro TEILE_REST

@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.16.1",
+ "version": "1.17.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -35,5 +35,28 @@
  "old": {
   "name": "Jarvis",
   "uninstaller": "Uninstall.exe"
- }
+ },
+ "neu": [
+  {
+   "v": "1.17.0",
+   "l": [
+    "Jarvis redet sofort los, während er noch überlegt",
+    "Timer sind nach einem PC-Neustart wieder da"
+   ]
+  },
+  {
+   "v": "1.16.1",
+   "l": [
+    "Einstellungen in 5 Reitern, das Wichtigste zuerst",
+    "„Hey Jarvis“ geht direkt nach dem Einschalten",
+    "Der PC-Doktor misst jetzt zuverlässig"
+   ]
+  },
+  {
+   "v": "1.16.0",
+   "l": [
+    "Jarvis auf dem Handy mit Live-Bildschirm und Mitteilungen"
+   ]
+  }
+ ]
 }

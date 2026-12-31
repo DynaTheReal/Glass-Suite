@@ -24,6 +24,10 @@ async function fetchApp(id, p) {
   for (const [f, d] of Object.entries(j.files)) { const t = path.resolve(tmp, f); if (!t.startsWith(path.resolve(tmp) + path.sep)) throw new Error('Ungültiger Pfad'); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, Buffer.from(d, 'base64')); }
   fs.rmSync(to, { recursive: true, force: true }); fs.renameSync(tmp, to); return to;
 }
+// Das neueste Setup, das auf GitHub als Release liegt. Prüfsumme und Größe kommen von GitHub selbst.
+async function release() {
+  const r = await net.fetch(process.env.DT_UPD ? BASE + 'release.json' : 'https://api.github.com/repos/DynaTheReal/Glass-Suite/releases/latest', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(15000) }); if (!r.ok) return null; const j = await r.json(), a = (j.assets || []).find(x => /^DynaTools-Setup\.exe$/i.test(x.name)), v = String(j.tag_name || '').match(/\d+\.\d+\.\d+/) || String(j.name || '').match(/\d+\.\d+\.\d+/), h = String(a && a.digest || '').match(/^sha256:([a-f0-9]{64})$/); return a && v && h ? { v: v[0], url: a.browser_download_url, size: a.size, sha256: h[1] } : null;
+}
 // Neues Grundgerüst (das ganze Setup). Nur von unserem GitHub und nur, wenn die Prüfsumme stimmt.
 async function fetchBasis(b, weiter) {
   if (!/^[a-f0-9]{64}$/.test(b.sha256 || '') || !(process.env.DT_UPD ? /^http/ : /^https:\/\/github\.com\/DynaTheReal\/[\w-]+\/releases\/download\//).test(b.url || '')) throw new Error('Ungültiges Setup'); const to = path.join(global.DT.data, 'DynaTools-Setup.exe'), hash = async f => { const h = crypto.createHash('sha256'); for await (const d of fs.createReadStream(f)) h.update(d); return h.digest('hex'); };
@@ -32,4 +36,4 @@ async function fetchBasis(b, weiter) {
   try { for await (const d of r.body) { h.update(d); n += d.length; if (n > b.size + 1000) throw new Error('Setup ist zu groß'); if (!o.write(d)) await new Promise(x => o.once('drain', x)); weiter && weiter(n / b.size); } } finally { await new Promise(x => o.end(x)); }
   if (h.digest('hex') !== b.sha256) { fs.rmSync(to + '.neu', { force: true }); throw new Error('Setup ist nicht vollständig angekommen'); } fs.rmSync(to, { force: true }); fs.renameSync(to + '.neu', to); return to;
 }
-module.exports = { manifest, fetchApp, fetchBasis };
+module.exports = { manifest, fetchApp, fetchBasis, release };

@@ -1,11 +1,21 @@
 {
  "apps": {
   "core": {
-   "version": "1.7.0",
-   "file": "core-1.7.0.dyna",
-   "size": 331277,
-   "sha256": "d61935d8cb646bce5c8d412e77b682f255bfebf5d0126c46306b53f5940be9f5",
-   "needs": 1
+   "version": "1.8.0",
+   "file": "core-1.8.0.dyna",
+   "size": 335203,
+   "sha256": "30c1b823ac0c6a0259139dcbc602916c18bdf0890f26fc5292b4b1aa7a73d498",
+   "needs": 1,
+   "neu": [
+    {
+     "v": "1.8.0",
+     "l": [
+      "Updates melden sich mit einem kleinen Fenster und zeigen, was neu ist",
+      "Beim Öffnen lädt DynaTools ein wartendes Update sofort",
+      "Braucht es eine neue App, installiert sie sich selbst"
+     ]
+    }
+   ]
   },
   "glassdrop": {
    "version": "1.6.0",
@@ -29,11 +39,39 @@
    "needs": 1
   },
   "jarvis": {
-   "version": "1.16.1",
-   "file": "jarvis-1.16.1.dyna",
-   "size": 6049406,
-   "sha256": "949bddab2c62f02ac1c8e0e0fbf8a72d872cbcc974df4c1bb7c67e81c6697674",
-   "needs": 2
+   "version": "1.17.0",
+   "file": "jarvis-1.17.0.dyna",
+   "size": 6053143,
+   "sha256": "fcb0c796c7379b0e66dec02921232b05746ea59c4e35af2d489d169aab83ec12",
+   "needs": 2,
+   "neu": [
+    {
+     "v": "1.17.0",
+     "l": [
+      "Jarvis redet sofort los, während er noch überlegt",
+      "Timer sind nach einem PC-Neustart wieder da"
+     ]
+    },
+    {
+     "v": "1.16.1",
+     "l": [
+      "Einstellungen in 5 Reitern, das Wichtigste zuerst",
+      "„Hey Jarvis“ geht direkt nach dem Einschalten",
+      "Der PC-Doktor misst jetzt zuverlässig"
+     ]
+    },
+    {
+     "v": "1.16.0",
+     "l": [
+      "Jarvis auf dem Handy mit Live-Bildschirm und Mitteilungen"
+     ]
+    }
+   ]
   }
+ },
+ "basis": {
+  "nr": 2,
+  "v": "1.3.0",
+  "neu": []
  }
 }

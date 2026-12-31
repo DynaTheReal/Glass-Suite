@@ -104,12 +104,12 @@ function createWin() {
   win = new BrowserWindow({ width: b.width || 1420, height: b.height || 880, x: b.x, y: b.y, minWidth: 1160, minHeight: 720, frame: false, show: false, backgroundColor: winBg(), title: 'DynaTools', icon: path.join(__dirname, 'img', process.platform === 'win32' ? 'dyna.ico' : 'dyna.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
   win.loadFile(path.join(__dirname, 'ui.html'));
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  win.on('resize', layout); win.on('focus', () => push()); win.on('blur', () => push()); win.on('maximize', () => push()); win.on('unmaximize', () => push());
+  win.on('resize', () => { layout(); popOrt(); }); win.on('focus', () => push()); win.on('blur', () => push()); win.on('maximize', () => push()); win.on('unmaximize', () => push());
   win.on('close', e => { if (!quitting) { e.preventDefault(); win.hide(); } });
-  win.on('hide', () => { if (!win.isMaximized()) hub.bounds = win.getBounds(); write(HUB, hub); });
+  win.on('hide', () => { popWeg(); if (!win.isMaximized()) hub.bounds = win.getBounds(); write(HUB, hub); });
   for (const a of apps.values()) if (emb(a.id)) win.contentView.addChildView(emb(a.id).view);
 }
-function showWin() { const was = win.isVisible(); if (win.isMinimized()) win.restore(); win.show(); win.focus(); if (!was && Date.now() - lastTry > 3000) check(); }
+function showWin() { const was = win.isVisible(); if (!was) offenSeit = Date.now(); if (win.isMinimized()) win.restore(); win.show(); win.focus(); if (!was) { if (basisF) setTimeout(() => basisRein(true), 400); else if (Object.keys(found).length || coreNew) auto(); if (Date.now() - lastTry > 3000) check(); } }
 function open(id) {
   if (opening) return; opening = true;
   try {
@@ -148,7 +148,7 @@ function trayMenu() {
 function quit() { quitting = true; for (const id of apps.keys()) stop(id); if (win && !win.isMaximized()) hub.bounds = win.getBounds(); write(HUB, hub); setTimeout(() => app.exit(0), 500); }
 
 // ---------- GlassUpdate (eingebaut) ----------
-let found = {}, checking = false, working = null, coreNew = null, needBase = false, checkErr = '', waiting = false, lastTry = 0; const fails = {};
+let last = null, found = {}, checking = false, working = null, coreNew = null, needBase = false, checkErr = '', waiting = false, lastTry = 0; const fails = {};
 // Fenster offen: alle 30 Sekunden. Fenster zu: alle 15 Minuten eine winzige Anfrage, dazu sofort beim Öffnen.
 const autoAn = () => hub.autoUpd !== false;
 const sichtbar = () => win && win.isVisible() && !win.isMinimized();
@@ -166,7 +166,7 @@ async function check(loud) {
         if ((p.needs || 1) > myBase) { needBase = true; continue; }
         f[id] = p;
       }
-      found = f; basis = m.basis && m.basis.nr > myBase ? m.basis : null; if (basis && autoAn()) basisHolen();
+      last = m; found = f; basis = m.basis && m.basis.nr > myBase ? m.basis : null; if (basis && autoAn()) basisHolen();
     }
   } catch (e) { checkErr = e.message; console.log('[update]', e.message); } finally { checking = false; if (loud || JSON.stringify([found, needBase, checkErr]) !== before) push(); }
   if (loud || autoAn()) auto(loud);
@@ -183,21 +183,32 @@ async function busy0(a) {
 let autoRun = false, autoT = null;
 let sofort = false, geprueft = 0;
 async function auto(hand) {
-  if (autoRun || !hand && !autoAn() && !coreNew) return; autoRun = true; clearTimeout(autoT); let left = false;
+  if (autoRun || !hand && !autoAn() && !coreNew) return; if (sichtbar() && !sofort && !geradeOffen()) { popZeig(hand); clearTimeout(autoT); autoT = setTimeout(() => auto(), 10000); return; } autoRun = true; clearTimeout(autoT); let left = false;
   try {
     for (const id of Object.keys(found)) { if ((fails[id] || { t: 0 }).t > Date.now()) { left = true; continue; } if (id !== 'core' && !sofort && (!pause(20) || await busy(apps.get(id)))) { left = true; continue; } await applyUpd(id); }
     if (coreNew) { let b = !sofort && !pause(120); if (!sofort) for (const a of apps.values()) if (a.busy || await busy(a)) b = true; if (b) left = true; else return restart(); }
-  } finally { autoRun = false; sofort = false; if (waiting !== left) { waiting = left; push(); } if (left) autoT = setTimeout(() => auto(hand), 10000); }
+  } finally { autoRun = false; const warS = sofort; sofort = false; if (warS) { popFehler = Object.keys(found).length > 0; if (popFehler) popZeig(true); else popWeg(); } if (waiting !== left) { waiting = left; push(); } if (left) autoT = setTimeout(() => auto(hand), 10000); }
 }
 // Auch das Grundgerüst kommt von allein: im Hintergrund laden, still installieren, wenn er 5 Minuten nichts macht, danach läuft alles weiter
 let basis = null, basisF = '', basisT = null, basisBis = 0, basisLaeuft = false;
 async function basisHolen() {
-  if (basisLaeuft || basisF || basisBis > Date.now()) return; basisLaeuft = true; const b = basis;
-  try { basisF = await upd.fetchBasis(b); console.log('[update] Grundgerüst geladen', b.nr); clearInterval(basisT); basisT = setInterval(basisRein, 30000); basisRein(); } catch (e) { basisBis = Date.now() + 3600e3; console.log('[update] Grundgerüst:', e.message); } finally { basisLaeuft = false; }
+  if (basisLaeuft || basisF || basisBis > Date.now()) return; basisLaeuft = true; const b0 = basis;
+  try { const b = b0.url ? b0 : await upd.release(); if (!b || b0.v && cmp(b.v, b0.v) < 0) { basisBis = Date.now() + 600e3; return; } basisF = await upd.fetchBasis(b); console.log('[update] Grundgerüst geladen', b.nr); clearInterval(basisT); basisT = setInterval(basisRein, 30000); if (geradeOffen()) basisRein(true); else { basisRein(); popZeig(); } } catch (e) { basisBis = Date.now() + 3600e3; console.log('[update] Grundgerüst:', e.message); } finally { basisLaeuft = false; }
 }
+// ---------- Pop-up: Ist DynaTools offen, zeigt es das Update mit den Neuerungen, statt einfach zu laden ----------
+let pop = null, popV = null, popH = 0, spaeter = '', offenSeit = 0, popFehler = false; const geradeOffen = () => sichtbar() && Date.now() - offenSeit < 12000;
+const habe = id => id === 'core' ? global.DT.coreVersion : apps.has(id) ? apps.get(id).info.version : '0.0.0', neues = (id, p) => ({ id, n: id === 'core' ? 'DynaTools' : apps.has(id) ? apps.get(id).info.name : id, v: p.version, l: (p.neu || []).filter(x => cmp(x.v, habe(id)) > 0).flatMap(x => x.l).slice(0, 7) });
+function popListe() { const l = Object.entries(found).filter(([id]) => id === 'core' || apps.has(id)).map(([id, p]) => neues(id, p)); if (coreNew && !found.core && last && last.apps && last.apps.core) l.push(neues('core', last.apps.core)); if (basisF && basis) l.unshift({ id: 'basis', n: 'DynaTools', v: basis.v || '', l: basis.neu || [] }); return l; }
+function popZeig(immer) {
+  const l = popListe(), k = l.map(x => x.id + x.v).join(); if (!l.length || !hub.setup || !sichtbar() || !immer && (k === spaeter || !autoAn())) return popWeg(); pop = { l, gross: l.some(x => x.id === 'basis'), laeuft: !!(sofort || working), fehler: popFehler, k };
+  if (!popV) { popV = new (require('electron').WebContentsView)({ webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } }); popV.setBackgroundColor('#00000000'); popV.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); popV.webContents.loadFile(path.join(__dirname, 'pop.html')); }
+  win.contentView.addChildView(popV); popOrt(); push();
+}
+function popOrt() { if (!popV || !pop) return; const [w, h] = win.getContentSize(), H = Math.min(h - 60, popH || 260); popV.setBounds({ x: Math.max(0, w - 428 - 8), y: h - H - 8, width: 428, height: H }); }
+function popWeg() { if (!pop) return; pop = null; if (popV) try { win.contentView.removeChildView(popV); } catch {} push(); }
 let basisJetzt = false; async function basisRein(hand) {
-  if (!basisF || basisJetzt || quitting) return; if (!hand) { if (!autoAn() || sichtbar() || !pause(300)) return; for (const a of apps.values()) if (a.busy || await busy(a)) return; }
-  basisJetzt = true; clearInterval(basisT); console.log('[update] Grundgerüst wird installiert'); if (process.platform !== 'win32') return; const c = require('child_process').spawn(basisF, ['/S', '/NEUSTART'], { detached: true, stdio: 'ignore' }); c.on('error', e => { basisJetzt = false; basisF = ''; basisBis = Date.now() + 6 * 3600e3; console.log('[update] Grundgerüst:', e.message); }); c.unref();
+  if (!basisF || basisJetzt || quitting) return; if (hand && !pop) for (const a of apps.values()) if (a.busy || await busy(a)) return popZeig(); if (!hand) { if (!autoAn() || sichtbar() || !pause(300)) return; for (const a of apps.values()) if (a.busy || await busy(a)) return; }
+  basisJetzt = true; clearInterval(basisT); console.log('[update] Grundgerüst wird installiert'); if (process.platform !== 'win32') return; const c = require('child_process').spawn(basisF, hand === true || sichtbar() ? ['/UPDATE'] : ['/S', '/NEUSTART'], { detached: true, stdio: 'ignore' }); c.on('error', e => { basisJetzt = false; basisF = ''; basisBis = Date.now() + 6 * 3600e3; console.log('[update] Grundgerüst:', e.message); }); c.unref();
 }
 function restart() { app.relaunch({ args: [...process.argv.slice(1).filter(v => v !== '--hidden' && !/^--(app|from)=/.test(v)), win.isVisible() ? '--app=' + cur : '--hidden'] }); quit(); }
 async function applyUpd(id) {
@@ -214,11 +225,11 @@ function clean(id) { const d = path.join(DATA, 'apps', id); let v = []; try { v 
 
 // ---------- Oberfläche ----------
 const icons = new Map(), icon = a => { const f = path.join(a.dir, a.info.icon); if (!icons.has(f)) icons.set(f, pathToFileURL(f).href); return icons.get(f); };
-const state = () => ({ setup: !hub.setup, from: hub.from || null, cur, theme: theme(), extra: read(path.join(__dirname, 'designs.json'), []), light: !!hub.light, focus: win.isFocused(), max: win.isMaximized(), version: global.DT.coreVersion, autostart: hub.autostart, checking, working, checkErr, needBase, waiting, geprueft, neustart: coreNew, post: FB.post(), autoUpd: autoAn(), da: Object.entries(found).map(([id, p]) => (apps.has(id) ? apps.get(id).info.name : 'DynaTools') + ' ' + p.version), upd: (hub.upd || []).slice(0, 1).map(x => ({ n: apps.has(x.id) ? apps.get(x.id).info.name : 'DynaTools', v: x.v, t: x.t }))[0] || null, gu: old.gu() ? (hub.gu === 'on' ? 'on' : 'off') : null,
+const state = () => ({ setup: !hub.setup, from: hub.from || null, cur, theme: theme(), extra: read(path.join(__dirname, 'designs.json'), []), light: !!hub.light, focus: win.isFocused(), max: win.isMaximized(), version: global.DT.coreVersion, autostart: hub.autostart, checking, working, checkErr, needBase, waiting, geprueft, neustart: coreNew, pop, post: FB.post(), autoUpd: autoAn(), da: Object.entries(found).map(([id, p]) => (apps.has(id) ? apps.get(id).info.name : 'DynaTools') + ' ' + p.version), upd: (hub.upd || []).slice(0, 1).map(x => ({ n: apps.has(x.id) ? apps.get(x.id).info.name : 'DynaTools', v: x.v, t: x.t }))[0] || null, gu: old.gu() ? (hub.gu === 'on' ? 'on' : 'off') : null,
   apps: list().map(a => ({ id: a.id, name: a.info.name, desc: a.info.desc, does: a.info.does, twice: a.info.twice, icon: icon(a), version: a.info.version, on: a.state === 'on', ready: !!(emb(a.id) && emb(a.id).ready), need: need(a), choice: L(a.id).choice || null, old: old.installed(a.info), busy: a.busy || null, error: a.error || '' })) });
-let pt = null; function push() { layout(); if (pt) return; pt = setTimeout(() => { pt = null; if (win && !win.isDestroyed()) win.webContents.send('hub:state', state()); }, 30); }
+let pt = null; function push() { layout(); if (pt) return; pt = setTimeout(() => { pt = null; if (win && !win.isDestroyed()) { const s = state(); win.webContents.send('hub:state', s); if (popV && pop) popV.webContents.send('hub:state', s); } }, 30); }
 const FB = require('./feedback');
-const mine = e => win && e.sender === win.webContents;
+const mine = e => win && (e.sender === win.webContents || popV && e.sender === popV.webContents);
 ipcMain.handle('hub:state', e => mine(e) ? state() : null);
 ipcMain.handle('hub:fb', (e, t, n) => mine(e) ? FB.sende(String(t || ''), n, `DynaTools ${global.DT.coreVersion}, ` + list().map(a => `${a.info.name} ${a.info.version}${a.state === 'on' ? '' : ' (aus)'}`).join(', ') + `, Windows ${require('os').release()}`) : null);
 ipcMain.handle('hub:log', e => mine(e) ? FB.protokoll() : '');
@@ -227,7 +238,7 @@ ipcMain.on('hub:do', (e, a, x, y) => {
   if (a === 'min') win.minimize(); else if (a === 'max') win.isMaximized() ? win.unmaximize() : win.maximize(); else if (a === 'close') win.hide();
   else if (a === 'setup' && Array.isArray(x)) setupDone(x); else if (a === 'open') open(x); else if (a === 'on') activate(x); else if (a === 'off') deactivate(x);
   else if (a === 'decide' && ['uninstall', 'deactivate', 'both', 'back'].includes(y)) decide(x, y);
-  else if (a === 'fb-gelesen') FB.gelesen(); else if (a === 'fb-weg') FB.weg(String(x)); else if (a === 'fb-holen') FB.rein().then(push); else if (a === 'fb-kopie') require('electron').clipboard.writeText(String(x)); else if (a === 'check') { for (const k in fails) delete fails[k]; check(true); } else if (a === 'sofort') { sofort = true; for (const k in fails) delete fails[k]; clearTimeout(autoT); auto(true); } else if (a === 'autoupd') { hub.autoUpd = !autoAn(); write(HUB, hub); push(); if (hub.autoUpd) check(); } else if (a === 'gu') { hub.gu = hub.gu === 'on' ? 'off' : 'on'; write(HUB, hub); old.guSet(hub.gu === 'on'); push(); }
+  else if (a === 'fb-gelesen') FB.gelesen(); else if (a === 'fb-weg') FB.weg(String(x)); else if (a === 'fb-holen') FB.rein().then(push); else if (a === 'fb-kopie') require('electron').clipboard.writeText(String(x)); else if (a === 'check') { for (const k in fails) delete fails[k]; check(true); } else if (a === 'sofort') { sofort = true; for (const k in fails) delete fails[k]; clearTimeout(autoT); auto(true); } else if (a === 'pop') { spaeter = ''; popZeig(true); } else if (a === 'pop-h') { popH = Math.max(120, Math.min(640, +x || 0)); popOrt(); } else if (a === 'pop-nein') { spaeter = pop ? pop.k : ''; popWeg(); } else if (a === 'pop-ja') { if (basisF) { pop.laeuft = true; push(); return basisRein(true); } sofort = true; popFehler = false; for (const k in fails) delete fails[k]; clearTimeout(autoT); popZeig(true); auto(true); } else if (a === 'autoupd') { hub.autoUpd = !autoAn(); write(HUB, hub); push(); if (hub.autoUpd) check(); } else if (a === 'gu') { hub.gu = hub.gu === 'on' ? 'off' : 'on'; write(HUB, hub); old.guSet(hub.gu === 'on'); push(); }
   else if (a === 'theme') setTheme(x, y); else if (a === 'page') shell.openExternal(PAGE);
   else if (a === 'autostart') { hub.autostart = !hub.autostart; write(HUB, hub); old.autostart(hub.autostart, DATA); push(); }
 });

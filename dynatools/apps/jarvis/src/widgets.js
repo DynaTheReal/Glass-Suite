@@ -6,7 +6,7 @@ const farbe = f => { f = String(f || '').toLowerCase().trim(); if (/^#[\da-f]{6}
 const alle = () => S.widgets, alive = w => w && !w.isDestroyed();
 // Welche Anzeige meint er?
 function find(q, art) { const e = q && S.widgets.find(w => w.id === q); if (e) return e; let l = [...S.widgets].sort((a, b) => !!a.an - !!b.an); if (art) l = l.filter(w => w.art === art); const t = Apps.norm(q || ''); if (!t || !l.length) return l[l.length - 1] || null;  const a = Object.keys(NAME).find(k => t.includes(Apps.norm(NAME[k]))); const n = l.filter(w => w.titel && t.includes(Apps.norm(w.titel))); if (n.length) return n[n.length - 1]; const b = a ? l.filter(w => w.art === a) : []; if (b.length) return b[b.length - 1]; const f = Apps.find(q, l, w => [w.titel || NAME[w.art]])[0]; return f && f.s > .5 ? f.a : a ? null : l[l.length - 1]; }
-const save = () => { S.save('widgets'); X.changed(); };
+const save = () => { S.save('widgets'); S.flush('widgets'); X.changed(); };
 const ORT = p => { const t = String(p || '').toLowerCase(); if (!t) return null; return { x: /link/.test(t) ? 0 : /recht/.test(t) ? 1 : .5, y: /ob/.test(t) ? 0 : /unt/.test(t) ? 1 : .5 }; };
 function setzOrt(w, d, ort, b0) {   // freie Stelle suchen, sonst genau dahin, wo er will
   const a = d.workArea, b = b0 || w.b, m = 22; b.width = Math.round(Math.min(b.width, a.width - 8)); b.height = Math.round(Math.min(b.height, a.height - 8));
@@ -30,6 +30,7 @@ function pause(w, an) {   // an: true = weiter, false = anhalten, leer = umschal
 function plus(w, ms) { if (w.fertig) return; w.dauer = Math.max(1000, w.dauer + ms); if (w.rest != null) w.rest = Math.max(1000, w.rest + ms); else { w.at = Math.max(now() + 1000, w.at + ms); const t = S.timers.find(t => t.id === w.tid); if (t) t.at = w.at; X.timers(); } if (w.rest == null) w.dauer = Math.max(w.dauer, w.at - now()); zeig(w); save(); }
 function timer(t, o = {}, wo = {}) { t.w = true; return neu({ art: 'timer', titel: t.text === 'Timer' ? '' : t.text, stil: o.stil, hintergrund: o.hintergrund, daten: { tid: t.id, at: t.at, dauer: t.at - now(), rest: null } }, wo); }
 function fertig(t) { const w = S.widgets.find(v => v.tid === t.id); if (!w) return; w.fertig = true; if (w.an) { zeig(w); setTimeout(() => S.widgets.includes(w) && weg(w), 60000); } else weg(w); S.save('widgets'); }
+const hoch = () => { for (const w of S.widgets) if (w.an) { const f = win.get(w.id); if (!alive(f)) zeig(w); else { sichtbar(w); f.setBounds(w.b); X.up(f); } } };
 function abgleich() { for (const w of [...S.widgets]) if (w.art === 'timer' && !w.fertig && w.rest == null && !S.timers.some(t => t.id === w.tid)) weg(w); }   // Timer gelöscht, Anzeige auch weg
 const kurz = w => ({ name: w.titel || NAME[w.art], art: w.art, sichtbar: !!w.an, ...(w.art === 'zaehler' ? { wert: w.wert } : {}), ...(w.art === 'notiz' ? { inhalt: w.inhalt } : {}) });
 // ---------- Ein Werkzeug für alles ----------
@@ -74,5 +75,6 @@ function plan(l, sec) {   // l: klein geschrieben, ohne Anrede. sec: Zeit in Sek
   if ((art === 'zaehler' || art === 'stoppuhr' || art === 'uhr') && neuW && !R('css|design|animation|animier\\w*|mit (?!start|null|\\d)\\w+').test(l) && !(art === 'uhr' && !R('uhr (?:auf|oben|unten|rechts|links)|anzeig\\w*|widget|digital\\w*').test(l))) { const m = l.match(/(?<![\wäöüß])(?:für|namens) (?:den |die |das |meine[nr]? )?([a-zäöüß][\wäöüß -]{1,30}?)(?= (?:auf|im|in|oben|unten|links|rechts|von|mit|bei|ab)(?![\wäöüß])|$)/), v = l.match(R('(?:bei|ab|startet? (?:bei|mit)|mit start) ' + ZR)); return W({ action: 'neu', art, name: m ? gross(m[1]) : '', wert: v ? Z(v[1]) : 0, hintergrund: HG.test(l), ...o, ...s }); }
   return null;
 }
-function start() { S.widgets = (S.widgets || []).filter(w => w && w.id && w.b && !w.fertig && MASS[w.art]); for (const w of S.widgets) { w.stil = w.stil || {}; if (w.art === 'timer' && w.rest == null && !S.timers.some(t => t.id === w.tid)) w.fertig = true; } S.widgets = S.widgets.filter(w => !w.fertig); for (const w of S.widgets) if (w.an) zeig(w); }
-module.exports = { finde: find, init: x => { X = x; }, start, run, plan, timer, fertig, abgleich, maus, alle, kurz, win, NAME, neuZeigen: () => { for (const w of S.widgets) if (w.an) zeig(w); }, zeig, zu: () => { for (const f of win.values()) if (alive(f)) f.destroy(); win.clear(); } };
+function start(spaet = []) { S.widgets = (S.widgets || []).filter(w => w && w.id && w.b && (!w.fertig || w.nach) && MASS[w.art]); for (const w of S.widgets) { w.stil = w.stil || {}; if (w.art === 'timer' && w.rest == null && !S.timers.some(t => t.id === w.tid)) { if (spaet.some(t => t.id === w.tid)) w.nach = true; w.fertig = true; } } S.widgets = S.widgets.filter(w => !w.fertig || w.nach);   // lief ab, während der PC aus war: trotzdem zeigen, bis er draufklickt
+  for (const w of S.widgets) if (w.an) zeig(w); }
+module.exports = { hoch, finde: find, init: x => { X = x; }, start, run, plan, timer, fertig, abgleich, maus, alle, kurz, win, NAME, neuZeigen: () => { for (const w of S.widgets) if (w.an) zeig(w); }, zeig, zu: () => { for (const f of win.values()) if (alive(f)) f.destroy(); win.clear(); } };

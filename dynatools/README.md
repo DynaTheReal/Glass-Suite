@@ -2,7 +2,7 @@
 
 Alle Apps in einer: Rewind, GlassDrop, GlassLink und Jarvis.
 
-**[DynaTools herunterladen](https://github.com/DynaTheReal/Glass-Suite/releases/download/dynatools/DynaTools-Setup.exe)**
+**[DynaTools herunterladen](https://github.com/DynaTheReal/Glass-Suite/releases/latest/download/DynaTools-Setup.exe)**
 
 DynaTools holt sich neue Versionen selbst von hier, und zwar nur die App, die wirklich neu ist.
 
@@ -82,3 +82,4 @@ Rewind 1.9.0: `ruhig()` in `ui/app.js` lässt beim Ziehen am Balken nur einen Sp
 - **Kern 1.7.0, neues Setup:** `show/` läuft während der Installation (`DynaTools.exe --setup-show=<ordner>`, liest `p.txt`), `build/teile.js` teilt die Dateien auf. Das Grundgerüst aktualisiert sich selbst: `basis.json` {nr,url,size,sha256} anlegen, wenn `base` in package.json steigt (Setup vorher als Release hochladen).
 - **Jarvis 1.16.0, Handy:** `handy.js` + `ui/funk.html` (Verbindung, WebRTC-Bildschirm), `lib/kern.js` (Verschlüsselung, auf beiden Seiten gleich), `push.js` (Web Push direkt vom PC). Handy-Seite: `handy/src.html`, bauen mit `python3 handy/bau.py <dynatoolsdownload>/jarvis`, bei jeder Änderung `V` erhöhen.
 - **Jarvis 1.16.1:** PC-Doktor misst ohne PowerShell (`messen()` in `doktor.js`, jede Messung einzeln). `wach.js` merkt sich den Ton, bis der Zuhörer geladen ist. Grafikkarte läuft vor dem ersten Hören warm (`einlaufen` in `stt.js`). Einstellungen in Reitern.
+- **Kern 1.8.0:** Update-Fenster (`core/pop.html`) mit Neuerungen aus dem Feld `neu` in `dyna.json`/`core.json` (`[{v,l:[…]}]`, neueste zuerst, bei JEDEM Update eintragen). Braucht es ein neues Setup: `base`+1, `baseV`, `baseNeu` in package.json, dann Setup als Release mit Tag = Version hochladen. Alle Apps holen es sich vom neuesten Release. Release-Link immer mit neuem Tag: `releases/new?tag=1.8.0&title=DynaTools%201.8.0`.

@@ -9,7 +9,7 @@ module.exports = dir => {
   app.whenReady().then(() => {
     const a = screen.getPrimaryDisplay().workArea, W = Math.min(1080, a.width - 40), H = Math.min(660, a.height - 40);
     w = new BrowserWindow({ x: Math.round(a.x + (a.width - W) / 2), y: Math.round(a.y + (a.height - H) / 2), width: W, height: H, show: false, frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false, title: 'DynaTools Setup', icon: path.join(__dirname, '..', 'core', 'img', 'dyna.png'), webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'vor.js'), backgroundThrottling: false } });
-    w.setMenu(null); w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); w.webContents.on('will-navigate', e => e.preventDefault()); w.loadFile(path.join(__dirname, 'show.html'));
+    w.setMenu(null); w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); w.webContents.on('will-navigate', e => e.preventDefault()); w.loadFile(path.join(__dirname, 'show.html'), process.argv.includes('--kurz') ? { hash: 'kurz' } : {});
     w.once('ready-to-show', () => { w.show(); w.focus(); try { fs.writeFileSync(f('bereit'), '1'); } catch {} });
     const t = setInterval(() => { const n = lies(); if (n < 0) { if (++weg > 50 && !fertig) { clearInterval(t); app.quit(); } return; } weg = 0; if (n !== p) { p = n; w.webContents.send('p', p); } if (p >= 100 && !fertig) { fertig = true; clearInterval(t); try { fs.writeFileSync(f('gelesen'), '1'); } catch {} setTimeout(() => { start(); app.quit(); }, 60000); } }, 120);
     ipcMain.on('start', start); ipcMain.on('ende', () => { start(); if (TEST) return; setTimeout(() => app.quit(), 200); }); ipcMain.on('klein', () => w.minimize());
