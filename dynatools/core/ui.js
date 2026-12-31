@@ -8,7 +8,7 @@ const row = (t, s, ...c) => h('div', { class: 'r' }, h('div', {}, h('b', {}, t),
 function rail() {
   $('#nav').replaceChildren(...S.apps.map(a => h('button', { class: 'app' + (S.cur === a.id ? ' sel' : '') + (a.on ? '' : ' off') + (a.need ? ' warn' : '') + (a.busy || S.working === a.id ? ' load' : ''), title: a.name + (a.on ? '' : ' (aus)'), 'aria-label': a.name, onclick: () => dt.do('open', a.id) },
     h('span', { class: 'ic' }, h('img', { src: a.icon, alt: '' }), a.need ? h('i', { class: 'dot' }, '!') : null))));
-  $('#set').classList.toggle('sel', S.cur === 'settings');
+  $('#set').classList.toggle('sel', S.cur === 'settings'); const n = (S.post || []).filter(x => x.neu).length, ic = $('#set .ic'), d = ic.querySelector('.dot'); if (d) d.remove(); if (n) ic.append(h('i', { class: 'dot nb' }, String(Math.min(n, 99))));
 }
 const opt = (a, c, cls, i, t, s) => h('button', { class: 'o ' + cls, onclick: () => dt.do('decide', a.id, c) }, svg(I[i]), h('span', {}, h('b', {}, t), h('small', {}, s)));
 function appPage(a) {
@@ -38,6 +38,21 @@ function design() {
     T.design === 'glass' ? row('Farbe', 'Gilt für alle Apps', h('div', { class: 'tints', style: 'flex:none' }, ...Object.entries(GT).map(([k, c]) => h('button', { class: 'tint', 'aria-pressed': String(T.tint === k), 'aria-label': k, title: k[0].toUpperCase() + k.slice(1), style: `background:rgb(${c})`, onclick: () => dt.do('theme', 'tint', k) })))) : null,
     T.design === 'glass' ? row('Helligkeit', 'Gilt für alle Apps', h('div', { class: 'seg', style: 'flex:none' }, ...[['Hell', true], ['Dunkel', false]].map(([n, v]) => h('button', { 'aria-pressed': String(S.light === v), onclick: () => dt.do('theme', 'light', v) }, n)))) : null);
 }
+// ---------- Feedback ----------
+// Das Feld bleibt immer dasselbe Element, damit beim Neuzeichnen kein Text verloren geht
+let fb = null; const merk = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch { return ''; } };
+function feedback() {
+  if (fb) return fb; const t = h('textarea', { rows: '5', maxlength: '20000', 'aria-label': 'Dein Feedback', placeholder: 'Was geht nicht, oder was fehlt dir? Fehlertexte kannst du hier einfach reinkopieren.' }), n = h('input', { maxlength: '40', 'aria-label': 'Dein Name', placeholder: 'Dein Name' }), m = h('small', { role: 'status' }), s = h('button', { class: 'b pri sm' }, 'Abschicken');
+  t.value = merk('fb-text'); n.value = merk('fb-name'); t.oninput = () => { merk('fb-text', t.value); m.textContent = ''; }; n.oninput = () => merk('fb-name', n.value); t.onblur = n.onblur = () => setTimeout(() => { if (!fb.contains(document.activeElement)) { sig = ''; draw(S); } }, 150);
+  s.onclick = async () => { s.disabled = true; m.textContent = 'Wird geschickt …'; const r = await dt.feedback(t.value, n.value).catch(() => null); s.disabled = false; if (!r || r.fehler) { m.textContent = r ? r.fehler : 'Das hat nicht geklappt'; return; } t.value = ''; merk('fb-text', ''); m.textContent = r.spaeter ? 'Gespeichert. Gerade keine Verbindung, es geht später von allein raus.' : 'Abgeschickt, danke!'; };
+  const p = h('button', { class: 'b sm', onclick: async () => { const l = await dt.protokoll(); if (!l) { m.textContent = 'Es gibt noch kein Protokoll von Jarvis'; return; } t.value = (t.value.trim() + '\n\n--- Protokoll von Jarvis ---\n' + l).trim(); merk('fb-text', t.value); m.textContent = 'Eingefügt. Darin steht auch, was du zuletzt zu Jarvis gesagt hast. Lösch raus, was keiner sehen soll.'; } }, 'Jarvis-Protokoll einfügen');
+  return fb = h('div', { class: 'glass card fb' }, h('b', {}, 'Feedback'), h('small', {}, 'Geht direkt an DynaTheReal. Nur er kann es lesen. Deine App-Versionen werden mitgeschickt.'), t, h('div', { class: 'fbz' }, n, p, s), m);
+}
+let offen = null; function postfach() {
+  const l = S.post; if (!l) return null; const kopf = x => (x.name || 'Ohne Namen') + ', ' + new Date(x.at).toLocaleString('de-DE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), alles = x => 'Feedback von ' + kopf(x) + '\n' + x.info + '\n\n' + x.text;
+  return h('div', { class: 'glass card' }, row('Dein Postfach', l.length ? l.filter(x => x.neu).length + ' neu, ' + l.length + ' insgesamt' : 'Noch kein Feedback da', h('button', { class: 'b sm', onclick: () => dt.do('fb-holen') }, 'Nachsehen'), l.some(x => x.neu) ? h('button', { class: 'b sm', onclick: () => dt.do('fb-gelesen') }, 'Alle gelesen') : null, l.length ? h('button', { class: 'b sm', onclick: () => dt.do('fb-kopie', l.slice(0, 15).map(alles).join('\n\n==========\n\n')) }, 'Alles kopieren') : null),
+    ...l.slice(0, 30).map(x => h('div', { class: 'fbn' + (x.neu ? ' neu' : '') }, h('div', { class: 'fbk' }, h('b', {}, kopf(x)), h('button', { class: 'b sm', onclick: () => dt.do('fb-kopie', alles(x)) }, 'Kopieren'), h('button', { class: 'b sm', onclick: () => dt.do('fb-weg', x.id) }, 'Löschen')), h('small', {}, x.info), h('pre', {}, offen === x.id || x.text.length < 400 ? x.text : x.text.slice(0, 400) + ' …'), x.text.length >= 400 ? h('button', { class: 'b sm', onclick: () => { offen = offen === x.id ? null : x.id; sig = ''; draw(S); } }, offen === x.id ? 'Weniger' : 'Alles zeigen') : null)));
+}
 function settings() {
   const olds = S.apps.filter(a => a.old && ['deactivate', 'both', 'back'].includes(a.choice));
   return h('div', { class: 'set' }, h('h1', {}, 'Einstellungen'), design(),
@@ -48,14 +63,14 @@ function settings() {
       row('Automatische Updates', S.autoUpd ? 'Kommen von allein über GitHub, auch im Hintergrund, sobald du kurz Pause machst' : 'Aus. Neues kommt nur, wenn du auf den Knopf drückst', tg(S.autoUpd, () => dt.do('autoupd'), 'Automatische Updates')),
       S.gu ? row('GlassUpdate', S.gu === 'off' ? 'Ausgeschaltet, weil DynaTools jetzt selbst nach Updates sucht' : 'Läuft zusätzlich beim PC-Start', h('button', { class: 'b sm', onclick: () => dt.do('gu') }, S.gu === 'off' ? 'Wieder einschalten' : 'Ausschalten')) : null,
       S.needBase ? row('Neues DynaTools-Setup', 'Für das nächste Update brauchst du einmal das neue Setup', h('button', { class: 'b sm', onclick: () => dt.do('page') }, 'Herunterladen')) : null,
-      row('Mit Windows starten', 'Startet unsichtbar im Hintergrund', tg(S.autostart, () => dt.do('autostart'), 'Mit Windows starten')), row('DynaTools', 'Version ' + S.version)));
+      row('Mit Windows starten', 'Startet unsichtbar im Hintergrund', tg(S.autostart, () => dt.do('autostart'), 'Mit Windows starten')), row('DynaTools', 'Version ' + S.version)), postfach(), feedback());
 }
 function draw(s) {
   S = s; const T = s.theme, de = document.documentElement, k0 = ['black', 'claude'].includes(T.design) || (T.design === 'glass' && T.light) ? T.design : 'dglass', ds = ['black', 'claude', 'glass'].includes(T.design) ? '' : T.design;
   if (de.dataset.dt !== k0 || (de.dataset.ds || '') !== ds || de.dataset.dtint !== T.tint) { de.dataset.dt = k0; if (ds) de.dataset.ds = ds; else delete de.dataset.ds; de.dataset.dtint = T.tint; readLook(); }
   const was = document.body.classList.contains('first'); document.body.classList.toggle('first', !!s.setup); if (s.setup) { rail(); anim(s.focus && T.design !== 'claude'); const k = 'first' + s.apps.map(a => a.id) + s.from; if (k !== sig) { sig = k; if (s.from && picked && !picked.has(s.from)) picked.add(s.from); paint(); } return; } if (was) sig = '';
   rail(); anim(s.focus && T.design !== 'claude'); const a = s.apps.find(x => x.id === s.cur), k = JSON.stringify([s.cur, a || { ...s, focus: 0, max: 0, cur: 0 }]);
-  if (k === sig) return; sig = k; const y = $('#main').scrollTop; $('#main').replaceChildren(a ? appPage(a) : settings()); $('#main').scrollTop = y;
+  if (k === sig || !a && fb && fb.isConnected && fb.contains(document.activeElement)) return; sig = k; const y = $('#main').scrollTop; $('#main').replaceChildren(a ? appPage(a) : settings()); $('#main').scrollTop = y;
 }
 document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => dt.do(b.dataset.w)); $('#set').onclick = () => dt.do('open', 'settings');
 // Partikel nur, solange das Fenster vorne ist (kostet beim Zocken nichts)

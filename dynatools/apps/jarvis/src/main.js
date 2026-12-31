@@ -122,7 +122,7 @@ const wav = new Map();
 async function gotWav({ id, buf, speech, err, info }) {
   const h = wav.get(id); wav.delete(id); if (!h) return; const bad = (t, ms = 2600) => { h.done = true; setTimeout(() => { if (!pending) island({ text: t, kind: 'info', ms, disp: h.d }); else showConfirm(); }, h.flown ? Math.max(0, 560 - (Date.now() - h.end)) : 0); };
   if (info) S.log('Mikro: ' + info); if (err) { S.log('Mikro: ' + err); return bad(err, 5000); }
-  if (!speech) return bad('Ich habe nichts gehört'); let r; try { r = await STT.transcribe(Buffer.from(buf), AbortSignal.timeout(40000)); } catch (e) { return bad(e.message, 5000); } h.done = true; S.log(`Gehört (${r.via}): ${r.text}`); if (!r.text) return bad('Das habe ich nicht verstanden'); const w = 560 - (Date.now() - h.end); if (w > 0) await wait(w); if (hold) return; heard(r.text);
+  if (!speech) return bad('Ich habe nichts gehört'); let r; try { r = await STT.transcribe(Buffer.from(buf), AbortSignal.timeout(40000)); } catch (e) { return bad(e.message, 5000); } h.done = true; S.log(`Gehört (${r.via}): ${r.text}`); if (!r.text) return bad(r.vage ? `Schlecht gehört: „${r.vage.slice(0, 60)}“. Sag es nochmal` : 'Ich habe nur Rauschen gehört. Sag es nochmal', 3500); const w = 560 - (Date.now() - h.end); if (w > 0) await wait(w); if (hold) return; heard(r.text);
 }
 function wheel(dir) { if (!hold) return; if (!hold.scrolled) { hold.scrolled = true; tell(ear, 'cancel'); } try { const c = W.volume.get().v, v = Math.max(0, Math.min(100, c + dir * STEP())); W.volume.set(v); tell(hold.w, 'volume', { v }); } catch { W.keys(dir > 0 ? 'volup' : 'voldown'); tell(hold.w, 'volume', { dir }); } }
 let hookP = null, hookN = 0, talking = 0;

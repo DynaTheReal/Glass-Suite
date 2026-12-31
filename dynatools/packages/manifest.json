@@ -1,10 +1,10 @@
 {
  "apps": {
   "core": {
-   "version": "1.4.1",
-   "file": "core-1.4.1.dyna",
-   "size": 320810,
-   "sha256": "833e499c655d768bffee0a79057221217559bbf870b8efef49bed4ffebc1f1c3",
+   "version": "1.5.0",
+   "file": "core-1.5.0.dyna",
+   "size": 327869,
+   "sha256": "7ce24339c45f7d24f2a6d8ad957add6b0ff65b27ebccc64903a9d427ecabc906",
    "needs": 1
   },
   "glassdrop": {
@@ -29,10 +29,10 @@
    "needs": 1
   },
   "jarvis": {
-   "version": "1.11.0",
-   "file": "jarvis-1.11.0.dyna",
-   "size": 851968,
-   "sha256": "d2854e7713e0c8ca083cb39aa1d23d54a1a646e5a955a60bea69ac3eb1b75507",
+   "version": "1.12.0",
+   "file": "jarvis-1.12.0.dyna",
+   "size": 855551,
+   "sha256": "1ef092d163712f7b5bd2e5db9685dabe2791a1f972d01d3b11ca2916b409cf4e",
    "needs": 2
   }
  }

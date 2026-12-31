@@ -18,9 +18,9 @@ function punish(c, e) {
   else cool.set(cid(c), Date.now() + (e.status === 429 ? e.wait : e.status === 413 ? 60e3 : e.status === 503 ? 120e3 : 25e3));
 }
 const free = c => !dead.has(c.key) && !(cool.get(cid(c)) > Date.now());
-function chain(mode, all) {
+function chain(mode, all, denk) {
   const ks = p => S.cfg.keys.filter(k => k.provider === p).map(k => k.key), gem = GEM.flatMap(m => ks('gemini').map(key => ({ p: 'gemini', key, model: m }))), grq = GRQ.flatMap(m => ks('groq').map(key => ({ p: 'groq', key, model: m }))), ort = ORT.flatMap(m => ks('openrouter').map(key => ({ p: 'openrouter', key, model: m })));
-  const best = m => /flash$/.test(m.model) ? 0 : 1, vision = mode === 'vision' || mode === 'point', first = S.cfg.prefer; const l = vision ? [...(mode === 'point' ? [...gem].sort((a, b) => best(a) - best(b)) : gem), ...grq.filter(c => /qwen/.test(c.model)), ...ort] : first === 'gemini' ? [...gem, ...grq, ...ort] : [...grq, ...gem, ...ort];
+  const best = m => /flash$/.test(m.model) ? 0 : 1, vision = mode === 'vision' || mode === 'point', first = S.cfg.prefer; const l = vision ? [...(mode === 'point' ? [...gem].sort((a, b) => best(a) - best(b)) : gem), ...grq.filter(c => /qwen/.test(c.model)), ...ort]   : denk ? [...[...gem].sort((a, b) => best(a) - best(b)).filter(c => best(c) === 0), ...grq.filter(c => /120b/.test(c.model)), ...gem.filter(c => best(c)), ...grq.filter(c => !/120b/.test(c.model)), ...ort] : first === 'gemini' ? [...gem, ...grq, ...ort] : [...grq, ...gem, ...ort];
   return all ? l : l.filter(free);
 }
 // ---------- Formate ----------
@@ -39,18 +39,20 @@ function toOpenAI(sys, msgs) {
   } return out;
 }
 const up = o => { if (Array.isArray(o)) return o.map(up); if (!o || typeof o !== 'object') return o; const r = {}; for (const [k, v] of Object.entries(o)) r[k] = k === 'type' && typeof v === 'string' ? v.toUpperCase() : up(v); return r; };
-async function one(c, { system, messages, tools, temp = .4, max = 3000, signal, audio }) {
+const STUFE = { minimal: 0, low: 1, medium: 2, high: 3 };
+async function one(c, { system, messages, tools, temp = .4, max = 3000, signal, audio, denk, ms }) {
+  const st = audio ? 'minimal' : denk || 'low';
   if (c.p === 'gemini') {
-    const body = { systemInstruction: { parts: [{ text: system }] }, contents: toGemini(messages), generationConfig: { temperature: temp, maxOutputTokens: max + 2000 } };
+    const body = { systemInstruction: { parts: [{ text: system }] }, contents: toGemini(messages), generationConfig: { temperature: temp, maxOutputTokens: max + (STUFE[st] > 1 ? 7000 : 2500) } };
     if (audio) body.contents[body.contents.length - 1].parts.push({ inlineData: { mimeType: 'audio/wav', data: audio } });
-    if (!plain.has(c.model)) body.generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+    if (!plain.has(c.model)) body.generationConfig.thinkingConfig = { thinkingLevel: st === 'minimal' && /3\.8/.test(c.model) ? 'low' : st };
     if (tools && tools.length) body.tools = [{ functionDeclarations: tools.map(t => ({ name: t.name, description: t.description, parameters: up(t.parameters) })) }];
-    let j; try { j = await http(`${G()}/v1beta/models/${c.model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': c.key }, body: JSON.stringify(body) }, signal); } catch (e) { if (e.status === 400 && /thinking/i.test(e.message) && !plain.has(c.model)) { plain.add(c.model); return one(c, { system, messages, tools, temp, max, signal, audio }); } throw e; }
+    let j; try { j = await http(`${G()}/v1beta/models/${c.model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': c.key }, body: JSON.stringify(body) }, signal, ms || (STUFE[st] > 1 ? 24000 : 14000)); } catch (e) { if (e.status === 400 && /thinking/i.test(e.message) && !plain.has(c.model)) { plain.add(c.model); return one(c, { system, messages, tools, temp, max, signal, audio, denk, ms }); } throw e; }
     const ps = (((j.candidates || [])[0] || {}).content || {}).parts || []; const calls = ps.filter(p => p.functionCall).map(p => ({ id: 'c' + S.id(), gid: p.functionCall.id, name: p.functionCall.name, args: p.functionCall.args || {} })), text = ps.filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
     if (!calls.length && !text) throw new ApiErr(500, 'leere Antwort'); return { text, calls, gem: ps };
   }
   const url = c.p === 'groq' ? Q() + '/openai/v1/chat/completions' : O() + '/api/v1/chat/completions';
-  const body = { model: c.model, messages: toOpenAI(system, messages), temperature: temp, max_completion_tokens: max }; if (tools && tools.length) { body.tools = tools.map(t => ({ type: 'function', function: t })); body.tool_choice = 'auto'; } if (/gpt-oss/.test(c.model)) body.reasoning_effort = 'low';
+  const body = { model: c.model, messages: toOpenAI(system, messages), temperature: temp, max_completion_tokens: max }; if (tools && tools.length) { body.tools = tools.map(t => ({ type: 'function', function: t })); body.tool_choice = 'auto'; } if (/gpt-oss/.test(c.model)) body.reasoning_effort = STUFE[st] > 1 ? 'medium' : 'low';
   const j = await http(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + c.key }, body: JSON.stringify(body) }, signal), m = ((j.choices || [])[0] || {}).message || {};
   const calls = (m.tool_calls || []).map(t => { let a = {}; try { a = JSON.parse(t.function.arguments || '{}'); } catch {} return { id: t.id || 'c' + S.id(), name: t.function.name, args: a }; }), text = String(m.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
   if (!calls.length && !text) throw new ApiErr(500, 'leere Antwort'); return { text, calls };
@@ -59,7 +61,7 @@ async function one(c, { system, messages, tools, temp = .4, max = 3000, signal, 
 const sieht = () => chain('vision', true).some(c => !dead.has(c.key));
 const HEDGE = () => +process.env.JARVIS_HEDGE || 3500;
 async function chat(o) {
-  let l = chain(o.mode); if (!l.length) { const w = Math.min(...chain(o.mode, true).filter(c => !dead.has(c.key)).map(c => (cool.get(cid(c)) || 0) - Date.now())); if (w > 0 && w < 12000) { await new Promise(r => setTimeout(r, w + 150)); l = chain(o.mode); } }
+  let l = chain(o.mode, false, o.denk === 'medium'); if (!l.length) { const w = Math.min(...chain(o.mode, true).filter(c => !dead.has(c.key)).map(c => (cool.get(cid(c)) || 0) - Date.now())); if (w > 0 && w < 12000) { await new Promise(r => setTimeout(r, w + 150)); l = chain(o.mode, false, o.denk === 'medium'); } }
   if (!l.length) throw Object.assign(Error(S.cfg.keys.length ? 'Die KI-Limits sind gerade voll' : 'Es fehlt noch ein API-Key'), { none: true });
   const stick = o.stick && l.findIndex(c => cid(c) === o.stick.id); if (stick > 0) l.unshift(l.splice(stick, 1)[0]);
   return new Promise((res, rej) => {
