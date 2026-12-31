@@ -114,12 +114,20 @@
    ]
   },
   "jarvis": {
-   "version": "1.22.2",
-   "file": "jarvis-1.22.2.dyna",
-   "size": 6148100,
-   "sha256": "4d3c26daba19ccf1a8ad42e5f139534e7efc78481801711270fc5f9ccd0b33ce",
+   "version": "1.23.0",
+   "file": "jarvis-1.23.0.dyna",
+   "size": 6156558,
+   "sha256": "2ca35575901e29257617e99fc44e8c5da2002a913c3736e28b040dce6b71c363",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.23.0",
+     "l": [
+      "Jarvis gibt es nur noch einmal: Öffnest du die Handy-App, fliegt er aus „Neuer Chat“ ins Handy. Ein Druck auf den leeren Platz holt ihn zurück",
+      "Neu: Erinnerungen kommen aufs Handy, mit eigenem Cloudflare-Dienst sogar bei ausgeschaltetem PC (Einstellungen, Handy)",
+      "Handy-App 3.2: startet wieder zuverlässig"
+     ]
+    },
     {
      "v": "1.22.2",
      "l": [
@@ -158,14 +166,6 @@
       "Die Handy-App ist komplett neu: Start-Animation, sauberes Licht und viel mehr Effekte",
       "Jarvis redet auf dem Handy mit seiner echten Stimme",
       "Schickst du einen Auftrag, fliegt er in den PC. Am Handy siehst du live, wie weit er ist"
-     ]
-    },
-    {
-     "v": "1.20.0",
-     "l": [
-      "Jarvis schaut selbst auf deinen Bildschirm, wenn du „diesen“ oder „hier“ sagst",
-      "In Minecraft: „Bau diesen Block hier hin“ und „Töte das Schaf“",
-      "Hörfehler beibringen: „Mit Reizern meine ich Horizon“"
      ]
     }
    ]

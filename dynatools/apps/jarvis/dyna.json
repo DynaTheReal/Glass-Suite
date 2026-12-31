@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.22.2",
+ "version": "1.23.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,14 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.23.0",
+   "l": [
+    "Jarvis gibt es nur noch einmal: Öffnest du die Handy-App, fliegt er aus „Neuer Chat“ ins Handy. Ein Druck auf den leeren Platz holt ihn zurück",
+    "Neu: Erinnerungen kommen aufs Handy, mit eigenem Cloudflare-Dienst sogar bei ausgeschaltetem PC (Einstellungen, Handy)",
+    "Handy-App 3.2: startet wieder zuverlässig"
+   ]
+  },
   {
    "v": "1.22.2",
    "l": [
