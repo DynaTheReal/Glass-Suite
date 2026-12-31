@@ -114,12 +114,20 @@
    ]
   },
   "jarvis": {
-   "version": "1.22.1",
-   "file": "jarvis-1.22.1.dyna",
-   "size": 6143798,
-   "sha256": "4a10cd6a2dcd2ef6f094deb2bb91b1e53a92c76c3c3c069167f47e3844a9f670",
+   "version": "1.22.2",
+   "file": "jarvis-1.22.2.dyna",
+   "size": 6148100,
+   "sha256": "4d3c26daba19ccf1a8ad42e5f139534e7efc78481801711270fc5f9ccd0b33ce",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.22.2",
+     "l": [
+      "PC steuern: Jarvis sieht deinen Bildschirm jetzt viel schneller und wartet kürzer",
+      "Sag „mach schnell …“: Dann nimmt er das schnellere Claude und macht mehrere Klicks auf einmal",
+      "Handy-App 3.1: Mikrofon geht nach dem Sperren wieder, Startseite aufgeräumt, Verlauf und Schnelltasten getrennt"
+     ]
+    },
     {
      "v": "1.22.1",
      "l": [
@@ -158,15 +166,6 @@
       "Jarvis schaut selbst auf deinen Bildschirm, wenn du „diesen“ oder „hier“ sagst",
       "In Minecraft: „Bau diesen Block hier hin“ und „Töte das Schaf“",
       "Hörfehler beibringen: „Mit Reizern meine ich Horizon“"
-     ]
-    },
-    {
-     "v": "1.19.0",
-     "l": [
-      "„Öffne die Pages-Seite davon“ findet jetzt die richtige Seite",
-      "„Was habe ich kopiert?“ zeigt alles zum Wieder-Kopieren",
-      "„Sag meinem Freund, ich komme gleich“: Sein Jarvis liest es vor",
-      "„Schick den letzten Clip an meinen Freund“ und „Wer ist online?“"
      ]
     }
    ]
