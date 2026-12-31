@@ -122,6 +122,7 @@ function one(s0, prev, ai) {
 const VERB = { open: 'öffne ', kill_task: 'beende den task ' }, WV = { close: 'schließ ', minimize: 'minimier ' };
 const verbOf = r => r && (VERB[r.tool] || r.tool === 'window' && WV[r.args.action]) || '';
 function plan(text, ai = true) {
+  { const v = require('./vormachen').plan(clean(text).toLowerCase(), clean(text)); if (v) return [{ tool: 'vormachen', args: v }]; }
   { const d = require('./diktat').plan(text); if (d) return [{ tool: 'eingeben', args: d }]; }
   // Bauen in Minecraft geht vor allem anderen: „Geh in Horizon und bau mir ein Haus, in der Taskleiste das zweite“
   { const Sp = require('./spiel'); if (Sp.bauwunsch(text)) { const p = Sp.plan(text); return p ? [{ tool: 'mc_spiel', args: { ...p } }] : null; } }

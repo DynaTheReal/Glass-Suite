@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.32.0",
+ "version": "1.33.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,14 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.33.0",
+   "l": [
+    "Neu: Vormachen. Mach etwas einmal vor, danach macht Jarvis es auf Zuruf selbst",
+    "Jarvis bleibt beim Thema und versteht kurze Sätze dazu, auch wenn ein Wort falsch gehört wurde",
+    "Fragt nicht mehr nach Feedback, wenn du „DynaTheReal“ sagst"
+   ]
+  },
   {
    "v": "1.32.0",
    "l": [

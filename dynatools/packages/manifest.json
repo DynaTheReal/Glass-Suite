@@ -114,12 +114,20 @@
    ]
   },
   "jarvis": {
-   "version": "1.32.0",
-   "file": "jarvis-1.32.0.dyna",
-   "size": 6230196,
-   "sha256": "ba033d10b70a5cf5cb22417d3d1546b4d727f9abee35f1aa223181f4eb14b71f",
+   "version": "1.33.0",
+   "file": "jarvis-1.33.0.dyna",
+   "size": 6252771,
+   "sha256": "8d23a38c2413840752d665b848e3e2aaae6325a42c5133e621359cdc0417b9ff",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.33.0",
+     "l": [
+      "Neu: Vormachen. Mach etwas einmal vor, danach macht Jarvis es auf Zuruf selbst",
+      "Jarvis bleibt beim Thema und versteht kurze Sätze dazu, auch wenn ein Wort falsch gehört wurde",
+      "Fragt nicht mehr nach Feedback, wenn du „DynaTheReal“ sagst"
+     ]
+    },
     {
      "v": "1.32.0",
      "l": [
@@ -156,14 +164,6 @@
       "Einstellungen komplett neu gestaltet",
       "Großer Knopf „API-Key hinzufügen“ mit Groq, Gemini, OpenRouter, Claude und ChatGPT",
       "Sterne zeigen, wie klug und wie schnell jede KI ist"
-     ]
-    },
-    {
-     "v": "1.28.0",
-     "l": [
-      "„Welche KI zuerst“ hat jetzt auch Claude und ChatGPT",
-      "Stellst du ChatGPT ein, antwortet dir ChatGPT mit seinem starken Modell",
-      "Ist eine KI leer, springt die nächste ein"
      ]
     }
    ]
