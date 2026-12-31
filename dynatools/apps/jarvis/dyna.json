@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.23.0",
+ "version": "1.23.1",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,15 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.23.1",
+   "l": [
+    "Minecraft: „Mach mir ein Haus“ heißt jetzt immer selbst bauen, keine Befehle zum Abtippen",
+    "Nach dem Bauen prüft Jarvis jeden Block und setzt fehlende nach",
+    "„Fix den Bug“ repariert das letzte Haus",
+    "Läuft Minecraft schon, öffnet er keinen Launcher mehr. Sonst nimmt er OneClient"
+   ]
+  },
   {
    "v": "1.23.0",
    "l": [

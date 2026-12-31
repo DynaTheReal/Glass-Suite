@@ -114,12 +114,21 @@
    ]
   },
   "jarvis": {
-   "version": "1.23.0",
-   "file": "jarvis-1.23.0.dyna",
-   "size": 6156558,
-   "sha256": "2ca35575901e29257617e99fc44e8c5da2002a913c3736e28b040dce6b71c363",
+   "version": "1.23.1",
+   "file": "jarvis-1.23.1.dyna",
+   "size": 6160409,
+   "sha256": "2e291428966080460f7a53a63100141a2d4934f4f8387f8f43e5d02ec1226192",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.23.1",
+     "l": [
+      "Minecraft: „Mach mir ein Haus“ heißt jetzt immer selbst bauen, keine Befehle zum Abtippen",
+      "Nach dem Bauen prüft Jarvis jeden Block und setzt fehlende nach",
+      "„Fix den Bug“ repariert das letzte Haus",
+      "Läuft Minecraft schon, öffnet er keinen Launcher mehr. Sonst nimmt er OneClient"
+     ]
+    },
     {
      "v": "1.23.0",
      "l": [
@@ -158,14 +167,6 @@
       "Handy: Ring halten macht ihn groß, mit Sprachspuren links und rechts",
       "Handy: Mikrofon auf dem iPhone überarbeitet, flüssigere Animationen",
       "Handy: Schnelltasten für Musik, Lautstärke, Bildschirmfoto und Sperren"
-     ]
-    },
-    {
-     "v": "1.21.0",
-     "l": [
-      "Die Handy-App ist komplett neu: Start-Animation, sauberes Licht und viel mehr Effekte",
-      "Jarvis redet auf dem Handy mit seiner echten Stimme",
-      "Schickst du einen Auftrag, fliegt er in den PC. Am Handy siehst du live, wie weit er ist"
      ]
     }
    ]
