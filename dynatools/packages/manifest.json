@@ -114,12 +114,20 @@
    ]
   },
   "jarvis": {
-   "version": "1.31.0",
-   "file": "jarvis-1.31.0.dyna",
-   "size": 6224078,
-   "sha256": "90064464479dfb1e6f2053759b74cfc1b6f09d8b1eb7d371b4cb9f88b64ce752",
+   "version": "1.32.0",
+   "file": "jarvis-1.32.0.dyna",
+   "size": 6230196,
+   "sha256": "ba033d10b70a5cf5cb22417d3d1546b4d727f9abee35f1aa223181f4eb14b71f",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.32.0",
+     "l": [
+      "To-do-Liste: Neue Einträge werden live geschrieben",
+      "Rechtsklick auf einen Chat: umbenennen, kopieren oder löschen",
+      "Public API Key geht jetzt ohne Einrichtung"
+     ]
+    },
     {
      "v": "1.31.0",
      "l": [
@@ -156,16 +164,6 @@
       "„Welche KI zuerst“ hat jetzt auch Claude und ChatGPT",
       "Stellst du ChatGPT ein, antwortet dir ChatGPT mit seinem starken Modell",
       "Ist eine KI leer, springt die nächste ein"
-     ]
-    },
-    {
-     "v": "1.27.0",
-     "l": [
-      "Neu: ChatGPT verbinden, ohne API-Key, bei „KI und Keys“",
-      "Claude und ChatGPT stehen jetzt mit bei den Keys als „verbunden“",
-      "Minecraft: Hausbauen geht vor, er wartet genau, bis Spiel und Welt offen sind, und schickt Befehle selbst ab",
-      "Das Schritte-Fenster kannst du mit der Maus verschieben",
-      "Handy-App 3.5: hört sofort zu, große Mikrofontaste, Menü mit allen Bildschirmen"
      ]
     }
    ]

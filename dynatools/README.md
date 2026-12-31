@@ -107,3 +107,4 @@ Rewind 1.9.0: `ruhig()` in `ui/app.js` lässt beim Ziehen am Balken nur einen Sp
 - 2026-12-31: Jarvis 1.30.0, Reihenfolge der KIs zum Ziehen, Logos, Limits, neue Bewertung
 - 2026-12-31: Jarvis 1.30.1, Preise und Reihenfolge bei „KI hinzufügen“
 **Jarvis 1.31.0**: Use Public API Key (not recommended) für alle ohne eigenen Key
+**Jarvis 1.32.0**: To-do-Liste schreibt live, Chats per Rechtsklick umbenennen oder löschen, Public API Key ohne Einrichtung

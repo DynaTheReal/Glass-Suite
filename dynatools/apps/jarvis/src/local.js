@@ -25,6 +25,8 @@ function zielZeit(l) {
 const lang = s => { const t = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.round(s % 3600 / 60); return [t && `${t} ${t === 1 ? 'Tag' : 'Tage'}`, h && `${h} ${h === 1 ? 'Stunde' : 'Stunden'}`, !t && (m || !h) && `${m} ${m === 1 ? 'Minute' : 'Minuten'}`].filter(Boolean).join(' und '); };
 // To-do-Liste: zeigen, dazu, abhaken, weg. Ohne KI, damit sofort die richtige Liste kommt.
 const LI = '(?:to[- ]?do[- ]?s?(?:[- ]?listen?)?|tu[- ]?du[- ]?listen?|to[- ]?do[- ]?listen?|aufgaben ?listen?|einkaufs ?listen?|merk ?listen?|aufgaben|liste)', DIE = '(?:(?:die|meine[rn]?|der|den|unsere[rn]?) )', nurL = new RegExp('^' + LI + '$');
+// Will er etwas auf seine Liste setzen? Auch frei formuliert, nur für die Animation
+const listeDazu = t => { t = String(t).toLowerCase(); return /(?<![\wäöüß])(?:to[- ]?do\S*|aufgabenliste|einkaufsliste|(?:auf|zu|zur|in|an) (?:meine[rn]? |die |der )?(?:liste|aufgaben))(?![\wäöüß])/.test(t) && /(?<![\wäöüß])(?:setz|schreib|pack|tu|füg|trag|nimm|leg|mach|erstell|notier|hinzu|dazu|drauf)/.test(t) && !/(?<![\wäöüß])(?:zeig|weg|lösch|leer|streich|entfern|abhak|hak|zu|schließ|versteck)\w*(?![\wäöüß])/.test(t.replace(/(?:auf|zu) (?:meiner|der|die|meine) /g,'')); };
 function todoPlan(l0, s0) {
   const l = l0.replace(/[.!?]+$/, ''), s = s0.replace(/[.!?]+$/, ''); if (!/liste|to[- ]?do|aufgaben|abhak|^hak/.test(l) || l.length > 260) return null; let m; const X = (a, b = '$') => new RegExp('^(?:(?:kannst|könntest) du (?:mir )?(?:bitte )?|bitte |jetzt )?' + a + b), auf = t => { const i = l.indexOf(t), o = i < 0 ? t : s.slice(i, i + t.length); return o; };
   const ort = '(?: (?:auf|an) (?:dem|den) (?:zweiten|anderen|rechten|linken|ersten|dritten|2\\.?|1\\.?) (?:monitor|bildschirm))?(?: an| wieder| bitte| mal| her)*', wo = Wi.wohin ? Wi.wohin(l) : {};
@@ -137,4 +139,4 @@ function plan(text, ai = true) {
   const o = []; for (const x of p) { let r = one(x, o[o.length - 1], ai); const v = verbOf(o[o.length - 1]); if (v && (!r || r.say)) r = one(v + x, null, ai); if (!r) return W1; o.push(r); } return o;
 }
 async function exec(l, cx) { const show = [], say = []; let bad = false; for (const p of l) { if (p.say) { say.push(p.say); show.push(p.text || p.say); continue; } const r = await T.run(p.tool, p.args, cx); if (typeof r === 'string') { const f = /^FEHLER/.test(r); bad = bad || f; show.push(f ? 'Das hat nicht geklappt' : p.show || r); } else if (r && r.ok) { show.push(p.show || r.ok); if (r.say) say.push(r.say); } else { bad = true; if (r && r.fehler && p.tool !== 'open') say.push(r.fehler + '.'); show.push((r && r.fehler) || 'Das hat nicht geklappt'); } cx.did && cx.did.push({ name: p.tool }); } return { text: show.join('. '), say: say.join(' '), bad }; }
-module.exports = { plan, exec, clean };
+module.exports = { listeDazu, plan, exec, clean };

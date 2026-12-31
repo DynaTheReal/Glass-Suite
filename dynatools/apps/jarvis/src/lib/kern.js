@@ -41,6 +41,6 @@ const Kern = (() => {
   // Sprache klein machen (8 Bit) und zurück
   const mu = f => { const o = new Uint8Array(f.length); for (let i = 0; i < f.length; i++) { const x = Math.max(-1, Math.min(1, f[i])), s = x < 0 ? 0 : 128; o[i] = s | Math.round(Math.log(1 + 255 * Math.abs(x)) / Math.log(256) * 127); } return o; }, unmu = b => { const o = new Int16Array(b.length); for (let i = 0; i < b.length; i++) { const v = (Math.pow(256, (b[i] & 127) / 127) - 1) / 255; o[i] = (b[i] & 128 ? v : -v) * 32767; } return o; };
   const RTC = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.nextcloud.com:443' }], bundlePolicy: 'max-bundle' };
-  return { Netz, Direkt, warte, komm, kanal, neuCode, norm, mu, unmu, b64, un, hex, zuf, RTC, SRV };
+  return { Netz, Direkt, warte, komm, kanal, paar, pubOf, geheim, neuCode, norm, mu, unmu, b64, un, hex, zuf, RTC, SRV };
 })();
 if (typeof module !== 'undefined') module.exports = Kern;

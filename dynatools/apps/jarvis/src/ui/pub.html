@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline' file:;connect-src wss: ws://127.0.0.1:*"><script src="../lib/mqtt.min.js"></script><script src="../lib/kern.js"></script><script>
+// Unsichtbar: verschlüsselte Leitung für den Public API Key. Immer nur über die Vermittlung, nie direkt, damit niemand die Adresse vom anderen sieht.
+let N=null,lobby=null,wirt=false,mein=null,wart=null;const G=new Map(),lg=x=>J.send('p-log',String(x).slice(0,200));
+const start=(async()=>{const o=await new Promise(r=>{J.on('p-start',r);J.send('p-los')});wirt=o.wirt;N=new Kern.Netz({srv:o.srv,log:()=>{}});N.start();
+ const raum=Kern.b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('jarvis-public-2 '+o.pub)));lobby=await Kern.kanal(N,raum,wirt?'pc':'handy',x=>(wirt?rein:raus)(x).catch(e=>lg(e.message)));lobby.salz=Kern.un(raum)})();
+// Beim Besitzer: jeder andere Jarvis bekommt einen eigenen Schlüssel
+async function rein(o){if(o.t!=='hi'||!/^[a-f0-9]{16}$/.test(o.id)||typeof o.pub!=='string'||o.pub.length>120)return;let g=G.get(o.id);if(g&&g.pub===o.pub){g.z=Date.now();return g.ok&&lobby.raus(g.ok)}
+ for(const[k,v]of G)if(Date.now()-v.z>40*60e3||k===o.id){v.k&&v.k.zu();G.delete(k)}if(G.size>=150)return;g={pub:o.pub,z:Date.now()};G.set(o.id,g);const p=await Kern.paar(),b=await Kern.pubOf(p),s=await J.ask('p-zeichne',{id:o.id,a:o.pub,b});if(!s){G.delete(o.id);return}
+ g.k=await Kern.kanal(N,await Kern.geheim(p.privateKey,o.pub,lobby.salz),'pc',x=>{g.z=Date.now();J.send('p-rein',{id:o.id,o:x})});g.ok={t:'ok',fuer:o.id,a:o.pub,b,p:s.p,sig:s.sig};setTimeout(()=>lobby.raus(g.ok),250)}
+// Bei allen anderen: nur der echte Besitzer kann richtig unterschreiben
+async function raus(o){if(o.t!=='ok'||!wart||o.fuer!==wart.id||o.a!==wart.pub)return;const w=wart;if(!await J.ask('p-echt',{id:o.fuer,a:o.a,b:o.b,p:o.p,sig:o.sig})||wart!==w)return;wart=null;const k=await Kern.kanal(N,await Kern.geheim(w.p.privateKey,o.b,lobby.salz),'handy',x=>J.send('p-rein',{o:x}));const alt=mein;mein=k;if(alt)setTimeout(()=>alt.zu(),20000);w.fertig(o.p)}
+J.on('p-hi',async id=>{await start;const p=await Kern.paar(),pub=await Kern.pubOf(p);let iv,zu;const r=await new Promise(res=>{wart={id,pub,p,fertig:res};const los=()=>lobby.raus({t:'hi',id,pub});iv=setInterval(los,1800);zu=setTimeout(()=>res(null),13000);setTimeout(los,150)});clearInterval(iv);clearTimeout(zu);wart=null;J.send('p-hier',r)});
+J.on('p-raus',async({id,o})=>{await start;const k=wirt?(G.get(id)||{}).k:mein;if(k)k.raus(o).catch(e=>lg(e.message))});
+J.on('p-alle',async o=>{await start;for(const g of G.values()){if(g.k)g.k.raus(o);g.pub=''}});
+</script>

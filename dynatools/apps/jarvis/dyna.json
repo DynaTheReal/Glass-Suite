@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.31.0",
+ "version": "1.32.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,14 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.32.0",
+   "l": [
+    "To-do-Liste: Neue Einträge werden live geschrieben",
+    "Rechtsklick auf einen Chat: umbenennen, kopieren oder löschen",
+    "Public API Key geht jetzt ohne Einrichtung"
+   ]
+  },
   {
    "v": "1.31.0",
    "l": [
