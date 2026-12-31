@@ -132,7 +132,11 @@ async function start() {
   cloud = new Cloud({ ffmpeg: FFMPEG });
   cloud.on('state', st => send(mainWin, 'cloud', st));
   cloud.on('library', () => { clearTimeout(cloud._lt); cloud._lt = setTimeout(() => send(mainWin, 'library', lib.view()), 250); });
-  freunde = new (require('./freunde').Freunde)(cloud, st => send(mainWin, 'freunde', st));
+  freunde = new (require('./freunde').Freunde)(cloud, st => send(mainWin, 'freunde', st), m => {
+    const t = m.art === 'anfrage' ? { title: `${m.name} will dein Freund sein`, sub: 'Annehmen kannst du in Rewind unter „Profil“' } : { title: `${m.name} ist jetzt dein Freund`, sub: 'Deine Anfrage wurde angenommen' }; DL.log('[freunde]', m.art);
+    const los = n => { if (pending && n < 40) return setTimeout(() => los(n + 1), 1500); if (mainWin && !mainWin.isDestroyed() && mainWin.isFocused()) return send(mainWin, 'toast', t.title); showPopup({ mode: 'freund', size: 'normal', ...t }, 5500); }; frReihe = Math.max(Date.now(), frReihe + 6200); setTimeout(() => los(0), frReihe - Date.now());
+  });
+  freunde.horche();
   setTimeout(() => cloud.pump(), 45000); // Upload erst, wenn der PC fertig hochgefahren ist
   setupGuard();
   setupFullscreen();
@@ -353,7 +357,7 @@ function createPopup() {
   popupWin.webContents.on('render-process-gone', () => { try { popupWin.destroy(); } catch {} popupWin = null; });
   popupWin.loadFile(path.join(UI, 'popup.html'));
 }
-let popupReady = false, popupQueue = null, popupShownOnce = false;
+let frReihe = 0, popupReady = false, popupQueue = null, popupShownOnce = false;
 
 function showPopup(data, hideAfterMs) {
   if (!diag.popup) return;
@@ -365,7 +369,7 @@ function showPopup(data, hideAfterMs) {
     popupWin.setPosition(Math.round(d.bounds.x + (d.bounds.width - w) / 2), d.bounds.y + 18);
   } catch {}
   const cs = cfg.get();
-  data = { ...data, sound: cs.clickSound === false ? 'off' : (cs.soundPack || 'glass'), size: cs.popupLook || 'keys' };
+  data = { ...data, sound: cs.clickSound === false ? 'off' : (cs.soundPack || 'glass'), size: data.size || cs.popupLook || 'keys' };
   popupShownOnce = true;
   try { popupWin.setOpacity(1); } catch {}
   if (popupReady) send(popupWin, 'popup', data); else popupQueue = data; // Seite lädt noch → sobald fertig anzeigen

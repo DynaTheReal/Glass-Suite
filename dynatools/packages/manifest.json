@@ -89,12 +89,20 @@
    ]
   },
   "rewind": {
-   "version": "1.10.0",
-   "file": "rewind-1.10.0.dyna",
-   "size": 2848708,
-   "sha256": "2e697157ca7197695f7cdfc9def5adc656258f9cc5043f195a91c8bf7faf4f57",
+   "version": "1.10.1",
+   "file": "rewind-1.10.1.dyna",
+   "size": 2854104,
+   "sha256": "d00835ac9c19fac859d8b7f6cd7a10381e7627932c793e43b952590241175792",
    "needs": 1,
    "neu": [
+    {
+     "v": "1.10.1",
+     "l": [
+      "Freundschaftsanfragen kommen zuverlässig an, mit Mitteilung, auch wenn Rewind zu ist",
+      "Neue Profil-Seite",
+      "Ausrufezeichen, wenn dir noch ein Konto fehlt"
+     ]
+    },
     {
      "v": "1.10.0",
      "l": [

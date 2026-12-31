@@ -50,13 +50,13 @@ function toast(msg, ms = 2600) {
   rw.on('share:fail', t => toast(t, 5000));
   rw.on('open', o => { if (o.page === 'editor') openEditor(o.kind, o.id); else go(o.page); });
   rw.on('editor:progress', ({ p }) => { const b = document.getElementById('expPct'); if (b) { b.textContent = Math.round(p * 100) + '%'; document.getElementById('expArc').style.strokeDashoffset = 339.3 * (1 - p); } });
-  rw.on('cloud', st => { S.cloud = st; if (page === 'settings') renderCloudStatus(); if (page === 'player' && current) renderPlayerCloud(); if (!st.loggedIn && F) { F = null; navFreunde(); } });
-  rw.on('freunde', st => { F = st; navFreunde(); if (page === 'clips') renderFeed(); if (page === 'profil' && !pAnsicht && !(document.activeElement && document.activeElement.id === 'pname')) renderProfil(); });
+  rw.on('cloud', st => { S.cloud = st; if (page === 'settings') renderCloudStatus(); if (page === 'player' && current) renderPlayerCloud(); if (!st.loggedIn && F) F = null; navFreunde(); if (page === 'profil' && !st.loggedIn) renderProfil(); });
+  rw.on('freunde', st => { F = st; navFreunde(); if (page === 'clips') renderFeed(); if (page === 'profil' && !pAnsicht) renderProfil(); });
   renderStatus(); renderUpdate(); counts();
   const q = new URLSearchParams(location.search).get('page');
   S.rec = await rw.rec.state();
   go(q && ['clips', 'shots', 'settings', 'recording', 'profil'].includes(q) ? q : 'clips');
-  rw.uiReady();
+  rw.uiReady(); navFreunde(); if (S.cloud && S.cloud.loggedIn) rw.fr.lade();
   if (q && q.startsWith('editor:')) openEditor(q.split(':')[1], q.split(':')[2]);
   if (q === 'player' && S.library.clips[0]) openClip(S.library.clips[0].id);
   if (q && q.startsWith('setup')) openSetup(+(q.split(':')[1] || 0));

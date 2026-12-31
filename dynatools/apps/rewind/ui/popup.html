@@ -97,6 +97,7 @@ const I = {
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   cam: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>',
   rec: '<svg viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="6.5"/></svg>',
+  mensch: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8.5" r="3.8"/><path d="M3 19.500c.700-3.500 3.400-5.300 7-5.300 1.600 0 3 .400 4.200 1.100M18.500 14v6M15.500 17h6"/></svg>',
   chip: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9 2.5v3M15 2.5v3M9 18.5v3M15 18.5v3M2.5 9h3M2.5 15h3M18.5 9h3M18.5 15h3"/></svg>',
   warn: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 4l9 16H3z" stroke-linejoin="round"/><path d="M12 10v4M12 17v.5"/></svg>',
 };
@@ -206,7 +207,7 @@ function beep(kind, pack) {
     }
     if (actx.state === 'suspended') actx.resume();
     const P = PACKS[pack] || PACKS.glass;
-    const k = kind === 'recsaved' ? 'saved' : kind;
+    const k = kind === 'recsaved' ? 'saved' : kind === 'freund' ? 'choose' : kind;
     if (P[k]) P[k](actx.currentTime + .01);
   } catch {}
 }
@@ -238,7 +239,7 @@ rw.on('popup', d => {
     html = `<div class="row">${ring(I.check, 0, 'saved')}<div class="txt"><div class="t1">${esc(d.title)}</div><div class="t2">${esc(d.sub || '')}</div></div><div class="del"><span class="kbd">Enter</span>bearbeiten</div></div>
       <div class="bar"><i id="bar"></i></div>`;
   } else {
-    const icon = { saving: I.rewind, saved: I.check, discard: I.x, shot: I.cam, error: I.warn, perf: I.chip }[d.mode] || I.rewind;
+    const icon = { saving: I.rewind, saved: I.check, discard: I.x, shot: I.cam, error: I.warn, perf: I.chip, freund: I.mensch }[d.mode] || I.rewind;
     html = `<div class="row">${ring(icon, 0, d.mode)}<div class="txt"><div class="t1">${esc(d.title)}</div><div class="t2">${esc(d.sub || '')}</div></div></div>`;
   }
   body.innerHTML = html;

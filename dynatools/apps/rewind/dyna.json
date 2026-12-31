@@ -1,7 +1,7 @@
 {
  "id": "rewind",
  "name": "Rewind",
- "version": "1.10.0",
+ "version": "1.10.1",
  "order": 1,
  "window": "Rewind",
  "main": "main.js",
@@ -29,6 +29,14 @@
   "text": "In Rewind bearbeiten"
  },
  "neu": [
+  {
+   "v": "1.10.1",
+   "l": [
+    "Freundschaftsanfragen kommen zuverlässig an, mit Mitteilung, auch wenn Rewind zu ist",
+    "Neue Profil-Seite",
+    "Ausrufezeichen, wenn dir noch ein Konto fehlt"
+   ]
+  },
   {
    "v": "1.10.0",
    "l": [
