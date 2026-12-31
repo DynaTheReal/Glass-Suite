@@ -202,4 +202,14 @@ function remove(kind, id) {
 }
 function find(kind, id) { return (kind === 'shot' ? db.shots : kind === 'rec' ? (db.recs || []) : db.clips).find(c => c.id === id); }
 
-module.exports = { load, view, saveClip, saveShot, rename, remove, find, makeTitle, run, db: () => db, save, addRecording, ensureStrip, probeDuration, hasAudio, thumbsDir };
+// Video aus einer anderen App: Kopie anlegen (das Original bleibt, wo es ist) und so umwandeln, dass es sicher läuft
+async function importVideo(ffmpeg, src, dir) {
+  const eigen = [...db.clips, ...(db.recs || [])].find(x => path.resolve(x.file) === path.resolve(src)); if (eigen && (db.recs || []).includes(eigen)) return eigen;
+  const info = await new Promise(res => { const p = spawn(ffmpeg, ['-hide_banner', '-i', src], { windowsHide: true }); let t = ''; p.stderr.on('data', d => { t += d; }); p.on('error', () => res('')); p.on('exit', () => res(t)); });
+  if (!/Stream #\S+.*Video:/.test(info)) throw new Error('Das ist kein Video, das Rewind lesen kann');
+  fs.mkdirSync(dir, { recursive: true }); const name = path.basename(src, path.extname(src)).replace(/[<>:"/\\|?*]/g, '').slice(0, 80) || 'Video'; let out = path.join(dir, name + '.mp4'), i = 2; while (fs.existsSync(out)) out = path.join(dir, name + ' (' + i++ + ').mp4');
+  const gut = /Video: h264[^\n]*yuv420p/.test(info), an = /Audio: (aac|mp3)/.test(info) || !/Audio:/.test(info);
+  try { await run(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-map', '0:v:0', '-map', '0:a:0?', ...(gut ? ['-c:v', 'copy'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2']), ...(an ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '192k']), '-movflags', '+faststart', out], 30 * 60000); } catch (e) { try { fs.rmSync(out, { force: true }); } catch {} throw e; }
+  const r = await addRecording({ ffmpeg, file: out, created: Date.now(), duration: await probeDuration(ffmpeg, out) || 1, monitor: null }); r.title = name; save(); return r;
+}
+module.exports = { importVideo, load, view, saveClip, saveShot, rename, remove, find, makeTitle, run, db: () => db, save, addRecording, ensureStrip, probeDuration, hasAudio, thumbsDir };

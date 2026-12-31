@@ -1,7 +1,7 @@
 {
  "id": "rewind",
  "name": "Rewind",
- "version": "1.8.3",
+ "version": "1.9.0",
  "order": 1,
  "window": "Rewind",
  "main": "main.js",
@@ -23,5 +23,9 @@
   "tasks": [
    "Rewind Autostart"
   ]
+ },
+ "share": {
+  "ext": "mp4|mov|m4v|mkv|webm|avi",
+  "text": "In Rewind bearbeiten"
  }
 }

@@ -815,6 +815,13 @@ function setupRecIpc() {
     lib.save(); send(mainWin, 'library', lib.view());
     return r;
   }));
+  // Teilen mit den anderen Apps in DynaTools
+  const DT = typeof DYNA !== 'undefined' && DYNA.nimm ? DYNA : null;
+  ipcMain.handle('share:targets', (_e, f) => DT ? DT.ziele([f]) : null);
+  ipcMain.handle('share:to', wrap(async (_e, id, f) => { await DT.teile(id, [f]); return true; }));
+  ipcMain.handle('share:copy', wrap(async (_e, f) => { await DT.kopiere([f]); return true; }));
+  ipcMain.on('player:log', (_e, t) => DL.log('[player]', String(t).slice(0, 200)));
+  if (DT) DT.nimm(async files => { showMain(); send(mainWin, 'share:busy', true); try { let r = null; for (const f of files) r = await lib.importVideo(FFMPEG, f, path.join(cfg.get().folder, 'Recordings')); send(mainWin, 'library', lib.view()); send(mainWin, 'share:busy', false); if (r) send(mainWin, 'open', { page: 'editor', kind: 'rec', id: r.id }); } catch (e) { send(mainWin, 'share:busy', false); send(mainWin, 'share:fail', e.message); throw e; } });
   ipcMain.handle('file:reveal', (_e, f) => shell.showItemInFolder(f));
 }
 

@@ -46,6 +46,8 @@ function toast(msg, ms = 2600) {
   rw.on('toast', m => toast(m, 4200));
   rw.on('event', ev => { if (S.status) S.status.lastEvent = ev; });
   rw.on('rec', st => { S.rec = st; if (page === 'recording') renderRecHero(); });
+  rw.on('share:busy', on => { const o = $('#impo'); if (o) o.remove(); if (on) { const d = document.createElement('div'); d.id = 'impo'; d.className = 'ovl'; d.innerHTML = '<div class="box glass"><h3>Video wird geladen</h3><p>Gleich kannst du es bearbeiten</p></div>'; document.body.append(d); } });
+  rw.on('share:fail', t => toast(t, 5000));
   rw.on('open', o => { if (o.page === 'editor') openEditor(o.kind, o.id); else go(o.page); });
   rw.on('editor:progress', ({ p }) => { const b = document.getElementById('expPct'); if (b) { b.textContent = Math.round(p * 100) + '%'; document.getElementById('expArc').style.strokeDashoffset = 339.3 * (1 - p); } });
   rw.on('cloud', st => { S.cloud = st; if (page === 'settings') renderCloudStatus(); if (page === 'player' && current) renderPlayerCloud(); });
@@ -62,13 +64,34 @@ function toast(msg, ms = 2600) {
 
 function counts() { $('#navClips').textContent = S.library.clips.length; $('#navShots').textContent = S.library.shots.length; $('#navRecs').textContent = (S.library.recs || []).length; }
 
+// ---------- Video: ruhig springen, nie hängen bleiben ----------
+// Beim Ziehen am Balken läuft immer nur ein Sprung, danach kommt der neueste. Vorher waren es Hunderte auf einmal.
+function ruhig(v, zeig) {
+  let ziel = null, laeuft = false, T, zieht = false, lief = false; const los = () => { if (ziel === null || laeuft) return; const t = ziel; ziel = null; laeuft = true; clearTimeout(T); T = setTimeout(fertig, 2500); v.currentTime = t; }, fertig = () => { clearTimeout(T); laeuft = false; if (ziel !== null) return los(); if (!zieht && lief) { lief = false; v.play().catch(() => {}); } };
+  v.addEventListener('seeked', fertig); const o = { zu(t) { ziel = o.t = t; if (zeig) zeig(t); los(); }, start() { if (zieht) return; zieht = true; lief = !v.paused; v.pause(); }, ende() { if (!zieht) return; zieht = false; if (!laeuft && ziel === null) fertig(); }, get zieht() { return zieht || laeuft || ziel !== null; }, get t() { return zieht || laeuft || ziel !== null ? o._t : v.currentTime; }, set t(x) { o._t = x; } };
+  // Aufpasser: läuft die Zeit weiter, kommt aber kein neues Bild, wird das Bild neu angestoßen
+  let letzte = -1, steht = 0, stufe = 0, ruheT = 0;
+  const iv = setInterval(() => { if (!v.isConnected) return clearInterval(iv); if (v.paused || v.ended || document.hidden || o.zieht || !v.videoWidth) { steht = 0; letzte = -1; return; }
+    const n = v.getVideoPlaybackQuality().totalVideoFrames; steht = n === letzte ? steht + 1 : 0; letzte = n; if (!steht && Date.now() - ruheT > 15000) stufe = 0; if (steht < 3 || stufe > 2) return; steht = 0; ruheT = Date.now(); const t = v.currentTime; rw.playerLog && rw.playerLog('Bild stand bei ' + t.toFixed(1) + ' s, Stufe ' + (stufe + 1));
+    if (!stufe++) { v.currentTime = Math.max(0, t - .05); return; } const r = v.playbackRate, vol = v.volume, m = v.muted; v.src = v.src; v.addEventListener('loadedmetadata', () => { v.currentTime = t; v.playbackRate = r; v.volume = vol; v.muted = m; v.play().catch(() => {}); }, { once: true }); }, 500);
+  return o;
+}
+// Altes Video wirklich schließen, sonst hält es die Grafikkarte weiter fest
+function videoWeg(box) { $$('video,audio', box).forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} }); }
+// ---------- Teilen ----------
+async function teilen(file, knopf) {
+  const alt = $('#tmenu'); if (alt) { alt.remove(); if (alt._k === knopf) return; } const z = await rw.share.targets(file); const m = document.createElement('div'); m.id = 'tmenu'; m.className = 'tmenu glass'; m._k = knopf; const mach = (bild, t, f) => { const b = document.createElement('button'); b.innerHTML = bild; b.append(t); b.onclick = async () => { m.remove(); const r = await f(); if (r && r.ok === false) toast(r.error, 4500); }; m.append(b); };
+  for (const x of z || []) mach('<img alt="" src="' + esc(x.icon) + '">', x.text, () => { $$('video').forEach(v => v.pause()); return rw.share.to(x.id, file); }); if (z) mach(I('export'), 'Kopieren für Discord und WhatsApp', async () => { const r = await rw.share.copy(file); if (r.ok) toast('Kopiert. Jetzt im Chat Strg + V drücken'); return r; }); mach(I('folder'), 'Im Ordner zeigen', () => rw.revealFile(file));
+  document.body.append(m); const k = knopf.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.max(10, Math.min(innerWidth - w - 10, k.right - w)) + 'px'; m.style.top = (k.bottom + 8 + h > innerHeight ? Math.max(10, k.top - h - 8) : k.bottom + 8) + 'px'; m.querySelector('button').focus();
+  const weg = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !m.contains(e.target)) { m.remove(); removeEventListener('mousedown', weg, true); removeEventListener('keydown', weg, true); if (e.type === 'keydown') e.stopPropagation(); } }; addEventListener('mousedown', weg, true); addEventListener('keydown', weg, true);
+}
 function go(p) {
-  page = p;
+  page = p; const tm = $('#tmenu'); if (tm) tm.remove();
   $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.page === p || (p === 'player' && a.dataset.page === 'clips') || (p === 'editor' && a.dataset.page === (edState && edState.kind === 'clip' ? 'clips' : 'recording'))));
   $$('.page').forEach(el => el.hidden = el.id !== 'page-' + p);
   const el = $('#page-' + p); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
-  if (p !== 'player') { const v = $('#page-player video'); if (v) v.pause(); }
-  if (p !== 'editor') { const v = $('#page-editor video'); if (v) v.pause(); }
+  if (p !== 'player') videoWeg($('#page-player'));
+  if (p !== 'editor') videoWeg($('#page-editor'));
   if (p === 'clips') renderClips();
   if (p === 'shots') renderShots();
   if (p === 'settings') renderSettings();
@@ -279,12 +302,13 @@ function openClip(id) {
   go('player');
   const el = $('#page-player');
   const evs = [...c.events].sort((a, b) => a.at - b.at);
-  el.innerHTML = `
+  videoWeg(el); el.innerHTML = `
     <div class="player-top">
       <button class="btn backb" id="back">${I('back')}</button>
       <div class="tt"><h1 id="ptitle" spellcheck="false">${esc(c.title)}</h1><div class="pm">${c.game ? esc(c.game) + ' · ' : ''}${fmtDate(c.created)} · ${fmtT(c.duration)} · ${fmtSize(c.size || 0)}${c.audio ? '' : ' · ohne Ton'}</div></div>
       <div class="actions">
         <div id="pcloud"></div>
+        <button class="btn" id="cshare">${I('export')}Teilen</button>
         <button class="btn" id="cedit">${I('scissors')}Bearbeiten</button>
         <button class="btn" id="ren">${I('edit')}Umbenennen</button>
         <button class="btn" id="rev">${I('folder')}Im Ordner</button>
@@ -320,7 +344,8 @@ function openClip(id) {
     </div>`;
   const v = $('#vid'), stage = $('#stage');
   const dur = () => (isFinite(v.duration) && v.duration > 0 ? v.duration : c.duration);
-  const seek = t => { v.currentTime = Math.max(0, Math.min(dur() - 0.05, t)); };
+  const balken = t => { const p = t / dur() * 100; $('#fill').style.width = p + '%'; $('#phead').style.left = p + '%'; $('#tcur').textContent = fmtT(t); };
+  const sprung = ruhig(v, balken), seek = t => sprung.zu(Math.max(0, Math.min(dur() - 0.05, t)));
   const toggle = () => v.paused ? v.play() : v.pause();
   $('#back').onclick = () => go('clips');
   $('#pp').onclick = toggle; $('#bigplay').onclick = toggle; v.onclick = toggle;
@@ -329,8 +354,7 @@ function openClip(id) {
   v.onloadedmetadata = () => { $('#tdur').textContent = fmtT(dur()); };
   let lastFlash = -1;
   v.ontimeupdate = () => {
-    const p = v.currentTime / dur() * 100;
-    $('#fill').style.width = p + '%'; $('#phead').style.left = p + '%'; $('#tcur').textContent = fmtT(v.currentTime);
+    if (sprung.zieht) return; balken(v.currentTime);
     $$('.mk', el).forEach(m => { const e = evs[m.dataset.i]; m.classList.toggle('near', Math.abs(e.at - v.currentTime) < 0.8); });
     const hit = evs.findIndex(e => v.currentTime >= e.at && v.currentTime < e.at + 2.2);
     if (hit >= 0 && hit !== lastFlash && !v.paused) { lastFlash = hit; flash(evs[hit]); }
@@ -343,14 +367,14 @@ function openClip(id) {
   const track = $('#track');
   const posT = ev => { const r = track.getBoundingClientRect(); return Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * dur(); };
   let drag = false;
-  track.onmousedown = ev => { if (ev.target.closest('.mk')) return; drag = true; seek(posT(ev)); };
+  track.onmousedown = ev => { if (ev.target.closest('.mk')) return; drag = true; sprung.start(); seek(posT(ev)); };
   window.onmousemove = ev => {
     if (page !== 'player') return;
     const r = track.getBoundingClientRect(); const h = $('#hov');
     if (ev.clientY > r.top - 10 && ev.clientY < r.bottom && ev.clientX >= r.left && ev.clientX <= r.right) { h.style.display = 'block'; h.style.left = (ev.clientX - r.left) + 'px'; } else h.style.display = 'none';
     if (drag) seek(posT(ev));
   };
-  window.onmouseup = () => { drag = false; };
+  window.onmouseup = () => { if (drag) { drag = false; sprung.ende(); } };
   const jump = i => { seek(Math.max(0, evs[i].at - 2)); v.play(); };
   $$('.mk', el).forEach(m => m.onclick = () => jump(+m.dataset.i));
   $$('.evlist .chip', el).forEach(b => b.onclick = () => jump(+b.dataset.i));
@@ -377,6 +401,7 @@ function openClip(id) {
   title.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); title.blur(); } if (e.key === 'Escape') { title.textContent = c.title; title.blur(); } };
   title.onblur = finishRename;
   $('#rev').onclick = () => rw.reveal('clip', c.id);
+  $('#cshare').onclick = e => teilen(c.file, e.currentTarget);
   $('#cedit').onclick = () => openEditor('clip', c.id);
   renderPlayerCloud();
   $('#del').onclick = async () => {
@@ -388,8 +413,8 @@ function openClip(id) {
   document.onkeydown = e => {
     if (page !== 'player' || e.target.isContentEditable || e.target.tagName === 'INPUT') return;
     if (e.code === 'Space') { e.preventDefault(); toggle(); }
-    if (e.key === 'ArrowRight') seek(v.currentTime + 5);
-    if (e.key === 'ArrowLeft') seek(v.currentTime - 5);
+    if (e.key === 'ArrowRight') seek(sprung.t + 5);
+    if (e.key === 'ArrowLeft') seek(sprung.t - 5);
     if (e.key === 'Escape' && !document.fullscreenElement) go('clips');
   };
 }
@@ -400,7 +425,7 @@ function syncVoice(v, a, isOn) {
   const fix = () => { a.currentTime = v.currentTime; };
   v.addEventListener('play', () => { if (on()) { fix(); a.playbackRate = v.playbackRate; a.play().catch(() => {}); } });
   v.addEventListener('pause', () => a.pause());
-  v.addEventListener('seeked', () => { fix(); if (!v.paused && on()) a.play().catch(() => {}); });
+  v.addEventListener('seeked', () => { if (v.paused) return; fix(); if (!v.paused && on()) a.play().catch(() => {}); });
   v.addEventListener('ratechange', () => { a.playbackRate = v.playbackRate; });
   v.addEventListener('timeupdate', () => { if (!v.paused && on() && Math.abs(a.currentTime - v.currentTime) > .15) fix(); });
   return { set(onNow) { if (onNow && !v.paused) { fix(); a.play().catch(() => {}); } else a.pause(); } };
@@ -448,9 +473,10 @@ function renderShots() {
 function lightbox(id) {
   const s = S.library.shots.find(x => x.id === id); if (!s) return;
   const lb = $('#lightbox'); lb.hidden = false;
-  lb.innerHTML = `<div><img src="${s.url}"><div class="lb-bar"><button class="btn" id="lbr">${I('folder')}Im Ordner</button><button class="btn danger" id="lbd">${I('trash')}Löschen</button><button class="btn primary" id="lbc">Schließen</button></div></div>`;
+  lb.innerHTML = `<div><img src="${s.url}"><div class="lb-bar"><button class="btn" id="lbs">${I('export')}Teilen</button><button class="btn" id="lbr">${I('folder')}Im Ordner</button><button class="btn danger" id="lbd">${I('trash')}Löschen</button><button class="btn primary" id="lbc">Schließen</button></div></div>`;
   $('#lbc').onclick = () => lb.hidden = true;
   lb.onclick = e => { if (e.target === lb) lb.hidden = true; };
+  $('#lbs').onclick = e => teilen(s.file, e.currentTarget);
   $('#lbr').onclick = () => rw.reveal('shot', id);
   $('#lbd').onclick = async () => { S.library = await rw.remove('shot', id); lb.hidden = true; counts(); renderShots(); };
 }
@@ -802,10 +828,11 @@ function drawRecs() {
     <div class="card rcard" data-r="${r.id}">
       <div class="thumb" style="background-image:url('${r.thumbUrl || ''}')"><div class="play">${I('play')}</div><div class="dur">${fmtT(r.duration)}</div>${r.exports && r.exports.length ? `<div class="cb">${I('export')}${r.exports.length}</div>` : ''}</div>
       <div class="meta"><div class="ttl">${esc(r.title)}</div><div class="inf"><span>${fmtDate(r.created)}</span>·<span>${fmtSize(r.size || 0)}</span></div></div>
-      <div class="acts"><button class="btn primary" data-a="edit">${I('scissors')}Bearbeiten</button><button class="btn" data-a="dir">${I('folder')}</button><button class="btn danger" data-a="del">${I('trash')}</button></div>
+      <div class="acts"><button class="btn primary" data-a="edit">${I('scissors')}Bearbeiten</button><button class="btn" data-a="share" title="Teilen">${I('export')}</button><button class="btn" data-a="dir" title="Im Ordner">${I('folder')}</button><button class="btn danger" data-a="del">${I('trash')}</button></div>
     </div>`]), (c, id) => {
     c.querySelector('.thumb').onclick = () => openEditor('rec', id);
     c.querySelector('[data-a=edit]').onclick = () => openEditor('rec', id);
+    c.querySelector('[data-a=share]').onclick = e => teilen(S.library.recs.find(x => x.id === id).file, e.currentTarget);
     c.querySelector('[data-a=dir]').onclick = () => rw.reveal('rec', id);
     c.querySelector('[data-a=del]').onclick = async e => {
       const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = I('trash') + 'Sicher?'; return; }
@@ -829,11 +856,12 @@ function edSave() { clearTimeout(edSave._t); edSave._t = setTimeout(() => rw.edi
 function edPush() { edState.undo.push(JSON.stringify(edState.segs)); if (edState.undo.length > 60) edState.undo.shift(); }
 function edKeepLen() { return edState.segs.filter(s => s.on).reduce((a, s) => a + s.b - s.a, 0) / edState.speed; }
 function renderEditor() {
-  const el = $('#page-editor'), E = edState, it = E.it;
+  const el = $('#page-editor'), E = edState, it = E.it; videoWeg(el);
   el.innerHTML = `
     <div class="ed-top">
       <button class="btn backb" id="eback">${I('back')}</button>
       <div class="tt"><h1>${esc(it.title)}</h1><div class="pm">Editor · ${fmtT(it.duration)} Original · ${fmtSize(it.size || 0)}</div></div>
+      <button class="btn" id="eshare" title="Das Original teilen">${I('export')}Teilen</button>
       <button class="btn primary" id="eexp">${I('export')}Exportieren</button>
     </div>
     <div class="ed-stage"><video id="ev" src="${it.url}" preload="auto"></video>${it.voiceUrl ? `<audio id="evau" src="${it.voiceUrl}" preload="auto"></audio>` : ''}</div>
@@ -863,11 +891,12 @@ function renderEditor() {
       <div class="ed-exp" id="eexps"></div>
     </div>`;
   const v = $('#ev'); v.playbackRate = E.speed; v.muted = E.mute;
+  const sprung = ruhig(v, t => { $('#ecur').textContent = fmtT(t); edPlayhead(t); }); $('#eshare').onclick = e => teilen(it.file, e.currentTarget);
   $('#eback').onclick = () => go(E.kind === 'clip' ? 'clips' : 'recording');
   $('#epp').onclick = () => v.paused ? v.play() : v.pause();
   v.onplay = () => $('#epp').innerHTML = I('pause'); v.onpause = () => $('#epp').innerHTML = I('play');
   v.ontimeupdate = () => {
-    const t = v.currentTime; $('#ecur').textContent = fmtT(t); edPlayhead();
+    if (sprung.zieht) return; const t = v.currentTime; $('#ecur').textContent = fmtT(t); edPlayhead();
     if (!v.paused) { // gelöschte Teile beim Abspielen überspringen
       const sg = E.segs.find(s => t >= s.a && t < s.b);
       if (sg && !sg.on) { const nx = E.segs.find(s => s.on && s.a >= sg.b); if (nx) v.currentTime = nx.a; else v.pause(); }
@@ -902,28 +931,28 @@ function renderEditor() {
   const tAt = ev => { const r = tl.getBoundingClientRect(); return Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * it.duration; };
   tl.onmousedown = ev => {
     const h = ev.target.closest('.trim');
-    if (h) { edPush(); drag = h.dataset.t; return; }
-    drag = 'ph'; const t = tAt(ev); v.currentTime = t;
+    sprung.start(); if (h) { edPush(); drag = h.dataset.t; return; }
+    drag = 'ph'; const t = tAt(ev); sprung.zu(t);
     const i = E.segs.findIndex(s => t >= s.a && t <= s.b); E.sel = i; edDrawTl();
   };
   window.onmousemove = ev => {
     if (!drag || page !== 'editor') return;
     const t = tAt(ev);
-    if (drag === 'ph') { v.currentTime = t; return; }
+    if (drag === 'ph') { sprung.zu(t); return; }
     const kept = E.segs.filter(s => s.on); if (!kept.length) return;
-    if (drag === 'l') { const f = E.segs.find(s => s.on); f.a = Math.max(0, Math.min(t, f.b - 0.3)); v.currentTime = f.a; }
-    if (drag === 'r') { const l = [...E.segs].reverse().find(s => s.on); l.b = Math.min(it.duration, Math.max(t, l.a + 0.3)); v.currentTime = Math.max(0, l.b - 0.05); }
-    edDrawTl(); edSum();
+    if (drag === 'l') { const f = E.segs.find(s => s.on); f.a = Math.max(0, Math.min(t, f.b - 0.3)); sprung.zu(f.a); }
+    if (drag === 'r') { const l = [...E.segs].reverse().find(s => s.on); l.b = Math.min(it.duration, Math.max(t, l.a + 0.3)); sprung.zu(Math.max(0, l.b - 0.05)); }
+    if (!edDrawTl._r) edDrawTl._r = requestAnimationFrame(() => { edDrawTl._r = 0; if (page === 'editor') { edDrawTl(); edSum(); } });
   };
-  window.onmouseup = () => { if (drag && drag !== 'ph') edSave(); drag = null; };
+  window.onmouseup = () => { if (!drag) return; if (drag !== 'ph') edSave(); drag = null; sprung.ende(); };
   document.onkeydown = e => {
     if (page !== 'editor' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
     if (e.code === 'Space') { e.preventDefault(); v.paused ? v.play() : v.pause(); }
     else if (e.key === 's' || e.key === 'S') edSplit();
     else if (e.key === 'Delete' || e.key === 'Backspace') edDelete();
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') edUndo();
-    else if (e.key === 'ArrowRight') v.currentTime = Math.min(it.duration, v.currentTime + (e.shiftKey ? 5 : 1 / 30));
-    else if (e.key === 'ArrowLeft') v.currentTime = Math.max(0, v.currentTime - (e.shiftKey ? 5 : 1 / 30));
+    else if (e.key === 'ArrowRight') sprung.zu(Math.min(it.duration, sprung.t + (e.shiftKey ? 5 : 1 / 30)));
+    else if (e.key === 'ArrowLeft') sprung.zu(Math.max(0, sprung.t - (e.shiftKey ? 5 : 1 / 30)));
     else if (e.key === 'Escape') go(E.kind === 'clip' ? 'clips' : 'recording');
   };
 }
@@ -970,7 +999,7 @@ function edDrawTl() {
   h += `<div class="ph" id="eph"></div>`;
   tl.innerHTML = h; edPlayhead(); edWaveDraw();
 }
-function edPlayhead() { const v = $('#ev'), p = $('#eph'), q = $('#vph'); const x = v ? (v.currentTime / edState.it.duration * 100) + '%' : 0; if (v && p) p.style.left = x; if (v && q) q.style.left = x; }
+function edPlayhead(t) { const v = $('#ev'), p = $('#eph'), q = $('#vph'); const x = v ? ((t ?? v.currentTime) / edState.it.duration * 100) + '%' : 0; if (v && p) p.style.left = x; if (v && q) q.style.left = x; }
 function edSum() {
   const E = edState, el = $('#esum'); if (!el) return;
   const parts = E.segs.filter(s => s.on).length;
@@ -994,7 +1023,8 @@ function edExports() {
   const E = edState, box = $('#eexps'); if (!box) return;
   const it = ((E.kind === 'rec' ? S.library.recs : S.library.clips) || []).find(x => x.id === E.id) || E.it;
   const ex = it.exports || [];
-  box.innerHTML = ex.length ? ex.slice().reverse().map(x => `<div class="row">${I('export')}<b>Export · ${fmtT(x.duration)} · ${fmtSize(x.size || 0)}</b><span style="color:var(--dim)">${fmtDate(x.created)}</span><button class="btn" data-f="${esc(x.file)}">${I('folder')}Zeigen</button></div>`).join('') : '';
+  box.innerHTML = ex.length ? ex.slice().reverse().map(x => `<div class="row">${I('export')}<b>Export · ${fmtT(x.duration)} · ${fmtSize(x.size || 0)}</b><span style="color:var(--dim)">${fmtDate(x.created)}</span><button class="btn" data-t="${esc(x.file)}">${I('export')}Teilen</button><button class="btn" data-f="${esc(x.file)}">${I('folder')}Zeigen</button></div>`).join('') : '';
+  $$('[data-t]', box).forEach(b => b.onclick = () => teilen(b.dataset.t, b));
   $$('[data-f]', box).forEach(b => b.onclick = () => rw.revealFile(b.dataset.f));
 }
 async function edExport() {
@@ -1005,7 +1035,7 @@ async function edExport() {
   const r = await rw.editor.export(E.kind, E.id, { segments: E.segs, speed: E.speed, mute: E.mute, height: E.height, voice: E.it.voiceUrl && E.voice.on ? { vol: E.voice.vol } : null });
   if (!r.ok) { ov.remove(); return toast('Export fehlgeschlagen: ' + r.error, 5000); }
   ov.querySelector('.box').innerHTML = `<div class="bring"><svg viewBox="0 0 120 120" width="120" height="120"><circle cx="60" cy="60" r="54" fill="none" stroke="#fff" stroke-width="6" style="filter:drop-shadow(0 0 8px #fff)"/></svg><b style="font-size:40px">✓</b></div><h3>Exportiert!</h3><p>${fmtT(r.data.duration)} · ${fmtSize(r.data.size)}</p><div style="display:flex;gap:8px;justify-content:center"><button class="btn" id="xshow">${I('folder')}Im Ordner zeigen</button><button class="btn primary" id="xok">Fertig</button></div>`;
-  $('#xshow').onclick = () => rw.revealFile(r.data.file);
+  $('#xshow').onclick = () => rw.revealFile(r.data.file); { const b = document.createElement('button'); b.className = 'btn'; b.innerHTML = I('export') + 'Teilen'; b.onclick = () => teilen(r.data.file, b); $('#xshow').before(b); }
   $('#xok').onclick = () => { ov.remove(); edExports(); };
   S.library = (await rw.state()).library; edExports();
 }

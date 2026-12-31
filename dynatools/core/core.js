@@ -120,7 +120,16 @@ function open(id) {
     layout(); push();
   } finally { opening = false; }
 }
+// ---------- Teilen: jede App sagt in dyna.json (share), welche Dateien sie annimmt ----------
+const passt = (a, files) => { const s = a.info.share; return !!s && files.length > 0 && files.every(f => new RegExp('\\.(?:' + s.ext + ')$', 'i').test(f)); };
+const ziele = (von, files) => list().filter(a => a.id !== von && hub.setup && !need(a) && !a.busy && passt(a, files) && (!a.info.share.live || a.m && a.m.kann && a.m.kann())).map(a => ({ id: a.id, name: a.info.name, text: a.info.share.text, icon: icon(a) }));
+async function teile(id, files) {
+  files = files.filter(f => typeof f === 'string' && fs.existsSync(f) && fs.statSync(f).isFile()); const a = apps.get(id); if (!files.length) throw Error('Die Datei gibt es nicht mehr'); if (!a || !passt(a, files)) throw Error('Das geht mit dieser Datei nicht');
+  if (a.state !== 'on') activate(id); const live = a.info.share.live; if (!live) open(id); for (let i = 0; i < 100 && !(a.m && a.m.nimmt && (live || emb(id) && emb(id).ready)); i++) await new Promise(r => setTimeout(r, 100)); if (!a.m || !a.m.nimmt) throw Error(a.info.name + ' antwortet nicht');
+  if (!live && !emb(id).isVisible()) open(id); return a.m.nimmt(files);
+}
 shim.setHost({
+  ziele, teile, kopiere: files => require('./datei').kopiere(files),
   theme, themeCss: () => fs.readFileSync(path.join(__dirname, 'theme.css'), 'utf8'),
   win: () => win, visible: id => !!win && win.isVisible() && cur === id, hide: () => win.hide(), choice: id => L(id).choice,
   attach: e => win.contentView.addChildView(e.view), detach: e => { try { win.contentView.removeChildView(e.view); } catch {} },
@@ -215,6 +224,8 @@ ipcMain.on('hub:do', (e, a, x, y) => {
 
 app.on('second-instance', (_e, argv) => { if (argv.includes('--hidden')) return; const f = FROM(argv); if (f && hub.setup) return from(f); if (f) { hub.from = f; write(HUB, hub); } const a = argv.find(x => x.startsWith('--app=')); open(a ? a.slice(6) : null); });
 app.on('window-all-closed', () => {}); app.on('before-quit', () => { quitting = true; });
+// Manche Grafikkarten zeigen Videos über eine eigene Ebene, die bei mehreren Monitoren hängen bleibt: Bild steht, Ton läuft weiter
+app.commandLine.appendSwitch('disable-direct-composition-video-overlays');
 process.on('uncaughtException', e => console.log('[fehler]', e.stack)); process.on('unhandledRejection', e => console.log('[fehler]', e && e.stack || e));
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null); scan(); saveLink();

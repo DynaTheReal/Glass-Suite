@@ -365,7 +365,10 @@ const RUN_EXT = ['.exe', '.msi', '.bat', '.cmd', '.com', '.scr', '.ps1', '.vbs',
 const PACK_EXT = ['.zip', '.tar', '.tgz', '.tar.gz'], TXT_EXT = ['.txt', '.md', '.json', '.csv', '.log', '.ini', '.xml', '.yml', '.yaml', '.html', '.css', '.py', '.lua'];
 const AUD_EXT = ['.mp3', '.wav', '.m4a', '.ogg', '.flac', '.aac', '.opus', '.wma'];
 const extn = f => /\.tar\.gz$/i.test(f.name) ? '.tar.gz' : path.extname(f.name).toLowerCase();
-function actionsFor(f) {
+const HUBT = typeof DYNA !== 'undefined' && DYNA.nimm ? DYNA : null;
+if (HUBT) HUBT.nimm(files => { showMain(); mainWin.webContents.send('add-files', files.map(info)); });
+function actionsFor(f) { const l = actionsFor0(f); if (HUBT && l.length && !/\.(exe|msi|apk)$/i.test(f.path)) for (const z of HUBT.ziele([f.path])) l.push(['an:' + z.id, z.text]); return l; }
+function actionsFor0(f) {
   const e = extn(f), save = ['save', 'In Downloads speichern'], dir = ['explorer', 'Im Explorer zeigen'], as = ['saveas', 'Speichern unter …'], cp = ['copyfile', 'Datei kopieren'];
   if (!fs.existsSync(f.path)) return [];
   if (e === '.exe' || e === '.msi') return [['run', (e === '.exe' ? 'EXE' : 'Installer') + ' herunterladen und ausführen'], ['save', 'Nur herunterladen'], dir, as, cp];
@@ -424,6 +427,7 @@ ipcMain.handle('drop-act', async (e, id, i, a) => {
     if (a === 'all') { let n = 0; for (const x of d.files) if (fs.existsSync(x.path)) { await toDownloads(x); n++; } return { ok: n + ' Dateien in Downloads gespeichert', close: true }; }
     if (!fs.existsSync(f.path)) return { err: 'Die Datei wurde verschoben oder gelöscht.' };
     if (!actionsFor(f).some(x => x[0] === a)) return { err: 'Das geht mit dieser Datei nicht.' };
+    if (a.startsWith('an:')) { HUBT.teile(a.slice(3), [f.path]).catch(() => {}); return { ok: 'Geöffnet', close: true }; }
     if (a === 'open') return await opened(f.path, 'Geöffnet');
     if (a === 'run') return await opened(await toDownloads(f), 'In Downloads gespeichert und gestartet');
     if (a === 'save') { await toDownloads(f); return { ok: 'In Downloads gespeichert', close: true }; }
@@ -441,7 +445,7 @@ ipcMain.handle('drop-act', async (e, id, i, a) => {
       await clipWriteImage(img); return { ok: 'Bild kopiert, mit Strg + V einfügen', close: true };
     }
     if (a === 'copytext') { if (f.size > 5e6) return { err: 'Der Text ist zu groß zum Kopieren.' }; await clipboard.writeText(fs.readFileSync(f.path, 'utf8').replace(/^\ufeff/, '')); return { ok: 'Text kopiert', close: true }; }
-    if (a === 'copyfile') { await psRun('Set-Clipboard -LiteralPath $env:GD_FILE', f.path); return { ok: 'Datei kopiert, mit Strg + V einfügen', close: true }; }
+    if (a === 'copyfile') { if (HUBT) await HUBT.kopiere([f.path]); else await psRun('Set-Clipboard -LiteralPath $env:GD_FILE', f.path); return { ok: 'Datei kopiert, mit Strg + V einfügen', close: true }; }
     if (a === 'unzip') {
       const out = freeName(app.getPath('downloads'), f.name.replace(/(\.tar)?\.[^.]+$/i, '') || 'Entpackt'); fs.mkdirSync(out, { recursive: true });
       const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';

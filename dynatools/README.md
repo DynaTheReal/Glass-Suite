@@ -71,3 +71,10 @@ Kern 1.5.0: Feedback in den Einstellungen (`core/feedback.js`). Der Text wird mi
 Jarvis 1.12.0: unsicher Gehörtes wird mit einer zweiten Erkennung geprüft statt verworfen. Kleine KIs bekommen nur passende Werkzeuge (`waehle()`, Groq erlaubt kostenlos 8000 Tokens pro Minute), schwere Fragen gehen an die besseren Modelle mit mehr Denkzeit (`denk`).
 Jarvis 1.13.0: Hinhören mit NVIDIA-Karte (`gpuLaden()` in `stt.js`, offizielles whisper.cpp v1.8.4 CUDA, sha256 geprüft, 457 MB auf Knopfdruck). Ist sie da, hört sie zuerst, sonst Groq, Gemini, dann CPU (mit kleinerem `audio_ctx`). `zeigen` und `point` arbeiten in dem Fenster, das er nennt (`holVor()`). Bildschirmfotos gehen sofort auf.
 Kern 1.5.1: Der Postfach-Schlüssel wird auch im laufenden Betrieb gefunden, sobald die Einstellungen offen sind.
+
+## Teilen zwischen den Apps (Kern 1.6.0)
+
+- In `dyna.json` steht unter `share`, welche Dateiendungen eine App annimmt und wie der Menüpunkt heißt (`live: true` = nur wenn gerade möglich, z.B. Freund verbunden).
+- Im Modul: `DYNA.nimm(dateien => …, kann?)` nimmt an, `DYNA.ziele([datei])` listet die Ziele, `DYNA.teile(id, [datei])` schickt, `DYNA.kopiere([datei])` legt sie wie Strg+C in die Zwischenablage (`core/datei.js`, ohne PowerShell). Ohne DynaTools gibt es das alles nicht, die Apps müssen auch dann laufen.
+
+Rewind 1.9.0: `ruhig()` in `ui/app.js` lässt beim Ziehen am Balken nur einen Sprung zur Zeit zu und stößt ein stehendes Bild neu an (steht als `[player]` in Rewind-Diagnose.txt). `videoWeg()` schließt alte Videos wirklich. Der Kern schaltet Video-Ebenen (MPO) ab.

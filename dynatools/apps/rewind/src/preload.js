@@ -52,6 +52,8 @@ contextBridge.exposeInMainWorld('rw', {
     save: (kind, id, edit) => ipcRenderer.invoke('editor:save', kind, id, edit),
     export: (kind, id, opts) => ipcRenderer.invoke('editor:export', kind, id, opts),
   },
+  share: { targets: f => ipcRenderer.invoke('share:targets', f), to: (id, f) => ipcRenderer.invoke('share:to', id, f), copy: f => ipcRenderer.invoke('share:copy', f) },
+  playerLog: t => ipcRenderer.send('player:log', t),
   revealFile: f => ipcRenderer.invoke('file:reveal', f),
   // capture window
   captureCfg: () => ipcRenderer.invoke('capture:cfg'),

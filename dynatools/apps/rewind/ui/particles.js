@@ -23,6 +23,7 @@ window.Particles = function (canvas, opts = {}) {
     };
   }
   function frame() {
+    if (!W || !H || document.hidden) { raf = 0; setTimeout(() => { resize(); raf = requestAnimationFrame(frame); }, 1500); return; }
     ctx.clearRect(0, 0, W, H);
     for (const p of ps) {
       p.x += p.vx; p.y += p.vy; p.tw += 0.02;
