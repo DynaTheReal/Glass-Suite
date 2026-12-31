@@ -114,12 +114,18 @@
    ]
   },
   "jarvis": {
-   "version": "1.33.0",
-   "file": "jarvis-1.33.0.dyna",
-   "size": 6252771,
-   "sha256": "8d23a38c2413840752d665b848e3e2aaae6325a42c5133e621359cdc0417b9ff",
+   "version": "1.33.1",
+   "file": "jarvis-1.33.1.dyna",
+   "size": 6253741,
+   "sha256": "91354b583e66d8bb5896f8929f2493a0f2922c335c52f457b6ac1e79bbb550b3",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.33.1",
+     "l": [
+      "Redest du dazwischen, vergisst Jarvis den Auftrag nicht mehr und macht genau dort weiter"
+     ]
+    },
     {
      "v": "1.33.0",
      "l": [
@@ -156,14 +162,6 @@
       "Echte Logos von Claude, ChatGPT, Groq, Gemini und OpenRouter",
       "Limit von Claude und ChatGPT steht direkt dabei",
       "Neue Bewertung mit Sternen"
-     ]
-    },
-    {
-     "v": "1.29.0",
-     "l": [
-      "Einstellungen komplett neu gestaltet",
-      "Großer Knopf „API-Key hinzufügen“ mit Groq, Gemini, OpenRouter, Claude und ChatGPT",
-      "Sterne zeigen, wie klug und wie schnell jede KI ist"
      ]
     }
    ]

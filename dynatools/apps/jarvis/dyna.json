@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.33.0",
+ "version": "1.33.1",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,12 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.33.1",
+   "l": [
+    "Redest du dazwischen, vergisst Jarvis den Auftrag nicht mehr und macht genau dort weiter"
+   ]
+  },
   {
    "v": "1.33.0",
    "l": [
