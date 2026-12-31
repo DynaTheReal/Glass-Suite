@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline' file:;connect-src wss: ws://127.0.0.1:*"><script src="../lib/mqtt.min.js"></script><script src="../lib/kern.js"></script><script>
+// Unsichtbar: hält die Verbindung zum Handy und streamt den Bildschirm. Läuft nur, wenn ein Handy verbunden ist.
+let N=null,ich=null,K=new Map(),P=new Map(),codeZu=null;const lg=x=>J.send('f-log',String(x).slice(0,200));
+const start=o=>{if(N)return;ich=o.ich;N=new Kern.Netz({srv:o.srv,on:v=>J.send('f-da',N&&N.da()),log:lg});N.start()};
+async function dazu(d){if(K.has(d.id))K.get(d.id).zu();K.set(d.id,await Kern.kanal(N,d.geheim,'pc',o=>o.t==='rtc'?rtc(d.id,o.d):J.send('f-msg',{id:d.id,o})))}
+J.on('f-start',async o=>{start(o);for(const d of o.dev)await dazu(d);J.send('f-bereit')});J.on('f-dazu',dazu);J.on('f-weg',id=>{const k=K.get(id);if(k){k.zu();K.delete(id)}aus(id)});
+J.on('f-raus',({id,o,leicht})=>{for(const[k,v]of K)if(!id||id===k)v.raus(o,leicht)});
+J.on('f-code',async c=>{if(codeZu){codeZu();codeZu=null}if(c)try{codeZu=await Kern.warte(N,c,ich,d=>J.send('f-neu',d))}catch(e){lg('Code: '+e.message)}});
+// Bildschirm live
+const aus=id=>{const p=P.get(id);if(!p)return;P.delete(id);p.pc.close();p.s&&p.s.getTracks().forEach(t=>t.stop());J.send('f-live',{id,an:false})};
+async function bild(quelle){const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{mandatory:{chromeMediaSource:'desktop',chromeMediaSourceId:quelle,maxWidth:1920,maxHeight:1200,maxFrameRate:30}}});s.getVideoTracks()[0].contentHint='detail';return s}
+async function rtc(id,d){try{if(d.offer){aus(id);const pc=new RTCPeerConnection(Kern.RTC),p={pc,ice:[]};P.set(id,p);const k=K.get(id);pc.onicecandidate=e=>e.candidate&&k.raus({t:'rtc',d:{ice:e.candidate.toJSON()}});let tot;pc.onconnectionstatechange=()=>{const s=pc.connectionState;clearTimeout(tot);if(s==='connected')J.send('f-live',{id,an:true});else if(s==='failed'||s==='closed')P.get(id)===p&&aus(id);else if(s==='disconnected')tot=setTimeout(()=>P.get(id)===p&&aus(id),8000)};
+pc.ondatachannel=e=>{e.channel.onmessage=async m=>{let x;try{x=JSON.parse(m.data)}catch{return}if(x.mon!=null){const q=await J.ask('f-quelle',x.mon);if(q&&P.get(id)===p){const s=await bild(q.id).catch(()=>null);if(s){const alt=p.s;p.s=s;await p.v.replaceTrack(s.getVideoTracks()[0]);alt&&alt.getTracks().forEach(t=>t.stop());e.channel.send(JSON.stringify({mon:q.nr,name:q.name}))}}}else J.send('f-in',{id,x})}};
+const q=await J.ask('f-quelle',d.mon??-1);if(!q)throw Error('kein Bildschirm');p.s=await bild(q.id);if(P.get(id)!==p)return p.s.getTracks().forEach(t=>t.stop());await pc.setRemoteDescription(d.offer);const t=pc.getTransceivers().find(t=>t.receiver.track.kind==='video');t.direction='sendonly';p.v=t.sender;await p.v.replaceTrack(p.s.getVideoTracks()[0]);await pc.setLocalDescription();const s=p.v.getParameters();if(s.encodings&&s.encodings[0]){s.encodings[0].maxBitrate=7e6;s.degradationPreference='maintain-resolution';p.v.setParameters(s).catch(()=>{})}await k.raus({t:'rtc',d:{answer:pc.localDescription.toJSON(),mon:q.nr,name:q.name}});p.ok=true;for(const c of p.ice)pc.addIceCandidate(c).catch(()=>{})}
+else if(d.ice){const p=P.get(id);if(p)p.ok?p.pc.addIceCandidate(d.ice).catch(()=>{}):p.ice.push(d.ice)}else if(d.ende)aus(id)}catch(e){lg('Bildschirm: '+e.message);aus(id)}}
+J.send('f-da',false);J.send('f-los')
+</script>

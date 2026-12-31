@@ -1,0 +1,1 @@
+const c = require('crypto'), A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; module.exports = () => { let s = ''; for (let i = 0; i < 9; i++) s += A[c.randomInt(31)]; return s.replace(/(...)(?=.)/g, '$1-'); };
