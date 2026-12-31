@@ -79,3 +79,4 @@ Kern 1.5.1: Der Postfach-Schlüssel wird auch im laufenden Betrieb gefunden, sob
 
 Rewind 1.9.0: `ruhig()` in `ui/app.js` lässt beim Ziehen am Balken nur einen Sprung zur Zeit zu und stößt ein stehendes Bild neu an (steht als `[player]` in Rewind-Diagnose.txt). `videoWeg()` schließt alte Videos wirklich. Der Kern schaltet Video-Ebenen (MPO) ab.
 - **Jarvis 1.15.0:** „Hey Jarvis“ (`wach.js`, Modell in `src/kws`), Blatt-Fenster für PDF/Grafik/Foto (`blatt.js`, `doku.js`), Lernhilfe, PC-Doktor, Wächter, Plan für kleine KIs.
+- **Kern 1.7.0, neues Setup:** `show/` läuft während der Installation (`DynaTools.exe --setup-show=<ordner>`, liest `p.txt`), `build/teile.js` teilt die Dateien auf. Das Grundgerüst aktualisiert sich selbst: `basis.json` {nr,url,size,sha256} anlegen, wenn `base` in package.json steigt (Setup vorher als Release hochladen).

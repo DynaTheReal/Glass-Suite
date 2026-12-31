@@ -1,5 +1,7 @@
 // Startet den neuesten Kern: mitgeliefert oder per Update geladen. Stürzt ein Update ab, wird es übersprungen.
 const { app } = require('electron');
+const show = process.argv.find(a => a.startsWith('--setup-show='));
+if (show) { require('./show/show.js')(show.slice(13)); return; }   // läuft nur während der Installation
 const fs = require('fs'), path = require('path');
 app.setName('DynaTools');
 if (process.env.DT_DATA) app.setPath('userData', path.join(process.env.DT_DATA, 'DynaTools'));

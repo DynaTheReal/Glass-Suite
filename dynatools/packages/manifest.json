@@ -1,10 +1,10 @@
 {
  "apps": {
   "core": {
-   "version": "1.6.0",
-   "file": "core-1.6.0.dyna",
-   "size": 329957,
-   "sha256": "4b56650bf0c5624c13edebd232f85366d6500a51e49a6c652cf9b4467fce450e",
+   "version": "1.7.0",
+   "file": "core-1.7.0.dyna",
+   "size": 331277,
+   "sha256": "d61935d8cb646bce5c8d412e77b682f255bfebf5d0126c46306b53f5940be9f5",
    "needs": 1
   },
   "glassdrop": {

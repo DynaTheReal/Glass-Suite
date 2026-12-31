@@ -166,7 +166,7 @@ async function check(loud) {
         if ((p.needs || 1) > myBase) { needBase = true; continue; }
         f[id] = p;
       }
-      found = f;
+      found = f; basis = m.basis && m.basis.nr > myBase ? m.basis : null; if (basis && autoAn()) basisHolen();
     }
   } catch (e) { checkErr = e.message; console.log('[update]', e.message); } finally { checking = false; if (loud || JSON.stringify([found, needBase, checkErr]) !== before) push(); }
   if (loud || autoAn()) auto(loud);
@@ -188,6 +188,16 @@ async function auto(hand) {
     for (const id of Object.keys(found)) { if ((fails[id] || { t: 0 }).t > Date.now()) { left = true; continue; } if (id !== 'core' && !sofort && (!pause(20) || await busy(apps.get(id)))) { left = true; continue; } await applyUpd(id); }
     if (coreNew) { let b = !sofort && !pause(120); if (!sofort) for (const a of apps.values()) if (a.busy || await busy(a)) b = true; if (b) left = true; else return restart(); }
   } finally { autoRun = false; sofort = false; if (waiting !== left) { waiting = left; push(); } if (left) autoT = setTimeout(() => auto(hand), 10000); }
+}
+// Auch das Grundgerüst kommt von allein: im Hintergrund laden, still installieren, wenn er 5 Minuten nichts macht, danach läuft alles weiter
+let basis = null, basisF = '', basisT = null, basisBis = 0, basisLaeuft = false;
+async function basisHolen() {
+  if (basisLaeuft || basisF || basisBis > Date.now()) return; basisLaeuft = true; const b = basis;
+  try { basisF = await upd.fetchBasis(b); console.log('[update] Grundgerüst geladen', b.nr); clearInterval(basisT); basisT = setInterval(basisRein, 30000); basisRein(); } catch (e) { basisBis = Date.now() + 3600e3; console.log('[update] Grundgerüst:', e.message); } finally { basisLaeuft = false; }
+}
+let basisJetzt = false; async function basisRein(hand) {
+  if (!basisF || basisJetzt || quitting) return; if (!hand) { if (!autoAn() || sichtbar() || !pause(300)) return; for (const a of apps.values()) if (a.busy || await busy(a)) return; }
+  basisJetzt = true; clearInterval(basisT); console.log('[update] Grundgerüst wird installiert'); if (process.platform !== 'win32') return; const c = require('child_process').spawn(basisF, ['/S', '/NEUSTART'], { detached: true, stdio: 'ignore' }); c.on('error', e => { basisJetzt = false; basisF = ''; basisBis = Date.now() + 6 * 3600e3; console.log('[update] Grundgerüst:', e.message); }); c.unref();
 }
 function restart() { app.relaunch({ args: [...process.argv.slice(1).filter(v => v !== '--hidden' && !/^--(app|from)=/.test(v)), win.isVisible() ? '--app=' + cur : '--hidden'] }); quit(); }
 async function applyUpd(id) {

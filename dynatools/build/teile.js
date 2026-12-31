@@ -1,0 +1,6 @@
+// Teilt die Dateien für das Setup auf: erst die Laufzeit, dann alles andere in kleinen Gruppen mit Fortschritt
+const fs=require('fs'),path=require('path'),S=process.argv[2],out=process.argv[3],w=(d,o=[])=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);e.isDirectory()?w(p,o):o.push(p)}return o},r=p=>path.relative(S,p),win=p=>p.split('/').join('\\').replace(/\$/g,'$$$$');
+const all=w(S),app='resources/app/',vor=all.filter(p=>{const x=r(p);return!x.startsWith('resources/')||x===app+'main.js'||x===app+'package.json'||x.startsWith(app+'show/')||x===app+'core/img/dyna.png'}),rest=all.filter(p=>!vor.includes(p)).sort();
+const zeile=l=>{let d=null,o='';for(const p of l){const k=path.dirname(r(p));if(k!==d){d=k;o+=`SetOutPath "$INSTDIR${k==='.'?'':'\\'+win(k)}"\n`}o+=`File "${p.replace(/\$/g,'$$$$')}"\n`}return o};
+const g=p=>fs.statSync(p).size+20000,sum=rest.reduce((a,p)=>a+g(p),0);let n=0,a=[],s=0,o='!macro TEILE_VOR\n'+zeile(vor)+'!macroend\n!macro TEILE_REST\n';for(const p of rest){a.push(p);s+=g(p);n+=g(p);if(s>sum/60||p===rest[rest.length-1]){o+=zeile(a)+`!insertmacro STAND ${Math.min(99,Math.round(3+n/sum*96))}\n`;a=[];s=0}}
+fs.writeFileSync(out,o+'!macroend\n');console.log('Setup-Teile:',vor.length,'+',rest.length);

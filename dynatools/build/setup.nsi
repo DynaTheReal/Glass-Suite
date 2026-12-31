@@ -27,8 +27,29 @@ VIAddVersionKey /LANG=1031 "LegalCopyright" "DynaTheReal"
 LoadLanguageFile "${NSISDIR}\Contrib\Language files\German.nlf"
 !define RUN "Software\Microsoft\Windows\CurrentVersion\Run"
 !define UNK "Software\Microsoft\Windows\CurrentVersion\Uninstall\${NAME}"
+!ifdef TEILE
+!define W 760
+!define H 470
+!define BX 456
+!define BY 350
+!define BW 252
+!define BH 58
+!define PX 52
+!define PY 384
+!define PW 656
+!include "${TEILE}"
+!else
 !define W 620
 !define H 420
+!define BX 190
+!define BY 314
+!define BW 240
+!define BH 52
+!define PX 120
+!define PY 338
+!define PW 380
+!endif
+!include FileFunc.nsh
 Var IMG
 Var BTN
 Page custom pgStart
@@ -90,11 +111,11 @@ Function pgStart
   ${NSD_CreateBitmap} 0 0 ${W} ${H} ""
   Pop $1
   ${NSD_SetImage} $1 "$PLUGINSDIR\a.bmp" $IMG
-  ${NSD_CreateBitmap} 190 314 240 52 ""
+  ${NSD_CreateBitmap} ${BX} ${BY} ${BW} ${BH} ""
   Pop $2
   ${NSD_SetImage} $2 "$PLUGINSDIR\k.bmp" $BTN
   ${NSD_OnClick} $2 go
-  System::Call "user32::SetWindowPos(p r2, p 0, i 190, i 314, i 240, i 52, i 0x10)"
+  System::Call "user32::SetWindowPos(p r2, p 0, i ${BX}, i ${BY}, i ${BW}, i ${BH}, i 0x10)"
   nsDialogs::Show
 FunctionEnd
 Function go
@@ -113,6 +134,8 @@ Function pgInst
   ShowWindow $1 0
   GetDlgItem $1 $0 1006
   ShowWindow $1 0
+  GetDlgItem $1 $0 1038
+  ShowWindow $1 0
   System::Call "user32::CreateWindowEx(i 0, t 'STATIC', t '', i 0x5400000E, i 0, i 0, i ${W}, i ${H}, p r0, p 0, p 0, p 0) p .r2"
   System::Call "user32::LoadImage(p 0, t '$PLUGINSDIR\b.bmp', i 0, i 0, i 0, i 0x10) p .r3"
   SendMessage $2 0x172 0 $3
@@ -127,35 +150,35 @@ Function pgInst
   System::Call "user32::SetWindowLong(p r1, i -16, i r4)"
   SendMessage $1 0x2001 0 0x261C16
   SendMessage $1 0x409 0 0xFF9658
-  System::Call "user32::SetWindowPos(p r1, p 0, i 120, i 338, i 380, i 8, i 0x30)"
+  System::Call "user32::SetWindowPos(p r1, p 0, i ${PX}, i ${PY}, i ${PW}, i 8, i 0x30)"
 FunctionEnd
 !macro STOP
   nsExec::Exec 'taskkill /F /T /IM ${NAME}.exe'
   Pop $0
   Sleep 700
 !macroend
+!macro SCHREIB N
+  FileOpen $R1 "$PLUGINSDIR\p.neu" w
+  FileWrite $R1 "${N}"
+  FileClose $R1
+  Delete "$PLUGINSDIR\p.txt"
+  Rename "$PLUGINSDIR\p.neu" "$PLUGINSDIR\p.txt"
+!macroend
+; Fortschritt an die Show geben. Ist sie zu sehen, verschwindet das kleine Fenster.
+!macro STAND N
+  !insertmacro SCHREIB ${N}
+  ${If} $R2 != 1
+  ${AndIf} ${FileExists} "$PLUGINSDIR\bereit"
+    StrCpy $R2 1
+    ShowWindow $HWNDPARENT 0
+  ${EndIf}
+!macroend
 Section
+  StrCpy $R2 0
   !insertmacro STOP
   RMDir /r "$INSTDIR\resources"
   SetOutPath "$INSTDIR"
   SetOverwrite try
-  File /r "${SRC}/*"
-  WriteUninstaller "$INSTDIR\${UNEXE}"
-  CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\${NAME}.exe"
-  !ifdef DESKTOP
-    CreateShortcut "$DESKTOP\${NAME}.lnk" "$INSTDIR\${NAME}.exe"
-  !endif
-  WriteRegStr HKCU "${UNK}" "DisplayName" "${NAME}"
-  WriteRegStr HKCU "${UNK}" "DisplayVersion" "${VER}"
-  WriteRegStr HKCU "${UNK}" "Publisher" "DynaTheReal"
-  WriteRegStr HKCU "${UNK}" "DisplayIcon" "$INSTDIR\${NAME}.exe"
-  WriteRegStr HKCU "${UNK}" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "${UNK}" "UninstallString" '"$INSTDIR\${UNEXE}"'
-  WriteRegStr HKCU "${UNK}" "QuietUninstallString" '"$INSTDIR\${UNEXE}" /S'
-  WriteRegDWORD HKCU "${UNK}" "NoModify" 1
-  WriteRegDWORD HKCU "${UNK}" "NoRepair" 1
-  WriteRegDWORD HKCU "${UNK}" "EstimatedSize" ${KB}
-  ; "DynaTools-Setup-Rewind.exe" von der Rewind-Website: DynaTools startet mit der Einrichtung von Rewind
   StrCpy $9 ""
   !ifdef DESKTOP
     !macro FROM N ID
@@ -172,8 +195,61 @@ Section
     ClearErrors
     !insertmacro FROM "Setup-GlassLink" "glasslink"
   !endif
-  IfSilent +2
-  Exec '"$INSTDIR\${NAME}.exe"$9'
+  !ifdef TEILE
+    !insertmacro TEILE_VOR
+    ${IfNot} ${Silent}
+      !insertmacro SCHREIB 2
+      SetOutPath "$INSTDIR"
+      Exec '"$INSTDIR\${NAME}.exe" "--setup-show=$PLUGINSDIR"$9'
+    ${EndIf}
+    !insertmacro TEILE_REST
+    SetOutPath "$INSTDIR"
+  !else
+    File /r "${SRC}/*"
+  !endif
+  WriteUninstaller "$INSTDIR\${UNEXE}"
+  CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\${NAME}.exe"
+  !ifdef DESKTOP
+    CreateShortcut "$DESKTOP\${NAME}.lnk" "$INSTDIR\${NAME}.exe"
+  !endif
+  WriteRegStr HKCU "${UNK}" "DisplayName" "${NAME}"
+  WriteRegStr HKCU "${UNK}" "DisplayVersion" "${VER}"
+  WriteRegStr HKCU "${UNK}" "Publisher" "DynaTheReal"
+  WriteRegStr HKCU "${UNK}" "DisplayIcon" "$INSTDIR\${NAME}.exe"
+  WriteRegStr HKCU "${UNK}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${UNK}" "UninstallString" '"$INSTDIR\${UNEXE}"'
+  WriteRegStr HKCU "${UNK}" "QuietUninstallString" '"$INSTDIR\${UNEXE}" /S'
+  WriteRegDWORD HKCU "${UNK}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNK}" "NoRepair" 1
+  WriteRegDWORD HKCU "${UNK}" "EstimatedSize" ${KB}
+  ; "DynaTools-Setup-Rewind.exe" von der Rewind-Website: DynaTools startet mit der Einrichtung von Rewind
+  ${If} ${Silent}
+    ; stilles Update aus der App heraus: danach unsichtbar wieder starten
+    ${GetParameters} $8
+    ClearErrors
+    ${GetOptions} $8 "/NEUSTART" $7
+    ${IfNot} ${Errors}
+      Exec '"$INSTDIR\${NAME}.exe" --hidden'
+    ${EndIf}
+  ${Else}
+    StrCpy $R4 0
+    !ifdef TEILE
+      !insertmacro STAND 100
+      ; bis zu 8 Sekunden warten, bis die Show übernommen hat. Sie startet dann die App.
+      ${For} $R3 1 40
+        ${If} ${FileExists} "$PLUGINSDIR\gelesen"
+          StrCpy $R4 1
+          ${ExitFor}
+        ${EndIf}
+        Sleep 200
+      ${Next}
+    !endif
+    ${If} $R4 != 1
+      nsExec::Exec 'taskkill /F /IM ${NAME}.exe'
+      Pop $0
+      Exec '"$INSTDIR\${NAME}.exe"$9'
+    ${EndIf}
+  ${EndIf}
 SectionEnd
 Section Uninstall
   !insertmacro STOP

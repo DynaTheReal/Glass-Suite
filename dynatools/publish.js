@@ -8,4 +8,6 @@ for(const[id,dir]of src){if(only.length&&!only.includes(id))continue;const i=JSO
  const files={};(function w(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){if(['node_modules','mobile','.git'].includes(e.name)&&d===dir&&!(e.name==='mobile'))continue;const p=path.join(d,e.name);e.isDirectory()?w(p):files[path.relative(dir,p).split(path.sep).join('/')]=fs.readFileSync(p).toString('base64')}})(dir);
  const b=zlib.gzipSync(JSON.stringify({id,version:i.version,files}),{level:9}),file=`${id}-${i.version}.dyna`;for(const f of fs.readdirSync(out))if(f.startsWith(id+'-')&&f.endsWith('.dyna'))fs.rmSync(path.join(out,f));
  fs.writeFileSync(path.join(out,file),b);m.apps[id]={version:i.version,file,size:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex'),needs:i.needs||1};console.log(id,i.version,(b.length/1e6).toFixed(2)+' MB')}
+// Neues Grundgerüst: basis.json {nr,url,size,sha256}, nr = "base" aus package.json. Die Setup-Datei muss vorher als Release hochgeladen sein.
+try{m.basis=JSON.parse(fs.readFileSync(path.join(D,'basis.json'),'utf8'))}catch{delete m.basis}
 fs.writeFileSync(mf,JSON.stringify(m,null,1)+'\n');

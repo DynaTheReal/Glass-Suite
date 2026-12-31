@@ -1,0 +1,1 @@
+const { contextBridge, ipcRenderer } = require('electron'); contextBridge.exposeInMainWorld('S', { p: f => ipcRenderer.on('p', (_, v) => f(v)), tu: n => ['start', 'ende', 'klein'].includes(n) && ipcRenderer.send(n) });
