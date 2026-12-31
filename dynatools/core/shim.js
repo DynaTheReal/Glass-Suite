@@ -90,7 +90,7 @@ function build(m) {
     setInterval: (f, ms, ...a) => { const t = setInterval(f, ms, ...a); T.add(t); return t; },
     clearTimeout: t => { T.delete(t); clearTimeout(t); }, clearInterval: t => { T.delete(t); clearInterval(t); },
     process: new Proxy(process, { get(t, k) { if (k === 'argv') return argv; if (k === 'exit') return () => host.stop(m.id); const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; } }),
-    hub: { id: m.id, busy: f => { m.busy = f; }, choice: () => host.choice(m.id), base: m.baseDir, apps: () => host.apps(), open: id => host.openApp(id), nimm: (f, kann) => { m.nimmt = f; m.kann = kann; }, ziele: files => host.ziele(m.id, files), teile: (id, files) => host.teile(id, files), kopiere: files => host.kopiere(files) },
+    hub: { id: m.id, busy: f => { m.busy = f; }, choice: () => host.choice(m.id), base: m.baseDir, apps: () => host.apps(), open: id => host.openApp(id), nimm: (f, kann) => { m.nimmt = f; m.kann = kann; }, ziele: files => host.ziele(m.id, files), teile: (id, files) => host.teile(id, files), kopiere: files => host.kopiere(files), feedback: (t, n) => host.feedback(t, n) },
   };
 }
 

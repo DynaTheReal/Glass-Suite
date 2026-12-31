@@ -129,6 +129,7 @@ async function teile(id, files) {
   if (!live && !emb(id).isVisible()) open(id); return a.m.nimmt(files);
 }
 shim.setHost({
+  feedback: (t, n) => FB.sende(String(t || ''), n, fbInfo(), fbId()),
   ziele, teile, kopiere: files => require('./datei').kopiere(files),
   theme, themeCss: () => fs.readFileSync(path.join(__dirname, 'theme.css'), 'utf8'),
   win: () => win, visible: id => !!win && win.isVisible() && cur === id, hide: () => win.hide(), choice: id => L(id).choice,
@@ -201,16 +202,13 @@ const PW = 336; let popMiss = false, pop = null, popV = null,   // popMiss: erst
 const habe = id => id === 'core' ? global.DT.coreVersion : apps.has(id) ? apps.get(id).info.version : '0.0.0', neues = (id, p) => ({ id, n: id === 'core' ? 'DynaTools' : apps.has(id) ? apps.get(id).info.name : id, v: p.version, l: (p.neu || []).filter(x => cmp(x.v, habe(id)) > 0).flatMap(x => x.l).slice(0, 7) });
 function popListe() { const l = Object.entries(found).filter(([id]) => id === 'core' || apps.has(id)).map(([id, p]) => neues(id, p)); if (coreNew && !found.core && last && last.apps && last.apps.core) l.push(neues('core', last.apps.core)); if (basisF && basis) l.unshift({ id: 'basis', n: 'DynaTools', v: basis.v || '', l: basis.neu || [] }); return l; }
 function popZeig(immer) {
-  const l = popListe(), k = l.map(x => x.id + x.v).join(); if (!l.length || !hub.setup || !sichtbar() || !immer && (k === spaeter || !autoAn())) return pop && pop.art ? undefined : popWeg(); if (!pop || pop.k !== k) popMiss = true; pop = { l, gross: l.some(x => x.id === 'basis'), laeuft: !!(sofort || working), fehler: popFehler, k };
+  const l = popListe(), k = l.map(x => x.id + x.v).join(); if (!l.length || !hub.setup || !sichtbar() || !immer && (k === spaeter || !autoAn())) return popWeg(); if (!pop || pop.k !== k) popMiss = true; pop = { l, gross: l.some(x => x.id === 'basis'), laeuft: !!(sofort || working), fehler: popFehler, k };
   popBau();
 }
 function popBau() {
   if (!popV) { popV = new (require('electron').WebContentsView)({ webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } }); popV.setBackgroundColor('#00000000'); popV.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); popV.webContents.loadFile(path.join(__dirname, 'pop.html')); }
   win.contentView.addChildView(popV); popOrt(); push();
 }
-// Einmal fragen, ob DynaTheReal sehen darf, wer DynaTools nutzt. Vorher wird nichts geschickt
-function daFrage() { if (hub.da || !hub.setup || !sichtbar() || pop) return; popMiss = true; pop = { art: 'da', k: 'da', l: [], name: daName() }; popBau(); }
-const daName = () => { const f = (n, d, k) => String((read(path.join(app.getPath('appData'), n, d), {}))[k] || ''); return (f('Jarvis', 'config.json', 'name') || '').slice(0, 40); };
 function popOrt() { if (!popV || !pop) return; const [w, h] = win.getContentSize(), H = Math.min(h - 60, popH || 260); popV.setBounds({ x: Math.max(0, w - PW - 6), y: h - H - 6, width: PW, height: H }); popV.setVisible(!popMiss); }
 function popWeg() { if (!pop) return; pop = null; if (popV) try { win.contentView.removeChildView(popV); } catch {} push(); }
 let basisJetzt = false; async function basisRein(hand) {
@@ -232,20 +230,22 @@ function clean(id) { const d = path.join(DATA, 'apps', id); let v = []; try { v 
 
 // ---------- Oberfläche ----------
 const icons = new Map(), icon = a => { const f = path.join(a.dir, a.info.icon); if (!icons.has(f)) icons.set(f, pathToFileURL(f).href); return icons.get(f); };
-const state = () => ({ setup: !hub.setup, from: hub.from || null, cur, theme: theme(), extra: read(path.join(__dirname, 'designs.json'), []), light: !!hub.light, focus: win.isFocused(), max: win.isMaximized(), version: global.DT.coreVersion, autostart: hub.autostart, checking, working, checkErr, needBase, waiting, geprueft, neustart: coreNew, pop, post: FB.post(), admin: NU.liste(), melden: hub.da || null, autoUpd: autoAn(), da: Object.entries(found).map(([id, p]) => (apps.has(id) ? apps.get(id).info.name : 'DynaTools') + ' ' + p.version), upd: (hub.upd || []).slice(0, 1).map(x => ({ n: apps.has(x.id) ? apps.get(x.id).info.name : 'DynaTools', v: x.v, t: x.t }))[0] || null, gu: old.gu() ? (hub.gu === 'on' ? 'on' : 'off') : null,
+const state = () => ({ setup: !hub.setup, from: hub.from || null, cur, theme: theme(), extra: read(path.join(__dirname, 'designs.json'), []), light: !!hub.light, focus: win.isFocused(), max: win.isMaximized(), version: global.DT.coreVersion, autostart: hub.autostart, checking, working, checkErr, needBase, waiting, geprueft, neustart: coreNew, pop, post: FB.post(), admin: NU.liste(), melden: hub.da || { ja: true, name: '' }, autoUpd: autoAn(), da: Object.entries(found).map(([id, p]) => (apps.has(id) ? apps.get(id).info.name : 'DynaTools') + ' ' + p.version), upd: (hub.upd || []).slice(0, 1).map(x => ({ n: apps.has(x.id) ? apps.get(x.id).info.name : 'DynaTools', v: x.v, t: x.t }))[0] || null, gu: old.gu() ? (hub.gu === 'on' ? 'on' : 'off') : null,
   apps: list().map(a => ({ id: a.id, name: a.info.name, desc: a.info.desc, does: a.info.does, twice: a.info.twice, icon: icon(a), version: a.info.version, on: a.state === 'on', ready: !!(emb(a.id) && emb(a.id).ready), need: need(a), choice: L(a.id).choice || null, old: old.installed(a.info), busy: a.busy || null, error: a.error || '' })) });
 let pt = null; function push() { layout(); if (pt) return; pt = setTimeout(() => { pt = null; if (win && !win.isDestroyed()) { const s = state(); win.webContents.send('hub:state', s); if (popV && pop) popV.webContents.send('hub:state', s); } }, 30); }
 const FB = require('./feedback'), NU = require('./nutzer');
 const mine = e => win && (e.sender === win.webContents || popV && e.sender === popV.webContents);
 ipcMain.handle('hub:state', e => mine(e) ? state() : null);
-ipcMain.handle('hub:fb', (e, t, n) => mine(e) ? FB.sende(String(t || ''), n, `DynaTools ${global.DT.coreVersion}, ` + list().map(a => `${a.info.name} ${a.info.version}${a.state === 'on' ? '' : ' (aus)'}`).join(', ') + `, Windows ${require('os').release()}`, hub.da && hub.da.ja ? hub.da.id : '') : null);
+function fbInfo() { return `DynaTools ${global.DT.coreVersion}, ` + list().map(a => `${a.info.name} ${a.info.version}${a.state === 'on' ? '' : ' (aus)'}`).join(', ') + `, Windows ${require('os').release()}`; }
+function fbId() { return hub.da && hub.da.ja && hub.da.name ? hub.da.id : ''; }
+ipcMain.handle('hub:fb', (e, t, n) => mine(e) ? FB.sende(String(t || ''), n, fbInfo(), fbId()) : null);
 ipcMain.handle('hub:log', e => mine(e) ? FB.protokoll() : '');
 ipcMain.on('hub:do', (e, a, x, y) => {
   if (!mine(e)) return;
   if (a === 'min') win.minimize(); else if (a === 'max') win.isMaximized() ? win.unmaximize() : win.maximize(); else if (a === 'close') win.hide();
   else if (a === 'setup' && Array.isArray(x)) setupDone(x); else if (a === 'open') open(x); else if (a === 'on') activate(x); else if (a === 'off') deactivate(x);
   else if (a === 'decide' && ['uninstall', 'deactivate', 'both', 'back'].includes(y)) decide(x, y);
-  else if (a === 'fb-gelesen') FB.gelesen(); else if (a === 'fb-weg') FB.weg(String(x)); else if (a === 'fb-holen') FB.rein().then(push); else if (a === 'fb-kopie') require('electron').clipboard.writeText(String(x)); else if (a === 'check') { for (const k in fails) delete fails[k]; check(true); } else if (a === 'sofort') { sofort = true; for (const k in fails) delete fails[k]; clearTimeout(autoT); auto(true); } else if (a === 'pop') { spaeter = ''; popZeig(true); } else if (a === 'pop-h') { if (!pop || y !== pop.k) return; popH = Math.max(100, Math.min(420, +x || 0)); popMiss = false; popOrt(); if (pop.art && win.isFocused()) popV.webContents.focus(); } else if (a === 'pop-nein') { spaeter = pop ? pop.k : ''; popWeg(); } else if (a === 'da') { NU.antwort(!!x, String(y || '')); if (pop && pop.art) popWeg(); push(); } else if (a === 'nu-holen') { NU.rein().then(push); NU.downloads(); FB.rein().then(push); } else if (a === 'nu-weg') NU.entferne(String(x)); else if (a === 'pop-ja') { if (basisF) { pop.laeuft = true; push(); return basisRein(true); } sofort = true; popFehler = false; for (const k in fails) delete fails[k]; clearTimeout(autoT); popZeig(true); auto(true); } else if (a === 'autoupd') { hub.autoUpd = !autoAn(); write(HUB, hub); push(); if (hub.autoUpd) check(); } else if (a === 'gu') { hub.gu = hub.gu === 'on' ? 'off' : 'on'; write(HUB, hub); old.guSet(hub.gu === 'on'); push(); }
+  else if (a === 'fb-gelesen') FB.gelesen(x && String(x)); else if (a === 'fb-weg') FB.weg(String(x)); else if (a === 'fb-holen') FB.rein().then(push); else if (a === 'fb-kopie') require('electron').clipboard.writeText(String(x)); else if (a === 'check') { for (const k in fails) delete fails[k]; check(true); } else if (a === 'sofort') { sofort = true; for (const k in fails) delete fails[k]; clearTimeout(autoT); auto(true); } else if (a === 'pop') { spaeter = ''; popZeig(true); } else if (a === 'pop-h') { if (!pop || y !== pop.k) return; popH = Math.max(100, Math.min(420, +x || 0)); popMiss = false; popOrt(); } else if (a === 'pop-nein') { spaeter = pop ? pop.k : ''; popWeg(); } else if (a === 'da') { NU.antwort(!!x, String(y || '')); push(); } else if (a === 'nu-holen') { NU.rein().then(push); NU.downloads(); FB.rein().then(push); } else if (a === 'nu-weg') NU.entferne(String(x)); else if (a === 'pop-ja') { if (basisF) { pop.laeuft = true; push(); return basisRein(true); } sofort = true; popFehler = false; for (const k in fails) delete fails[k]; clearTimeout(autoT); popZeig(true); auto(true); } else if (a === 'autoupd') { hub.autoUpd = !autoAn(); write(HUB, hub); push(); if (hub.autoUpd) check(); } else if (a === 'gu') { hub.gu = hub.gu === 'on' ? 'off' : 'on'; write(HUB, hub); old.guSet(hub.gu === 'on'); push(); }
   else if (a === 'theme') setTheme(x, y); else if (a === 'page') shell.openExternal(PAGE);
   else if (a === 'autostart') { hub.autostart = !hub.autostart; write(HUB, hub); old.autostart(hub.autostart, DATA); push(); }
 });
@@ -274,6 +274,5 @@ app.whenReady().then(() => {
   setTimeout(() => old.autostart(hub.autostart, DATA), HIDDEN ? 20000 : 1500);   // beim PC-Start nichts Unnötiges tun
   FB.init(push); NU.init({ hub: () => hub, neu: push, setz: d => { hub.da = d; write(HUB, hub); }, apps: () => Object.fromEntries(list().map(x => [x.id, { n: x.info.name, v: x.info.version, an: x.state === 'on' }])) });
   { let n = 0; setInterval(() => { if (cur !== 'settings' || !sichtbar()) return; FB.suchen(); if (FB.key() && n++ % 5 === 0) { NU.rein(); NU.downloads(); } }, 5000); }
-  setInterval(() => { if (!hub.da && !working && !Object.keys(found).length && Date.now() - offenSeit > 15000) daFrage(); }, +process.env.DT_TAKT ? 1500 : 8000);
   if (process.env.DT_TEST) require(process.env.DT_TEST)({ apps, shim, open, activate, deactivate, decide, check, applyUpd, state, setTheme, win: () => win, quit, found: () => found, auto, busy, link: () => link });
 });

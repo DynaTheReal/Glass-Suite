@@ -1,13 +1,13 @@
 {
- "version": "1.9.0",
+ "version": "1.9.1",
  "name": "DynaTools",
  "needs": 1,
  "neu": [
   {
-   "v": "1.9.0",
+   "v": "1.9.1",
    "l": [
-    "Das Update-Fenster ist kleiner und springt nicht mehr",
-    "Du entscheidest, ob DynaTheReal sieht, dass du dabei bist"
+    "Keine Frage mehr beim Öffnen. Gezählt wird nur anonym, abschaltbar in den Einstellungen",
+    "Das Update-Fenster ist kleiner und springt nicht mehr"
    ]
   },
   {

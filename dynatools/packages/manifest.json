@@ -1,17 +1,17 @@
 {
  "apps": {
   "core": {
-   "version": "1.9.0",
-   "file": "core-1.9.0.dyna",
-   "size": 342233,
-   "sha256": "19e9587cc2757729fd9bc849e321ad388ec8b85e068c50f23431c7d92bb7e84c",
+   "version": "1.9.1",
+   "file": "core-1.9.1.dyna",
+   "size": 341798,
+   "sha256": "d82d60c8245af64d6e432e0224ab61e51b7d4869173e039036877cd789d193f1",
    "needs": 1,
    "neu": [
     {
-     "v": "1.9.0",
+     "v": "1.9.1",
      "l": [
-      "Das Update-Fenster ist kleiner und springt nicht mehr",
-      "Du entscheidest, ob DynaTheReal sieht, dass du dabei bist"
+      "Keine Frage mehr beim Öffnen. Gezählt wird nur anonym, abschaltbar in den Einstellungen",
+      "Das Update-Fenster ist kleiner und springt nicht mehr"
      ]
     },
     {
@@ -32,12 +32,20 @@
    "needs": 1
   },
   "glasslink": {
-   "version": "2.4.0",
-   "file": "glasslink-2.4.0.dyna",
-   "size": 61067,
-   "sha256": "232aeaf97c3db5d4c9f5a259ad2e76b581c1984c8f47957b1548b45c6325d171",
+   "version": "2.4.1",
+   "file": "glasslink-2.4.1.dyna",
+   "size": 62889,
+   "sha256": "0c8ff29cd6d8962003c14b2070e0ee0ef6798edec320bad17d1e95fb0d669109",
    "needs": 1,
    "neu": [
+    {
+     "v": "2.4.1",
+     "l": [
+      "Deine Maus ist jetzt immer zu sehen",
+      "Startet klein und wird erst schärfer, wenn Internet und PC es schaffen",
+      "Bremst sofort, wenn es sich staut"
+     ]
+    },
     {
      "v": "2.4.0",
      "l": [
@@ -56,12 +64,20 @@
    "needs": 1
   },
   "jarvis": {
-   "version": "1.17.2",
-   "file": "jarvis-1.17.2.dyna",
-   "size": 6061743,
-   "sha256": "fbcde288ba18ff6b7ad09187094ce17914aadeefd763e0347c7890b8d920546a",
+   "version": "1.17.3",
+   "file": "jarvis-1.17.3.dyna",
+   "size": 6064790,
+   "sha256": "c34f26ec299dc197f0452017975dab5f2eb8908887d8d43835dbd5ac09bd92aa",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.17.3",
+     "l": [
+      "Die Stimme ist wieder klar. Auf langsamen PCs redet die Windows-Stimme",
+      "„Hey Jarvis“ wird viel öfter erkannt",
+      "Sag „Schick Feedback, dass …“ und Jarvis schickt es ab"
+     ]
+    },
     {
      "v": "1.17.2",
      "l": [

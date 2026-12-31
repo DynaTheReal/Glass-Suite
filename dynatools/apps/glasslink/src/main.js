@@ -37,7 +37,7 @@ function showUI(){if(ui&&!ui.isDestroyed()){ui.show();ui.focus();return}
 function input(){if(!inp){inp=utilityProcess.fork(path.join(__dirname,'input.js'),[],{serviceName:'GlassLink Eingabe'});
   inp.on('message',m=>{if(engine)engine.webContents.send('hostinfo',m)});inp.on('exit',()=>{inp=null})}return inp}
 function toEngine(c,d){if(!engine){engineReady=false;engineQ=[];
-    engine=lock(new BrowserWindow({show:false,width:300,height:200,webPreferences:wp({backgroundThrottling:false})}));engine.loadFile(path.join(__dirname,'engine.html'))}
+    engine=lock(new BrowserWindow({show:false,width:300,height:200,webPreferences:wp({backgroundThrottling:false})}));engine.loadFile(path.join(__dirname,'engine.html'));const en=engine;en.webContents.once('did-finish-load',()=>{try{os.setPriority(en.webContents.getOSProcessId(),-7)}catch{}})}
   if(engineReady)engine.webContents.send(c,d);else engineQ.push([c,d])}
 async function screens(){const ds=screen.getAllDisplays(),src=await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:0,height:0}});const pid=screen.getPrimaryDisplay().id;
   return ds.sort((a,b)=>(b.id===pid)-(a.id===pid)||a.bounds.x-b.bounds.x).map((d,i)=>({src:(src.find(s=>s.display_id===String(d.id))||src[i]||src[0])?.id,d}))}

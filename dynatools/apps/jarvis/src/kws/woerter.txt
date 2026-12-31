@@ -17,3 +17,19 @@
 ▁E Y ▁JA R VI S :2.0 #0.1 @Jarvis
 ▁HE Y ▁DA R VI S :2.0 #0.1 @Jarvis
 ▁HE Y ▁SHA R VI S :2.0 #0.1 @Jarvis
+▁HE Y ▁JO B ▁IS :2.0 #0.1 @Jarvis
+▁HE Y ▁JO B IS :2.0 #0.1 @Jarvis
+▁HE Y ▁CHA VE Z :2.0 #0.1 @Jarvis
+▁HE Y ▁TRA VI S :2.0 #0.1 @Jarvis
+▁HE Y ▁JA R V IS :2.0 #0.1 @Jarvis
+▁HE Y ▁S HO VE S :2.0 #0.1 @Jarvis
+▁HE Y ▁TRA VE L S :2.0 #0.1 @Jarvis
+▁HE Y ▁JO VI CE :2.0 #0.1 @Jarvis
+▁HE Y ▁JA M IS :2.0 #0.1 @Jarvis
+▁HE Y ▁O B V IOUS :2.0 #0.1 @Jarvis
+▁HA Y ▁JO B ▁IS :2.0 #0.1 @Jarvis
+▁HI ▁JO B ▁IS :2.0 #0.1 @Jarvis
+▁HE Y ▁JA R ▁OF ▁US :2.0 #0.1 @Jarvis
+▁A ▁JO B ▁IS :2.0 #0.1 @Jarvis
+▁A ▁JA V AS :2.0 #0.1 @Jarvis
+▁A ▁CHA R VI S :2.0 #0.1 @Jarvis

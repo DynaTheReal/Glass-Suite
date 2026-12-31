@@ -1,14 +1,16 @@
 const $=i=>document.getElementById(i),q=new URLSearchParams(location.search),A=(a,d)=>gl.send('viewer',{a,d});
 document.documentElement.dataset.t=q.get('t');const name=q.get('n'),EXIT={X:'Strg + Shift + X',F10:'Strg + Shift + F10',Ende:'Strg + Shift + Ende'}[q.get('x')];$('n').textContent=name;
 const v=$('v');const oldPeer=!!q.get('old');let mine=[],answered=false,rs,pic;let pc,inp,mv,sid,ice=[],ready=false,live=false,full=false,rel=false,seq=0,tries=0,wd,ended=false,last=[.5,.5],excl=false,look=false;
-const over=(t,again)=>{$('over').classList.toggle('hide',!t);$('ot').textContent=t||'';$('ring').classList.toggle('hide',!!again);$('re').classList.toggle('hide',!again);v.classList.toggle('live',!t)};
+let relT=0;const over=(t,again)=>{$('over').classList.toggle('hide',!t);$('ot').textContent=t||'';$('ring').classList.toggle('hide',!!again);$('re').classList.toggle('hide',!again);v.classList.toggle('live',!t)};
+// Eigene Laufzeit-Messung: so merkt der andere PC sofort, wenn es sich staut
+let lauf=null;setInterval(()=>{if(live&&inp?.readyState==='open'&&inp.bufferedAmount<2000)tx({p:Math.round(performance.now()*10)/10,r:lauf==null?undefined:Math.round(lauf)})},500);
 const tx=o=>{if(inp?.readyState==='open')inp.send(JSON.stringify(o))};
 function kill(){clearTimeout(wd);clearTimeout(rs);clearInterval(pic);if(live)A('live',false);live=false;if(pc){pc.onconnectionstatechange=null;pc.close();pc=null}unlock()}
 async function start(){kill();ended=false;over(tries?'Verbinde neu …':'Verbinde mit '+name+' …');ready=false;answered=false;mine=[];ice=[];seq=0;sid=crypto.randomUUID();const id=sid,t0=Date.now();
   const p=pc=new RTCPeerConnection(RTC_CFG);const ms=new MediaStream();v.srcObject=ms;
   p.addTransceiver('video',{direction:'recvonly'});p.addTransceiver('audio',{direction:'recvonly'});
   inp=p.createDataChannel('input');mv=p.createDataChannel('move',{ordered:false,maxRetransmits:0});
-  inp.onmessage=e=>{const d=JSON.parse(e.data);if(d.clip!==undefined)return A('clip',d.clip);if(d.perm){look=d.perm==='view';document.body.classList.toggle('look',look);['file','keys'].forEach(i=>$(i).classList.toggle('hide',look))}$('mon').classList.toggle('hide',!(d.n>1));setRel(d.cursor===false);if(d.excl!==excl){excl=d.excl;if(live)over(excl?'Dort läuft ein Spiel im echten Vollbild. Stell es im Spiel auf „Windowed Fullscreen“ (randlos).':'')}};
+  inp.onmessage=e=>{const d=JSON.parse(e.data);if(d.p){lauf=performance.now()-d.p;return}if(d.mess)return A('log','drüben: '+d.mess);if(d.clip!==undefined)return A('clip',d.clip);if(d.perm){look=d.perm==='view';document.body.classList.toggle('look',look);['file','keys'].forEach(i=>$(i).classList.toggle('hide',look))}$('mon').classList.toggle('hide',!(d.n>1));clearTimeout(relT);if(d.cursor===false)relT=setTimeout(()=>setRel(true),900);else setRel(false);if(d.excl!==excl){excl=d.excl;if(live)over(excl?'Dort läuft ein Spiel im echten Vollbild. Stell es im Spiel auf „Windowed Fullscreen“ (randlos).':'')}};
   p.ontrack=e=>{ms.addTrack(e.track);try{e.receiver.jitterBufferTarget=0;e.receiver.playoutDelayHint=0}catch{}v.play().catch(()=>{})};
   p.onicecandidate=e=>{if(e.candidate){mine.push(e.candidate.toJSON());A('sig',{sid:id,ice:e.candidate.toJSON()})}};
   let lost;p.onconnectionstatechange=()=>{clearTimeout(lost);const s=p.connectionState;A('log','zustand '+s);if(s==='connected'){clearTimeout(rs);A('log','verbunden nach '+((Date.now()-t0)/1000).toFixed(1)+' s');frames();clearTimeout(wd);live=true;A('live',true);tries=0;over('');setTimeout(()=>{setQ(ql);shot()},1200)}else if(s==='failed')retry();else if(s==='disconnected')lost=setTimeout(retry,3500)};

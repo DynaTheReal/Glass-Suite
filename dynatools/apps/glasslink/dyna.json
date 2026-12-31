@@ -1,7 +1,7 @@
 {
  "id": "glasslink",
  "name": "GlassLink",
- "version": "2.4.0",
+ "version": "2.4.1",
  "order": 3,
  "window": "GlassLink",
  "main": "src/main.js",
@@ -25,6 +25,14 @@
   "live": true
  },
  "neu": [
+  {
+   "v": "2.4.1",
+   "l": [
+    "Deine Maus ist jetzt immer zu sehen",
+    "Startet klein und wird erst schärfer, wenn Internet und PC es schaffen",
+    "Bremst sofort, wenn es sich staut"
+   ]
+  },
   {
    "v": "2.4.0",
    "l": [
