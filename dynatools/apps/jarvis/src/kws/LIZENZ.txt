@@ -1,0 +1,1 @@
+Modell: sherpa-onnx-kws-zipformer-gigaspeech-3.3M (k2-fsa), Apache License 2.0

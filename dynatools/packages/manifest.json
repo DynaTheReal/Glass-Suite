@@ -29,10 +29,10 @@
    "needs": 1
   },
   "jarvis": {
-   "version": "1.14.0",
-   "file": "jarvis-1.14.0.dyna",
-   "size": 862357,
-   "sha256": "a984f57e8653ec46eea1828344fc27b67cc95c6108de123f81b0c22d4dfc4f2a",
+   "version": "1.15.0",
+   "file": "jarvis-1.15.0.dyna",
+   "size": 5853796,
+   "sha256": "ee33f5688702b00b7673eace2ecc9d5aa020f707d9a8f4161309f754cb4fab20",
    "needs": 2
   }
  }

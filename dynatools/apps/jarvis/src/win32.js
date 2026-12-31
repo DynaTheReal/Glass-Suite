@@ -46,6 +46,9 @@ function processes() {
   const s = CreateToolhelp32Snapshot(2, 0), out = [], p = { dwSize: koffi.sizeof(PE32), cntUsage: 0, pid: 0, heap: 0, mod: 0, threads: 0, ppid: 0, pri: 0, flags: 0, exe: new Uint16Array(260) };
   if (Process32FirstW(s, p)) do out.push({ pid: p.pid, ppid: p.ppid, exe: str(p.exe) }); while (Process32NextW(s, p)); CloseHandle(s); return out;
 }
+const FT = koffi.struct(Q + 'FT2', { lo: 'uint32', hi: 'uint32' }), GetProcessTimes = k.func(`bool __stdcall GetProcessTimes(intptr_t h, _Out_ ${Q}FT2 *a, _Out_ ${Q}FT2 *b, _Out_ ${Q}FT2 *c, _Out_ ${Q}FT2 *d)`);
+// Rechenzeit aller genannten Prozesse zusammen, in Millisekunden
+function cpuZeit(pids) { let s = 0, n = 0; for (const p of pids) { const h = OpenProcess(0x1000, false, p); if (!h) continue; const a = {}, b = {}, c = {}, d = {}; if (GetProcessTimes(h, a, b, c, d)) { s += (c.hi * 2 ** 32 + c.lo + d.hi * 2 ** 32 + d.lo) / 1e4; n++; } CloseHandle(h); } return n ? s : null; }
 function kill(pid) { const h = OpenProcess(1, false, pid); if (!h) return false; const ok = TerminateProcess(h, 1); CloseHandle(h); return ok; }
 function focus(h) {
   if (IsIconic(h)) ShowWindow(h, 9); const fg = GetForegroundWindow(), me = GetCurrentThreadId(), p = [0], a = GetWindowThreadProcessId(fg, p), b = GetWindowThreadProcessId(h, p);
@@ -108,4 +111,4 @@ const BLOB = koffi.struct(Q + 'DATA_BLOB', { n: 'uint32', p: 'void *' }), crypt 
 const Prot = crypt.func(`bool __stdcall CryptProtectData(${Q}DATA_BLOB *a, void *d, void *e, void *r, void *u, uint32 f, _Out_ ${Q}DATA_BLOB *o)`), Unprot = crypt.func(`bool __stdcall CryptUnprotectData(${Q}DATA_BLOB *a, void *d, void *e, void *r, void *u, uint32 f, _Out_ ${Q}DATA_BLOB *o)`);
 const dp = (fn, b) => { const o = {}; if (!fn({ n: b.length, p: b }, null, null, null, null, 1, o)) throw Error('Schutz fehlgeschlagen'); const r = Buffer.from(koffi.decode(o.p, koffi.array('uint8', o.n))); LocalFree(o.p); return r; };
 const protect = s => dp(Prot, Buffer.from(s, 'utf8')).toString('base64'), unprotect = s => dp(Unprot, Buffer.from(s, 'base64')).toString('utf8');
-module.exports = { gesperrt, schub, knopf, zeig, innen, click, drag, wheelAt, raise, mouseCaught, down, up, protect, unprotect, WIN, koffi, foreground, windows, processes, kill, focus, show, close, place, top, scroll, keys, type, volume, sessions, rect, VK };
+module.exports = { cpuZeit, gesperrt, schub, knopf, zeig, innen, click, drag, wheelAt, raise, mouseCaught, down, up, protect, unprotect, WIN, koffi, foreground, windows, processes, kill, focus, show, close, place, top, scroll, keys, type, volume, sessions, rect, VK };

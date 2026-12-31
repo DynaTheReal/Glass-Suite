@@ -53,7 +53,7 @@ async function one(c, { system, messages, tools, temp = .4, max = 3000, signal, 
   }
   const url = c.p === 'groq' ? Q() + '/openai/v1/chat/completions' : O() + '/api/v1/chat/completions';
   const body = { model: c.model, messages: toOpenAI(system, messages), temperature: temp, max_completion_tokens: max }; if (tools && tools.length) { body.tools = tools.map(t => ({ type: 'function', function: t })); body.tool_choice = 'auto'; } if (/gpt-oss/.test(c.model)) body.reasoning_effort = STUFE[st] > 1 ? 'medium' : 'low';
-  const j = await http(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + c.key }, body: JSON.stringify(body) }, signal), m = ((j.choices || [])[0] || {}).message || {};
+  const j = await http(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + c.key }, body: JSON.stringify(body) }, signal, ms || 14000), m = ((j.choices || [])[0] || {}).message || {};
   const calls = (m.tool_calls || []).map(t => { let a = {}; try { a = JSON.parse(t.function.arguments || '{}'); } catch {} return { id: t.id || 'c' + S.id(), name: t.function.name, args: a }; }), text = String(m.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
   if (!calls.length && !text) throw new ApiErr(500, 'leere Antwort'); return { text, calls };
 }
@@ -61,7 +61,7 @@ async function one(c, { system, messages, tools, temp = .4, max = 3000, signal, 
 const sieht = () => chain('vision', true).some(c => !dead.has(c.key));
 const HEDGE = () => +process.env.JARVIS_HEDGE || 3500;
 async function chat(o) {
-  let l = chain(o.mode, false, o.denk === 'medium'); if (!l.length) { const w = Math.min(...chain(o.mode, true).filter(c => !dead.has(c.key)).map(c => (cool.get(cid(c)) || 0) - Date.now())); if (w > 0 && w < 12000) { await new Promise(r => setTimeout(r, w + 150)); l = chain(o.mode, false, o.denk === 'medium'); } }
+  let l = chain(o.mode, false, o.denk === 'medium'); if (!l.length) { const w = Math.min(...chain(o.mode, true).filter(c => !dead.has(c.key)).map(c => (cool.get(cid(c)) || 0) - Date.now())); if (w > 0 && w < (o.geduld || 12000)) { await new Promise(r => setTimeout(r, w + 150)); l = chain(o.mode, false, o.denk === 'medium'); } }
   if (!l.length) throw Object.assign(Error(S.cfg.keys.length ? 'Die KI-Limits sind gerade voll' : 'Es fehlt noch ein API-Key'), { none: true });
   const stick = o.stick && l.findIndex(c => cid(c) === o.stick.id); if (stick > 0) l.unshift(l.splice(stick, 1)[0]);
   return new Promise((res, rej) => {

@@ -1,5 +1,5 @@
 // Sofort-Befehle: gehen ohne KI, ohne Limit und ohne Wartezeit
-const M = require('./gedaechtnis'), Mc = require('./minecraft'), Sp = require('./spiel'), Wi = require('./widgets'), Au = require('./auftrag'), Rz = require('./rezepte'), S = require('./store');
+const M = require('./gedaechtnis'), Mc = require('./minecraft'), Sp = require('./spiel'), Wi = require('./widgets'), Au = require('./auftrag'), Wae = require('./waechter'), Rz = require('./rezepte'), S = require('./store');
 let fotoT = 0;
 const Re = require('./rechnen'), T = require('./tools'), Apps = require('./apps'), W = require('./win32');
 const N = { null: 0, ein: 1, eins: 1, eine: 1, einen: 1, einer: 1, einem: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, fünfzehn: 15, zwanzig: 20, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90, hundert: 100, 'halbe': .5, 'anderthalb': 1.5 };
@@ -17,6 +17,7 @@ function one(s0, prev, ai) {
   // Merken: wird sofort gespeichert, ohne dass eine KI es vergessen kann
   const re = Re.rechne(s0); if (re) return { say: re.say, text: re.text };
   const mk = !ai && M.wish(s0); if (mk) return R('remember', { text: mk });
+  const Bl = require('./blatt'); if (Bl.offen('lern')) { if (/^(?:weiter|nächster(?: schritt)?|der nächste(?: schritt)?|okay weiter|verstanden|hab(?:e)? ich verstanden|check|fertig)$/.test(l)) return R('lern_schritt', { tu: 1 }); if (/^(?:zurück|vorheriger schritt|der davor|nochmal zurück|einen zurück)$/.test(l)) return R('lern_schritt', { tu: -1 }); if (/^(?:von vorne|nochmal von vorne|von anfang an)$/.test(l)) return R('lern_schritt', { tu: 'los' }); if (l.length < 60 && /einfacher|versteh\w* (?:ich |das |es )*nicht|nochmal erklären|erklär\w* .*nochmal|^hä$|kapier/.test(l)) return R('lern_schritt', { tu: 'einfacher' }); }
   // Minecraft: Befehl in den Chat oder Rezept zeigen
   const sp = Sp.plan(s0); if (sp) return R('mc_spiel', sp);
   const mc = Mc.plan(s0); if (mc) { const { show, ...a } = mc; return R('minecraft', { ...a, fest: true }, show); }
@@ -39,6 +40,11 @@ function one(s0, prev, ai) {
   if (/^(?:(?:starte?|mach) )?(?:den |meinen )?(?:pc|computer|rechner) (?:neu|neu starten|neustarten)|^neustart(?:en)?(?: pc)?$/.test(l)) return R('power', { action: 'restart', ...(zeit || {}) }); if (/^(?:sperr\w* )?(?:den |meinen )?(?:pc|bildschirm|computer)(?: sperren)?$/.test(l) && /sperr/.test(l)) return R('power', { action: 'lock' }, 'Gesperrt');
   // Schritte-Menü
   if (l.length < 60 && /(?<![\wäöüß])(?:schritte|schritte-?menü|menü|menu)(?![\wäöüß])/.test(l) && /(?<![\wäöüß])(?:weg|zu|schließ\w*|ausblenden|versteck\w*|blend\w*)(?![\wäöüß])/.test(l) && !/start/.test(l) && Au.offen()) return R('schritte_menue', { an: false }); if (/^(?:zeig\w* (?:mir )?(?:mal )?(?:die |deine )?schritte|was machst du (?:gerade|da|jetzt)|zeig\w* (?:mir )?(?:mal )?was du (?:gerade )?machst)/.test(l) && Au.da()) return R('schritte_menue', { an: true });
+  // Blatt, Lernhilfe, PC-Doktor, Wächter
+  if (Bl.offen() && /^(?:speicher\w*|sicher\w*)(?: (?:das|es|mir|die|den|pdf|grafik|dokument|bild|ab|mal))*$/.test(l)) return R('dokument', { action: 'speichern' }); if (Bl.offen() && /^(?:mach|schließ\w*|schliess\w*) (?:das |die |den )?(?:pdf|grafik|dokument|bild|foto|fenster da|blatt)(?: wieder)?(?: zu| weg)?$/.test(l)) return R('blatt_zu', {}, 'Zu'); if (/^zeig\w*(?: mir)? (?:das |die |den )?(?:letzte\w* )?(?:pdf|grafik|dokument)(?: wieder| nochmal| noch mal)*$/.test(l)) return R('blatt_nochmal', {});
+  if (Bl.offen('doktor') && /^(?:reparier\w*|fix\w*|beheb\w*|mach)(?: (?:das|es|alles|alle|bitte|mal|den pc|ganz))*$/.test(l)) return R('pc_doktor', { action: 'reparieren', was: /alle/.test(l) ? 'alle' : '' });
+  if (/^(?:warum|wieso|weshalb) (?:ruckel|lagg?|häng|stock)\w*(?: (?:mein|der|das|es|alles|pc|spiel|fortnite|minecraft|gta|bei|mir|gerade|denn|so|computer|rechner|internet|die ganze zeit|immer))*$|^(?:prüf\w*|check\w*|untersuch\w*|öffne|starte?) (?:den |meinen |mein )?(?:pc|computer|rechner|pc-?doktor)(?: mal| durch)*$|^pc[- ]?dok?tor$|^(?:warum|wieso) ist (?:mein |der )?(?:pc|computer|rechner) (?:so |gerade )*(?:langsam|laut|heiß)$/.test(l)) return R('pc_doktor', { action: 'pruefen' });
+  const wae = Wae.plan(l, s); if (wae && !prev) return R('waechter', wae); if (/^(?:worauf|auf was) (?:passt|wartest) du/.test(l)) return R('waechter', { action: 'liste' }); if (/^(?:pass nicht mehr auf|hör auf (?:zu warten|aufzupassen)|(?:du )?(?:brauchst|musst) nicht mehr (?:zu )?(?:warten|aufpassen))$/.test(l)) return R('waechter', { action: 'stopp' });
   // Claude-Limit
   if (/(?:claude|clawd|cloud|klaud)\w*[- ]?(?:limit|verbrauch|nutzung)|(?:limit|verbrauch) von (?:claude|clawd|cloud)|(?:wochen|wöchentliche[sn]?) ?limit|wie viel (?:claude|limit) .*(?:übrig|noch|verbraucht)/.test(l) && !/schreib|bau/.test(l)) return R('claude_limit', {});
   // Bildschirmfoto machen und zeigen
@@ -73,7 +79,7 @@ const VERB = { open: 'öffne ', kill_task: 'beende den task ' }, WV = { close: '
 const verbOf = r => r && (VERB[r.tool] || r.tool === 'window' && WV[r.args.action]) || '';
 function plan(text, ai = true) {
   { const C = require('./claude'); if ((C.an() || C.keysAn()) && (C.ausdruecklich(text) || C.art(text) === 'pc')) return null; }   // er will, dass Claude es mit der Maus macht
-  const whole = one(text, null, ai), W1 = whole ? [whole] : null; if (whole && whole.text) return W1; if (whole && ['remember', 'widget', 'mc_spiel', 'minecraft', 'rezept', 'point', 'charts'].includes(whole.tool)) return W1;
+  const whole = one(text, null, ai), W1 = whole ? [whole] : null; if (whole && whole.text) return W1; if (whole && ['remember', 'widget', 'mc_spiel', 'minecraft', 'rezept', 'point', 'charts', 'waechter', 'pc_doktor', 'lern_schritt', 'dokument'].includes(whole.tool)) return W1;
   const list = clean(text).match(/^(?:öffne|starte|start|schlie(?:ß|ss)e?|beende|minimiere?)\s/i); let p = (list ? clean(text) : String(text)).split(/\s*(?:,? und (?:danach |dann |dabei |auch |noch )*|, (?:danach |dann ))/i).filter(Boolean); if (list) p = p.flatMap(x => x.split(/\s*,\s*/)).filter(x => x.trim()); if (p.length < 2 || p.length > 6) return W1;
   const tail = !list && clean(text).match(/\s(öffnen|starten|schließen|minimieren)$/i); if (tail) p = p.map(x => new RegExp(tail[1] + '[.!?]*$', 'i').test(x.trim()) ? x : x.trim() + ' ' + tail[1]);
   const o = []; for (const x of p) { let r = one(x, o[o.length - 1], ai); const v = verbOf(o[o.length - 1]); if (v && (!r || r.say)) r = one(v + x, null, ai); if (!r) return W1; o.push(r); } return o;

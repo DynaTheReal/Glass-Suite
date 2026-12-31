@@ -78,3 +78,4 @@ Kern 1.5.1: Der Postfach-Schlüssel wird auch im laufenden Betrieb gefunden, sob
 - Im Modul: `DYNA.nimm(dateien => …, kann?)` nimmt an, `DYNA.ziele([datei])` listet die Ziele, `DYNA.teile(id, [datei])` schickt, `DYNA.kopiere([datei])` legt sie wie Strg+C in die Zwischenablage (`core/datei.js`, ohne PowerShell). Ohne DynaTools gibt es das alles nicht, die Apps müssen auch dann laufen.
 
 Rewind 1.9.0: `ruhig()` in `ui/app.js` lässt beim Ziehen am Balken nur einen Sprung zur Zeit zu und stößt ein stehendes Bild neu an (steht als `[player]` in Rewind-Diagnose.txt). `videoWeg()` schließt alte Videos wirklich. Der Kern schaltet Video-Ebenen (MPO) ab.
+- **Jarvis 1.15.0:** „Hey Jarvis“ (`wach.js`, Modell in `src/kws`), Blatt-Fenster für PDF/Grafik/Foto (`blatt.js`, `doku.js`), Lernhilfe, PC-Doktor, Wächter, Plan für kleine KIs.
