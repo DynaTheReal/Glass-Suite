@@ -233,6 +233,6 @@ app.whenReady().then(() => {
   setTimeout(() => { if (autoAn() && !sichtbar()) check(); }, HIDDEN ? 45000 : 20000);
   if (hub.gu !== 'on') old.guSet(false); // GlassUpdate steckt in DynaTools, die einzelne App bleibt aus
   setTimeout(() => old.autostart(hub.autostart, DATA), HIDDEN ? 20000 : 1500);   // beim PC-Start nichts Unnötiges tun
-  FB.init(push);
+  FB.init(push); setInterval(() => { if (cur === 'settings' && sichtbar()) FB.suchen(); }, 5000);
   if (process.env.DT_TEST) require(process.env.DT_TEST)({ apps, shim, open, activate, deactivate, decide, check, applyUpd, state, setTheme, win: () => win, quit, found: () => found, auto, busy, link: () => link });
 });
