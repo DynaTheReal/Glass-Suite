@@ -2,7 +2,7 @@
 // Unsichtbar: hält die Verbindung zum Handy und streamt den Bildschirm. Läuft nur, wenn ein Handy verbunden ist.
 let N=null,ich=null,K=new Map(),P=new Map(),codeZu=null;const lg=x=>J.send('f-log',String(x).slice(0,200));
 const start=o=>{if(N)return;ich=o.ich;N=new Kern.Netz({srv:o.srv,on:v=>J.send('f-da',N&&N.da()),log:lg});N.start()};
-async function dazu(d){if(K.has(d.id))K.get(d.id).zu();K.set(d.id,await Kern.kanal(N,d.geheim,'pc',o=>o.t==='rtc'?rtc(d.id,o.d):J.send('f-msg',{id:d.id,o})))}
+async function dazu(d){if(K.has(d.id))K.get(d.id).zu();let dk=null;const f=o=>o.t==='rtc'?rtc(d.id,o.d):J.send('f-msg',{id:d.id,o}),k=await Kern.kanal(N,d.geheim,'pc',o=>o.t==='dc'?dk&&dk.sig(o.d):f(o));dk=new Kern.Direkt(N,k,'pc',f,lg);K.set(d.id,{raus:(o,l)=>dk.raus(o,l),zu:()=>{dk.aus();k.zu()}})}
 J.on('f-start',async o=>{start(o);for(const d of o.dev)await dazu(d);J.send('f-bereit')});J.on('f-dazu',dazu);J.on('f-weg',id=>{const k=K.get(id);if(k){k.zu();K.delete(id)}aus(id)});
 J.on('f-raus',({id,o,leicht})=>{for(const[k,v]of K)if(!id||id===k)v.raus(o,leicht)});
 J.on('f-code',async c=>{if(codeZu){codeZu();codeZu=null}if(c)try{codeZu=await Kern.warte(N,c,ich,d=>J.send('f-neu',d))}catch(e){lg('Code: '+e.message)}});

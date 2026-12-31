@@ -1,7 +1,7 @@
 {
  "name": "jarvis",
  "productName": "Jarvis",
- "version": "1.21.1",
+ "version": "1.22.0",
  "description": "Jarvis",
  "author": "DynaTheReal",
  "main": "entry.js",

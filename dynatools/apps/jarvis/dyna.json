@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.21.1",
+ "version": "1.22.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,14 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.22.0",
+   "l": [
+    "Spotify im Hintergrund: „Spiel … auf Spotify“, „Spiel meine Lieblingssongs“, ohne dass sich die App öffnet",
+    "„Pause“ startet keine Musik mehr und öffnet kein Spotify",
+    "Handy-App 3: viel flüssiger, schnellere Antworten, sitzt richtig auf dem Home-Bildschirm"
+   ]
+  },
   {
    "v": "1.21.1",
    "l": [

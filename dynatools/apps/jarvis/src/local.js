@@ -38,6 +38,7 @@ function todoPlan(l0, s0) {
 }
 // „Milch, Eier und Brot“ sind drei Punkte, „Müll und Glas wegbringen“ bleibt einer
 function stueck(t) { t = t.trim().replace(/^[„"“:,\s]+|[“"”,\s]+$/g, ''); const l = /,/.test(t) ? t.split(/\s*,\s*(?:und\s+)?|\s+und\s+(?=[^,]*$)/) : [t]; return l.map(x => x.trim()).filter(Boolean).map(x => x[0].toUpperCase() + x.slice(1)).slice(0, 30); }
+const Spot = require('./spotify'), istApp = q => { try { const h = appHit(q); return !!h; } catch { return false; } }, musik = t => Spot.plan(String(t).replace(/^\s*(?:hey |hallo |ok )?jarvis[ ,.!]+/i, ''), istApp);
 function one(s0, prev, ai) {
   const s = clean(s0), l = s.toLowerCase(); if (!l) return null; let m; const sec = secs(l), at = l.match(/\bum (\d{1,2})(?:[:. ](\d{2}))? ?uhr(?: (\d{2}))?/), zeit = sec ? { seconds: sec } : at ? { at: at[1] + ':' + (at[2] || at[3] || '00') } : null, R = (tool, args, show) => ({ tool, args, show }), say0 = t => ({ say: t });
   // Merken: wird sofort gespeichert, ohne dass eine KI es vergessen kann
@@ -53,9 +54,8 @@ function one(s0, prev, ai) {
   // Musik-Charts
   if (/(?<![\wäöüß])(?:charts?|hits?)(?![\wäöüß])/.test(l) && !/minecraft|fortnite|film|serie|netflix|meine|playlist/.test(l) || /(?<![\wäöüß])(?:beliebtest|meistgehört|meistgestreamt|angesagtest|erfolgreichst|top)\w*\b.*(?<![\wäöüß])(?:lied\w*|songs?|musik|tracks?)(?![\wäöüß])/.test(l) && !/(?<![\wäöüß])(?:von|aus) (?!2026|deutschland|der welt|den usa|heute|jetzt)[a-zäöü]{3,}/.test(l)) { const y = l.match(/(?<![\wäöüß])(19|20)\d\d\b/); if (!y || +y[0] === new Date().getFullYear()) return R('charts', { land: /\busa\b|amerika/.test(l) ? 'us' : 'de' }); }
   // Musik
-  if (/^(?:spiel |mach |mache )?(?:das |zum )?(?:nächste[ns]?|nächsten)(?: (?:lied|song|track|titel|video|musik))?(?: (?:an|abspielen))?$|^(?:weiter|skip|skippen|überspringen?|vor)(?: (?:das |den )?(?:lied|song))?$|^(?:lied|song) (?:weiter|skippen|überspringen)$/.test(l)) return R('media', { action: 'next' }, 'Nächstes Lied');
-  if (/^(?:spiel |mach )?(?:das )?(?:letzte[ns]?|vorherige[ns]?|vorige[ns]?)(?: (?:lied|song|track|titel))(?: nochmal)?$|^(?:lied|song) zurück$/.test(l)) return R('media', { action: 'prev' }, 'Lied davor');
-  if (/^(?:pause|pausiere?n?|play|abspielen|weiterspielen|mach weiter|spiel weiter)$|^(?:mach |spiel )?(?:die |das |den )?(?:musik|lied|song|video)(?: (?:an|aus|stopp?|pause|weiter|pausieren|stoppen|starten|ab))$|^(?:pausiere?|stopp?e?|starte|spiele?) (?:die |das |den )?(?:musik|lied|song|video)(?: ab)?$|^(?:mach )?musik$/.test(l)) return R('media', { action: 'playpause' }, 'Musik');
+  if (/^(?:pausiere?|stopp?e?|starte|spiele?|mach) (?:das |den )?(?:youtube-?)?(?:video|film)(?: (?:an|ab|aus|weiter|pause))?$|^(?:video|film) (?:pause|weiter|stopp?|anhalten|pausieren)$/.test(l)) return R('media', { action: 'playpause' }, 'Video');
+  { const mu = musik(s0); if (mu) return R('spotify', mu); }
   // Lautstärke
   if ((m = l.match(/^(?:(?:mach|mache|stell|dreh|stelle)\s+)?(.*?)\s*(?:um )?(?:(\d+) ?(?:prozent|%)? )?(viel |etwas |ein bisschen |deutlich )?(lauter|leiser)(?: (?:um )?(\d+)(?: ?prozent| ?%)?)?$/))) { const a = art(m[1].replace(/(?<![\wäöüß])(?:es|ton|lautstärke|pc|musik|sound|um)(?![\wäöüß])/g, '')).trim(), v = +(m[2] || m[5]) || (/viel|deutlich/.test(m[3] || '') ? 30 : m[3] ? 6 : 12); if (!a || a.split(' ').length < 4) return R('volume', { action: 'change', value: m[4] === 'leiser' ? -v : v, ...(a ? { app: a } : {}) }); }
   if ((m = l.match(new RegExp('^(?:(?:mach|stell|setz)\\w*\\s+)?(?:die |den )?(?:lautstärke|ton|sound|volume)(?: vom pc)?(?: auf)?\\s+' + NR + '(?: ?prozent| ?%)?$')))) return R('volume', { action: 'set', value: num(m[1]) });
@@ -113,6 +113,8 @@ function one(s0, prev, ai) {
 const VERB = { open: 'öffne ', kill_task: 'beende den task ' }, WV = { close: 'schließ ', minimize: 'minimier ' };
 const verbOf = r => r && (VERB[r.tool] || r.tool === 'window' && WV[r.args.action]) || '';
 function plan(text, ai = true) {
+  // Musik zuerst: Sonst schnappt sich Claude oder die KI den Satz und öffnet Spotify
+  if (!/(?<![\wäöüß])und (?:dann |danach )?(?:öffne|starte|mach|schließ|stell|schalt|sag|zeig|fahr|minimier)/i.test(text) && !/claude/i.test(text) && !require('./spiel').plan(text)) { const mu = musik(text); if (mu && !(mu.tu === 'spiel' && /(?<![\wäöüß])(?:charts?|hits)(?![\wäöüß])/i.test(text))) return [{ tool: 'spotify', args: mu }]; }
   { const C = require('./claude'); if ((C.an() || C.keysAn()) && (C.ausdruecklich(text) || C.art(text) === 'pc')) return null; }   // er will, dass Claude es mit der Maus macht
   const whole = one(text, null, ai), W1 = whole ? [whole] : null; if (whole && whole.text) return W1; if (whole && ['remember', 'widget', 'mc_spiel', 'minecraft', 'rezept', 'point', 'charts', 'waechter', 'pc_doktor', 'lern_schritt', 'dokument', 'timer'].includes(whole.tool) && !(whole.tool === 'timer' && / und (?:öffne|starte|mach|schalt|fahr|spiel|sag)/i.test(text))) return W1;
   const list = clean(text).match(/^(?:öffne|starte|start|schlie(?:ß|ss)e?|beende|minimiere?)\s/i); let p = (list ? clean(text) : String(text)).split(/\s*(?:,? und (?:danach |dann |dabei |auch |noch )*|, (?:danach |dann ))/i).filter(Boolean); if (list) p = p.flatMap(x => x.split(/\s*,\s*/)).filter(x => x.trim()); if (p.length < 2 || p.length > 6) return W1;

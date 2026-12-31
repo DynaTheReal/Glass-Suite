@@ -92,3 +92,4 @@ Rewind 1.9.0: `ruhig()` in `ui/app.js` lässt beim Ziehen am Balken nur einen Sp
 - Jarvis 1.21.0: Handy-App 2.0 (Quelle `apps/jarvis/handy`, Seite im Repo DynaTools), Stimme vom PC aufs Handy, Aufträge fliegen in den PC
 - Rewind 1.10.1: Freundschaftsanfragen alle 30 s aus dem Hauptprozess (`horche`), Mitteilung als F8-Popup, neue Profil-Seite
 - Jarvis 1.21.1: Handy-App 2.1, Schnelltasten (`kurz`)
+- Jarvis 1.22.0: Spotify (`src/spotify.js`, PKCE, nie im Vordergrund), Handy-App 3.0 (Ebenen, `Kern.Direkt`), Stimme läuft beim Schreiben mit
