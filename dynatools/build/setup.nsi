@@ -1,7 +1,7 @@
 Unicode true
 ManifestDPIAware false
-SetCompressor /SOLID lzma
-SetCompressorDictSize 64
+SetCompressor zlib
+; zlib statt lzma: packt in 1 bis 2 Minuten statt 15
 RequestExecutionLevel user
 !include LogicLib.nsh
 !include nsDialogs.nsh
