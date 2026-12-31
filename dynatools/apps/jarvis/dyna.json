@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.17.0",
+ "version": "1.17.1",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,14 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.17.1",
+   "l": [
+    "Deine To-do-Liste steht jetzt als Liste zum Abhaken auf dem zweiten Bildschirm",
+    "„Zeig mir meine To-do-Liste“ öffnet die echte Liste, ohne Bilder",
+    "„Countdown bis Mitternacht“ geht sofort, ohne KI"
+   ]
+  },
   {
    "v": "1.17.0",
    "l": [

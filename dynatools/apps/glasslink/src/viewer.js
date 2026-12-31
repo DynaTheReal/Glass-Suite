@@ -3,18 +3,18 @@ document.documentElement.dataset.t=q.get('t');const name=q.get('n'),EXIT={X:'Str
 const v=$('v');const oldPeer=!!q.get('old');let mine=[],answered=false,rs,pic;let pc,inp,mv,sid,ice=[],ready=false,live=false,full=false,rel=false,seq=0,tries=0,wd,ended=false,last=[.5,.5],excl=false,look=false;
 const over=(t,again)=>{$('over').classList.toggle('hide',!t);$('ot').textContent=t||'';$('ring').classList.toggle('hide',!!again);$('re').classList.toggle('hide',!again);v.classList.toggle('live',!t)};
 const tx=o=>{if(inp?.readyState==='open')inp.send(JSON.stringify(o))};
-function kill(){clearTimeout(wd);clearInterval(rs);clearInterval(pic);if(live)A('live',false);live=false;if(pc){pc.onconnectionstatechange=null;pc.close();pc=null}unlock()}
-async function start(){kill();ended=false;over(tries?'Verbinde neu …':'Verbinde mit '+name+' …');ready=false;answered=false;mine=[];ice=[];seq=0;sid=crypto.randomUUID();const id=sid;
+function kill(){clearTimeout(wd);clearTimeout(rs);clearInterval(pic);if(live)A('live',false);live=false;if(pc){pc.onconnectionstatechange=null;pc.close();pc=null}unlock()}
+async function start(){kill();ended=false;over(tries?'Verbinde neu …':'Verbinde mit '+name+' …');ready=false;answered=false;mine=[];ice=[];seq=0;sid=crypto.randomUUID();const id=sid,t0=Date.now();
   const p=pc=new RTCPeerConnection(RTC_CFG);const ms=new MediaStream();v.srcObject=ms;
   p.addTransceiver('video',{direction:'recvonly'});p.addTransceiver('audio',{direction:'recvonly'});
   inp=p.createDataChannel('input');mv=p.createDataChannel('move',{ordered:false,maxRetransmits:0});
   inp.onmessage=e=>{const d=JSON.parse(e.data);if(d.clip!==undefined)return A('clip',d.clip);if(d.perm){look=d.perm==='view';document.body.classList.toggle('look',look);['file','keys'].forEach(i=>$(i).classList.toggle('hide',look))}$('mon').classList.toggle('hide',!(d.n>1));setRel(d.cursor===false);if(d.excl!==excl){excl=d.excl;if(live)over(excl?'Dort läuft ein Spiel im echten Vollbild. Stell es im Spiel auf „Windowed Fullscreen“ (randlos).':'')}};
   p.ontrack=e=>{ms.addTrack(e.track);try{e.receiver.jitterBufferTarget=0;e.receiver.playoutDelayHint=0}catch{}v.play().catch(()=>{})};
   p.onicecandidate=e=>{if(e.candidate){mine.push(e.candidate.toJSON());A('sig',{sid:id,ice:e.candidate.toJSON()})}};
-  let lost;p.onconnectionstatechange=()=>{clearTimeout(lost);const s=p.connectionState;A('log','zustand '+s);if(s==='connected'){clearInterval(rs);frames();clearTimeout(wd);live=true;A('live',true);tries=0;over('');setTimeout(()=>{setQ(ql);shot()},1200)}else if(s==='failed')retry();else if(s==='disconnected')lost=setTimeout(retry,3500)};
+  let lost;p.onconnectionstatechange=()=>{clearTimeout(lost);const s=p.connectionState;A('log','zustand '+s);if(s==='connected'){clearTimeout(rs);A('log','verbunden nach '+((Date.now()-t0)/1000).toFixed(1)+' s');frames();clearTimeout(wd);live=true;A('live',true);tries=0;over('');setTimeout(()=>{setQ(ql);shot()},1200)}else if(s==='failed')retry();else if(s==='disconnected')lost=setTimeout(retry,3500)};
   await p.setLocalDescription();const ask=()=>A('sig',{sid:id,offer:p.localDescription.toJSON(),ices:mine});ask();
-  if(!oldPeer)rs=setInterval(()=>{if(pc===p&&!live)ask()},2000); // geht eine Nachricht verloren, wird nochmal gefragt
-  wd=setTimeout(retry,15000)}
+  if(!oldPeer){let n=0;const nochmal=()=>{if(pc!==p||live)return;if(!answered||n%2)ask();rs=setTimeout(nochmal,++n<4?800:2000)};rs=setTimeout(nochmal,700)} // geht eine Nachricht verloren, wird nochmal gefragt
+  wd=setTimeout(()=>{if(answered&&pc===p&&!live){over('Gleich da …');wd=setTimeout(retry,12000)}else retry()},12000)}
 function retry(){const a=!!answered;A('log','abbruch, antwort='+a);kill();if(ended)return;if(++tries>2){tries=0;fail(a?name+' antwortet, aber ein Router oder Virenschutz blockiert die direkte Verbindung.':name+' antwortet nicht. Ist der PC an und GlassLink dort offen (Version 2.1)?')}else start()}
 // verbunden, aber kein Bild? Dann die Aufnahme beim anderen PC neu starten lassen
 function frames(){let n=0;clearInterval(pic);pic=setInterval(()=>{if(!live)return;if(v.videoWidth>0&&v.currentTime>0){clearInterval(pic);if(!excl)over('');return}if(excl)return;n++;if(n===1)over('Verbunden, warte auf das Bild …');if(n%5===3)tx({re:1});if(n===14)over('Verbunden, aber '+name+' kann seinen Bildschirm gerade nicht zeigen. Dort GlassLink einmal beenden und neu öffnen.',true)},1000)}
@@ -61,6 +61,6 @@ function sendFile(f){return new Promise((ok,no)=>{if(!live||look)return no();con
 gl.on('schick',l=>sendFiles(l.map(f=>({name:f.name,size:f.size,slice:(a,b)=>({arrayBuffer:async()=>{const d=await gl.call('teil',{id:f.id,a,b:Math.min(b,f.size)});if(!d)throw 0;return d.buffer.byteLength===d.byteLength?d.buffer:d.slice().buffer}})}))));
 click('file',()=>$('fi').click());$('fi').onchange=e=>{sendFiles([...e.target.files]);e.target.value=''};
 let dt;addEventListener('dragover',e=>{e.preventDefault();if(!live||look)return;$('drop').classList.remove('hide');clearTimeout(dt);dt=setTimeout(()=>$('drop').classList.add('hide'),250)});addEventListener('drop',e=>{e.preventDefault();$('drop').classList.add('hide');sendFiles([...e.dataTransfer.files])});
-setInterval(async()=>{if(!live||!pc)return $('stat').textContent='';let f=0,r=null,w='';(await pc.getStats()).forEach(s=>{if(s.type==='inbound-rtp'&&s.kind==='video'){f=s.framesPerSecond||0;w=s.frameHeight?s.frameHeight+'p':''}if(s.type==='candidate-pair'&&s.nominated&&s.currentRoundTripTime!=null)r=s.currentRoundTripTime});
-  $('stat').textContent=[look&&'Nur zuschauen',w,Math.round(f)+' FPS',r!=null&&Math.max(1,Math.round(r*1000))+' ms'].filter(Boolean).join('   ')},1000);
+let sn=0;setInterval(async()=>{if(!live||!pc)return $('stat').textContent='';let f=0,r=null,w='';(await pc.getStats()).forEach(s=>{if(s.type==='inbound-rtp'&&s.kind==='video'){f=s.framesPerSecond||0;w=s.frameHeight?s.frameHeight+'p':''}if(s.type==='candidate-pair'&&s.nominated&&s.currentRoundTripTime!=null)r=s.currentRoundTripTime});
+  if(live&&++sn%10===1)A('log',`kommt an: ${w} ${Math.round(f)} FPS, ${r!=null?Math.round(r*1000):'?'} ms`);$('stat').textContent=[look&&'Nur zuschauen',w,Math.round(f)+' FPS',r!=null&&Math.max(1,Math.round(r*1000))+' ms'].filter(Boolean).join('   ')},1000);
 start();

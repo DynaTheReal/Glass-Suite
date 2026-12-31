@@ -25,11 +25,21 @@
    "needs": 1
   },
   "glasslink": {
-   "version": "2.3.0",
-   "file": "glasslink-2.3.0.dyna",
-   "size": 54593,
-   "sha256": "d596772bc3d0e42e9bd7a9be58d1018a86bba33379bdee753e91c75b22872e29",
-   "needs": 1
+   "version": "2.4.0",
+   "file": "glasslink-2.4.0.dyna",
+   "size": 61067,
+   "sha256": "232aeaf97c3db5d4c9f5a259ad2e76b581c1984c8f47957b1548b45c6325d171",
+   "needs": 1,
+   "neu": [
+    {
+     "v": "2.4.0",
+     "l": [
+      "Verbindet deutlich schneller, das Bild kommt sofort nach",
+      "Passt die Bildgröße an die Leitung an: mehr FPS, weniger Verzögerung",
+      "Drei Punkte bei einem PC: nur ein aktuelles Bild holen"
+     ]
+    }
+   ]
   },
   "rewind": {
    "version": "1.9.0",
@@ -39,12 +49,20 @@
    "needs": 1
   },
   "jarvis": {
-   "version": "1.17.0",
-   "file": "jarvis-1.17.0.dyna",
-   "size": 6053143,
-   "sha256": "fcb0c796c7379b0e66dec02921232b05746ea59c4e35af2d489d169aab83ec12",
+   "version": "1.17.1",
+   "file": "jarvis-1.17.1.dyna",
+   "size": 6060480,
+   "sha256": "32ee1bb07cae29532bad7aa2a547a84ab4e00a3ba7646092cb016599b1c73977",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.17.1",
+     "l": [
+      "Deine To-do-Liste steht jetzt als Liste zum Abhaken auf dem zweiten Bildschirm",
+      "„Zeig mir meine To-do-Liste“ öffnet die echte Liste, ohne Bilder",
+      "„Countdown bis Mitternacht“ geht sofort, ohne KI"
+     ]
+    },
     {
      "v": "1.17.0",
      "l": [

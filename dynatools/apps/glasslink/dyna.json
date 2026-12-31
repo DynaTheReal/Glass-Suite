@@ -1,7 +1,7 @@
 {
  "id": "glasslink",
  "name": "GlassLink",
- "version": "2.3.0",
+ "version": "2.4.0",
  "order": 3,
  "window": "GlassLink",
  "main": "src/main.js",
@@ -23,5 +23,15 @@
   "ext": "[a-z0-9]{1,8}",
   "text": "An verbundenen Freund",
   "live": true
- }
+ },
+ "neu": [
+  {
+   "v": "2.4.0",
+   "l": [
+    "Verbindet deutlich schneller, das Bild kommt sofort nach",
+    "Passt die Bildgröße an die Leitung an: mehr FPS, weniger Verzögerung",
+    "Drei Punkte bei einem PC: nur ein aktuelles Bild holen"
+   ]
+  }
+ ]
 }

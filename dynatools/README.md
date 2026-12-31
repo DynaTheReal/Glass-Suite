@@ -31,7 +31,7 @@ Wichtig:
 - Auf einem neuen PC kommt zuerst die Einrichtung (`welcome()` in `core/ui.js`): Apps auswählen, dann nur die erste App einrichten. Die anderen starten erst beim Klick auf ihr Icon. Wer DynaTools schon hat, sieht das nicht.
 - Eine App darf vor ihrer eigenen Einrichtung nichts tun: keine Tasten, keine Aufnahme, keine Verbindung (`live()` in Rewind und Jarvis).
 - Das Setup liest seinen Dateinamen: `DynaTools-Setup-Rewind.exe` startet mit `--from=rewind`, Rewind ist dann vorausgewählt. Genauso `-Jarvis`, `-GlassDrop`, `-GlassLink`. Es ist immer dieselbe Datei, nur anders benannt.
-- Die Setups liegen in der Veröffentlichung mit dem festen Namen `dynatools`. Die Rewind-Website lädt von dort.
+- Das Setup liegt immer in der neuesten Veröffentlichung (Tag = Version, z. B. `1.8.0`). Alle Links nutzen `releases/latest`.
 
 ## Jarvis
 
@@ -83,3 +83,4 @@ Rewind 1.9.0: `ruhig()` in `ui/app.js` lässt beim Ziehen am Balken nur einen Sp
 - **Jarvis 1.16.0, Handy:** `handy.js` + `ui/funk.html` (Verbindung, WebRTC-Bildschirm), `lib/kern.js` (Verschlüsselung, auf beiden Seiten gleich), `push.js` (Web Push direkt vom PC). Handy-Seite: `handy/src.html`, bauen mit `python3 handy/bau.py <dynatoolsdownload>/jarvis`, bei jeder Änderung `V` erhöhen.
 - **Jarvis 1.16.1:** PC-Doktor misst ohne PowerShell (`messen()` in `doktor.js`, jede Messung einzeln). `wach.js` merkt sich den Ton, bis der Zuhörer geladen ist. Grafikkarte läuft vor dem ersten Hören warm (`einlaufen` in `stt.js`). Einstellungen in Reitern.
 - **Kern 1.8.0:** Update-Fenster (`core/pop.html`) mit Neuerungen aus dem Feld `neu` in `dyna.json`/`core.json` (`[{v,l:[…]}]`, neueste zuerst, bei JEDEM Update eintragen). Braucht es ein neues Setup: `base`+1, `baseV`, `baseNeu` in package.json, dann Setup als Release mit Tag = Version hochladen. Alle Apps holen es sich vom neuesten Release. Release-Link immer mit neuem Tag: `releases/new?tag=1.8.0&title=DynaTools%201.8.0`.
+- Jarvis To-do-Liste: Anzeige `todo` in `widgets.js`, Inhalt kommt immer aus `S.todos`. Sätze dazu laufen ohne KI (`todoPlan` in `local.js`). GlassLink schreibt Verbindungsdaten nach `glasslink.log` und passt die Bildgröße in `engine.js` (`messen`) an.

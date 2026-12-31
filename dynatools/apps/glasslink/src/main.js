@@ -8,7 +8,7 @@ app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 for(const s of['disable-renderer-backgrounding','disable-backgrounding-occluded-windows','disable-background-timer-throttling'])app.commandLine.appendSwitch(s);
 if(!app.requestSingleInstanceLock())app.quit();else{
 const F=()=>path.join(app.getPath('userData'),'glasslink.json'),EXIT={X:0x58,F10:0x79,Ende:0x23};
-const LOG=[];function note(...a){LOG.push(new Date().toTimeString().slice(0,8)+' '+a.join(' '));if(LOG.length>400)LOG.shift()}
+const LOG=[];function note(...a){LOG.push(new Date().toTimeString().slice(0,8)+' '+a.join(' '));if(LOG.length>400)LOG.shift();try{const f=path.join(app.getPath('userData'),'glasslink.log');if(fs.existsSync(f)&&fs.statSync(f).size>4e5)fs.renameSync(f,f+'.alt');fs.appendFileSync(f,new Date().toLocaleDateString('sv')+' '+LOG[LOG.length-1]+'\n')}catch{}}
 let S,net,ui,tray,quitting=false,engine,engineReady=false,engineQ=[],inp,banner,hook,hookFor=null;
 const viewers=new Map(),hosts=new Map(); // sid -> {win,friend} / {friend,on}
 const enc=s=>safeStorage.isEncryptionAvailable()?'e:'+safeStorage.encryptString(s).toString('base64'):'p:'+s;
@@ -45,13 +45,13 @@ const phys=d=>{if(WIN){const r=screen.dipToScreenRect(null,d.bounds);return[r.x,
 function dropHost(sid,tell){const h=hosts.get(sid);if(!h)return;hosts.delete(sid);if(h.on)log('in',h.friend,h.at);for(const[k,x]of files)if(x.sid===sid)endFile(k,false);clipWatch();if(tell)net.send(h.friend,{t:'end',sid});if(engine)engine.webContents.send('close',sid);
   if(inp)inp.postMessage(['x']);drawBanner();push();
   if(!hosts.size)setTimeout(()=>{if(!hosts.size){if(engine){engine.destroy();engine=null}if(inp){inp.kill();inp=null}}},1500)}
-function drawBanner(){const names=[...new Set([...hosts.values()].filter(h=>h.on).map(h=>nm(h.friend)))];
-  if(!names.length){if(banner){banner.destroy();banner=null}return}
+function drawBanner(foto){if(typeof foto!=='string')foto='';const names=[...new Set([...hosts.values()].filter(h=>h.on).map(h=>nm(h.friend)))];
+  if(!names.length&&!foto){if(banner){banner.destroy();banner=null}return}
   if(!banner){const a=screen.getPrimaryDisplay().bounds,w=360,h=58;
     banner=lock(new BrowserWindow({x:Math.round(a.x+(a.width-w)/2),y:a.y+6,width:w,height:h,frame:false,transparent:true,resizable:false,skipTaskbar:true,focusable:false,alwaysOnTop:true,hasShadow:false,show:false,webPreferences:wp()}));
     banner.setAlwaysOnTop(true,'screen-saver');banner.loadFile(path.join(__dirname,'banner.html'),{query:{t:S.theme}});
-    banner.webContents.on('did-finish-load',()=>{if(banner){banner.showInactive();banner.webContents.send('names',banner.names)}})}
-  banner.names=names;banner.webContents.send('names',names)}
+    banner.webContents.on('did-finish-load',()=>{if(banner){banner.showInactive();banner.webContents.send('names',{names:banner.names,foto:banner.foto})}})}
+  banner.names=names;banner.foto=foto;banner.webContents.send('names',{names,foto})}
 
 // ---------- PC, der steuert ----------
 function connect(id){const f=S.friends.find(x=>x.id===id);if(!f)return;
@@ -72,6 +72,7 @@ function grab(v,on){if(!v.win.isDestroyed()&&!on)v.win.webContents.send('release
   else if(hookFor===v){hookFor=null;if(hook){const h=hook;hook=null;h.postMessage({on:false});setTimeout(()=>h.kill(),150)}}}
 
 function onMsg(f,o){
+  if(o.t==='bild'&&o.rid)return void bildSchicken(f,o);if(o.t==='bildteil')return bildTeil(f,o);
   if(o.t==='sig'&&o.offer){ // Freund möchte steuern
     note('[anfrage]','von',f.name);if(hosts.has(o.sid)){if(hosts.get(o.sid).friend.id===f.id)toEngine('sig',o);return}
     if(!S.reachable||f.perm==='off'){net.send(f,{t:'deny',sid:o.sid});return}
@@ -83,6 +84,16 @@ function onMsg(f,o){
 function remove(f,tell){if(tell)net.send(f,{t:'unfriend'});for(const[s,h]of hosts)if(h.friend.id===f.id)dropHost(s,true);for(const v of viewers.values())if(v.friend.id===f.id)v.win.close();
   net.unwatch(f);S.friends=S.friends.filter(x=>x.id!==f.id);save();push()}
 
+// ---------- Nur ein Bild: ohne Verbindung, ein einziges Foto vom anderen Bildschirm ----------
+const bilder=new Map(),gucker=new Map();let guckT=null;
+function bildHolen(id,mon){const f=S.friends.find(x=>x.id===id);if(!f)return Promise.resolve({err:'Diesen PC gibt es nicht mehr.'});if(!net.isOn(id))return Promise.resolve({err:nm(f)+' ist offline.'});const rid=crypto.randomUUID(),neu=(net.info.get(id)?.v||20)>=22;
+  return new Promise(res=>{const ende=r=>{clearTimeout(t);clearInterval(iv);bilder.delete(rid);res(r)},los=()=>net.send(f,{t:'bild',rid,mon:mon||0}),iv=setInterval(los,3000),t=setTimeout(()=>ende({err:neu?nm(f)+' antwortet nicht.':nm(f)+' braucht dafür das neueste DynaTools. Es lädt sich dort von selbst.'}),neu?14000:7000);bilder.set(rid,{id,l:[],n:0,ende});los();note('[bild]','frage',f.name)})}
+async function bildSchicken(f,o){const rid=String(o.rid).slice(0,40);if(!S.reachable||f.perm==='off')return net.send(f,{t:'bildteil',rid,err:'aus'});const w=gucker.get(rid);if(w)return w.l&&w.l.forEach(x=>net.send(f,x));if([...gucker.values()].filter(x=>x.id===f.id&&Date.now()-x.at<10000).length>8)return;const e={id:f.id,at:Date.now(),l:null};gucker.set(rid,e);setTimeout(()=>gucker.delete(rid),30000);
+  try{const ds=(await screens()).map(s=>s.d),i=((+o.mon||0)%ds.length+ds.length)%ds.length,d=ds[i],k=Math.min(1,1920/(d.size.width*d.scaleFactor)),src=await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:Math.round(d.size.width*d.scaleFactor*k),height:Math.round(d.size.height*d.scaleFactor*k)}}),s=src.find(x=>x.display_id===String(d.id))||src[i]||src[0];if(!s||s.thumbnail.isEmpty())throw Error('leer');let q=82,b=s.thumbnail.toJPEG(q);while(b.length>420000&&q>40)b=s.thumbnail.toJPEG(q-=12);const t=b.toString('base64'),G=88000,n=Math.ceil(t.length/G);
+    e.l=Array.from({length:n},(_,j)=>({t:'bildteil',rid,i:j,n,m:i,ms:ds.length,d:t.slice(j*G,(j+1)*G)}));e.l.forEach(x=>net.send(f,x));note('[bild]','geschickt an',f.name,Math.round(b.length/1000)+' KB');gesehen(f)}catch(x){note('[bild]','ging nicht:',x.message);net.send(f,{t:'bildteil',rid,err:'leer'})}}
+// Wer ein Bild holt, steht kurz oben am Bildschirm und im Verlauf
+function gesehen(f){clearTimeout(guckT);S.log=[{dir:'bild',name:nm(f),at:Date.now(),min:0},...S.log].slice(0,60);save();push();const da=[...hosts.values()].some(h=>h.on);if(!da){drawBanner(nm(f));guckT=setTimeout(()=>drawBanner(),4500)}}
+function bildTeil(f,o){const b=bilder.get(o.rid);if(!b||b.id!==f.id)return;if(o.err)return b.ende({err:o.err==='aus'?nm(f)+' hat den Zugriff ausgeschaltet.':nm(f)+' kann seinen Bildschirm gerade nicht zeigen.'});if(!(o.n>0&&o.n<40&&o.i>=0&&o.i<o.n)||typeof o.d!=='string'||b.l[o.i])return;b.l[o.i]=o.d;if(++b.n===o.n)b.ende({src:'data:image/jpeg;base64,'+b.l.join('').replace(/[^A-Za-z0-9+/=]/g,''),mon:o.m,ms:o.ms,at:Date.now()})}
 const perm=h=>S.friends.find(x=>x.id===h.friend.id)?.perm;
 // ---------- Zwischenablage: nur Text, nur solange verbunden ----------
 let clipT=null,lastClip='';const thumbs=new Map();
@@ -101,8 +112,9 @@ function endFile(k,ok){const x=files.get(k);if(!x)return null;files.delete(k);fs
 const from=(e,w)=>w&&!w.isDestroyed()&&e.sender===w.webContents;
 ipcMain.handle('state',e=>from(e,ui)?state():null);
 ipcMain.handle('join',async(e,c)=>{if(!from(e,ui))return;try{const f=await net.join(c);return{ok:true,name:f.name}}catch(x){return{err:x.message}}});
+ipcMain.handle('bild',(e,m)=>from(e,ui)?bildHolen(m.id,m.mon):null);
 ipcMain.on('ui',(e,m)=>{if(!from(e,ui))return;const f=S.friends.find(x=>x.id===m.id);switch(m.a){
-  case'copy':clipboard.writeText(net.code);break;case'newcode':net.rotate();break;case'connect':connect(m.id);break;
+  case'copy':clipboard.writeText(net.code);break;case'newcode':net.rotate();break;case'bildkopie':{const b=/^data:image\/jpeg;base64,/.test(m.src)&&nativeImage.createFromDataURL(m.src);if(b&&!b.isEmpty()){if(clipboard.writeImage)clipboard.writeImage(b);else{const{ClipboardItem}=require('electron');clipboard.write([new ClipboardItem({'image/png':new Blob([b.toPNG()],{type:'image/png'})})]).catch(()=>{})}}break}case'bildspeichern':{const x=S.friends.find(x=>x.id===m.id);if(/^data:image\/jpeg;base64,/.test(m.src)){const d=path.join(app.getPath('pictures'),'GlassLink');fs.mkdirSync(d,{recursive:true});const p=path.join(d,safeName((x?nm(x):'PC')+' '+new Date().toLocaleString('sv').replace(/:/g,'-')+'.jpg'));fs.writeFileSync(p,Buffer.from(m.src.slice(23),'base64'));shell.showItemInFolder(p)}break}case'connect':connect(m.id);break;
   
   case'remove':if(f)remove(f,true);break;
   case'perm':if(f&&['control','view','off'].includes(m.v)){f.perm=m.v;for(const[s,h]of hosts)if(h.friend.id===f.id){if(m.v==='off')dropHost(s,true);else{h.friend=f;if(m.v==='view'&&inp)inp.postMessage(['x']);toEngine('perm',{sid:s,perm:m.v})}}save();net.hello(true);push()}break;
