@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.20.0",
+ "version": "1.21.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,14 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.21.0",
+   "l": [
+    "Die Handy-App ist komplett neu: Start-Animation, sauberes Licht und viel mehr Effekte",
+    "Jarvis redet auf dem Handy mit seiner echten Stimme",
+    "Schickst du einen Auftrag, fliegt er in den PC. Am Handy siehst du live, wie weit er ist"
+   ]
+  },
   {
    "v": "1.20.0",
    "l": [

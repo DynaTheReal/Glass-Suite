@@ -106,12 +106,20 @@
    ]
   },
   "jarvis": {
-   "version": "1.20.0",
-   "file": "jarvis-1.20.0.dyna",
-   "size": 6100167,
-   "sha256": "09546713b397c91807404e26513fbac37a5a60c8bb428fbb9f3aece6ab6f1780",
+   "version": "1.21.0",
+   "file": "jarvis-1.21.0.dyna",
+   "size": 6118614,
+   "sha256": "614f99dce0b4336aff5594720b67028ad48832c5f30953d99215edeebdbc5492",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.21.0",
+     "l": [
+      "Die Handy-App ist komplett neu: Start-Animation, sauberes Licht und viel mehr Effekte",
+      "Jarvis redet auf dem Handy mit seiner echten Stimme",
+      "Schickst du einen Auftrag, fliegt er in den PC. Am Handy siehst du live, wie weit er ist"
+     ]
+    },
     {
      "v": "1.20.0",
      "l": [
@@ -150,14 +158,6 @@
       "Die Stimme ist wieder klar. Auf langsamen PCs redet die Windows-Stimme",
       "„Hey Jarvis“ wird viel öfter erkannt",
       "Sag „Schick Feedback, dass …“ und Jarvis schickt es ab"
-     ]
-    },
-    {
-     "v": "1.17.2",
-     "l": [
-      "Die Stimme passt sich an deinen PC an und kommt nicht mehr zu spät",
-      "Die Antwort bleibt stehen, bis Jarvis fertig geredet hat",
-      "Das Antwort-Fenster ist kleiner und wird nicht mehr riesig"
      ]
     }
    ]

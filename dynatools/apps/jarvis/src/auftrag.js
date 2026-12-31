@@ -9,12 +9,13 @@ function platz() {
   const W = A.schmal ? Math.min(390, a.width) : Math.min(1080, Math.round(a.width * .62)), H = A.schmal ? Math.min(500, a.height - 40) : Math.min(720, Math.round(a.height * .84)); A.auf = d.id;
   f.setBounds(A.schmal ? { x: a.x + a.width - W - 12, y: a.y + a.height - H - 12, width: W, height: H } : { x: Math.round(a.x + (a.width - W) / 2), y: Math.round(a.y + (a.height - H) / 2), width: W, height: H }); f.setIgnoreMouseEvents(false);
 }
+const mit = () => { if (A && X.mit) X.mit({ plan: A.plan, fertig: A.fertig, jetzt: A.jetzt }); };
 let mT = null; function malen() { if (!A || !A.offen || mT) return; mT = setTimeout(() => { mT = null; if (A && A.offen && lebt()) X.tell(f, 'a', { id: A.id, text: A.text, plan: A.plan, fertig: A.fertig, log: A.log.slice(-3).map(x => x.t), t0: A.t0, bis: A.bis, ende: A.ende, ok: A.ok, schmal: A.schmal }); }, 40); }
 async function auf() { if (!A || A.offen || versteckt || !an()) return; const a = A; a.offen = true; clearTimeout(zuT); await fenster(); if (A !== a || versteckt || !lebt()) return; platz(); X.up(f); malen(); if (a.bild) X.tell(f, 'a-bild', a.bild); S.log('Schritte-Menü offen'); }
 function zu() { clearTimeout(zuT); if (!A || !A.offen) return; A.offen = false; if (lebt()) { X.tell(f, 'a-weg'); const a = A; setTimeout(() => { if (lebt() && !(A && A.offen)) f.hide(); if (A === a && a.ende) A = null; }, 340); } }
 function start(text, art, stopp) { zu(); A = { id: S.id(), text: cut(text.replace(/^./, c => c.toUpperCase()), 150), art, stopp, t0: Date.now(), plan: [], fertig: 0, log: [], n: 0, jetzt: '', offen: false }; versteckt = false; letztes = ''; }
-function plan(l, n) { if (!A || A.ende) return; if (Array.isArray(l) && l.length) A.plan = l.map(x => cut(x, 70)).filter(Boolean).slice(0, 9); if (Number.isFinite(+n) && n !== null) A.fertig = Math.max(0, Math.min(A.plan.length, Math.round(+n))); if (A.plan.length > 1) auf(); malen(); }
-function dazu(t, k) { if (!A || A.ende || !t || t === letztes) return; letztes = t; A.log.push({ t: cut(t, k === 'sag' ? 240 : 130), k }); if (A.log.length > 200) A.log.shift(); if (k !== 'sag') A.jetzt = cut(t, 80); malen(); }
+function plan(l, n) { if (!A || A.ende) return; if (Array.isArray(l) && l.length) A.plan = l.map(x => cut(x, 70)).filter(Boolean).slice(0, 9); if (Number.isFinite(+n) && n !== null) A.fertig = Math.max(0, Math.min(A.plan.length, Math.round(+n))); if (A.plan.length > 1) auf(); malen(); mit(); }
+function dazu(t, k) { if (!A || A.ende || !t || t === letztes) return; letztes = t; A.log.push({ t: cut(t, k === 'sag' ? 240 : 130), k }); if (A.log.length > 200) A.log.shift(); if (k !== 'sag') A.jetzt = cut(t, 80); malen(); mit(); }
 function tat(t) { if (!A || A.ende) return; A.n++; dazu(t); if (A.n >= (GROSS.test(A.art) ? 4 : 7)) auf(); }
 function bild(b, art = 'jpeg') { if (!A || A.ende) return; A.bild = `data:image/${art};base64,` + b; if (A.offen && lebt()) X.tell(f, 'a-bild', A.bild); }
 function punkt(x, y) { if (A && A.offen && lebt()) X.tell(f, 'a-punkt', { x, y }); }
