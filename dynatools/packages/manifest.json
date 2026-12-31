@@ -114,12 +114,21 @@
    ]
   },
   "jarvis": {
-   "version": "1.29.0",
-   "file": "jarvis-1.29.0.dyna",
-   "size": 6208972,
-   "sha256": "73d8a174317ee468db6ce3f340fada2ce18ad1c2193506c4b67574b6b619cb27",
+   "version": "1.30.0",
+   "file": "jarvis-1.30.0.dyna",
+   "size": 6212514,
+   "sha256": "3bd9340c0ddbb3cb39085ebc5ade82aff823874167314ebc994a8468c84d10e3",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.30.0",
+     "l": [
+      "Zieh deine KIs in die Reihenfolge, die du willst. Ist eine leer, kommt die nächste",
+      "Echte Logos von Claude, ChatGPT, Groq, Gemini und OpenRouter",
+      "Limit von Claude und ChatGPT steht direkt dabei",
+      "Neue Bewertung mit Sternen"
+     ]
+    },
     {
      "v": "1.29.0",
      "l": [
@@ -163,14 +172,6 @@
       "„Schick mir in 15 Sekunden eine Mitteilung aufs Handy, dass …“ klappt",
       "Jarvis weiß jetzt, was er alles kann, und sagt nicht mehr vorschnell Nein",
       "Handy-App 3.4: neue Fortschrittsleiste, fragt das Mikrofon gleich beim Öffnen"
-     ]
-    },
-    {
-     "v": "1.24.1",
-     "l": [
-      "„Benachrichtige mich“ klappt sofort, am PC und am Handy",
-      "Jarvis sagt ehrlich, ob die Mitteilung rausgegangen ist",
-      "Handy-App 3.3 fragt direkt, ob sie dich benachrichtigen darf"
      ]
     }
    ]

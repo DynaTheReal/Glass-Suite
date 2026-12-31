@@ -25,7 +25,7 @@ function punish(c, e) {
 const free = c => !dead.has(c.key) && !(cool.get(cid(c)) > Date.now());
 function chain(mode, all, denk) {
   const ks = p => S.cfg.keys.filter(k => k.provider === p).map(k => k.key), gem = GEM.flatMap(m => ks('gemini').map(key => ({ p: 'gemini', key, model: m }))), grq = GRQ.flatMap(m => ks('groq').map(key => ({ p: 'groq', key, model: m }))), ort = ORT.flatMap(m => ks('openrouter').map(key => ({ p: 'openrouter', key, model: m })));
-  const best = m => /flash$/.test(m.model) ? 0 : 1, vision = mode === 'vision' || mode === 'point', first = S.cfg.prefer; const l = vision ? [...(mode === 'point' ? [...gem].sort((a, b) => best(a) - best(b)) : gem), ...grq.filter(c => /qwen/.test(c.model)), ...ort]   : denk ? [...[...gem].sort((a, b) => best(a) - best(b)).filter(c => best(c) === 0), ...grq.filter(c => /120b/.test(c.model)), ...gem.filter(c => best(c)), ...grq.filter(c => !/120b/.test(c.model)), ...ort] : first === 'gemini' ? [...gem, ...grq, ...ort] : [...grq, ...gem, ...ort];
+  const best = m => /flash$/.test(m.model) ? 0 : 1, vision = mode === 'vision' || mode === 'point', nach = { gemini: denk ? [...gem].sort((a, b) => best(a) - best(b)) : gem, groq: grq, openrouter: ort }; const l = vision ? [...(mode === 'point' ? [...gem].sort((a, b) => best(a) - best(b)) : gem), ...grq.filter(c => /qwen/.test(c.model)), ...ort]   : S.reihe().flatMap(p => nach[p] || []);
   return all ? l : l.filter(free);
 }
 // ---------- Formate ----------
@@ -79,4 +79,4 @@ async function chat(o) {
 }
 async function test(k) { const p = S.kind(k); if (!p) return { ok: false, msg: 'Das sieht nicht wie ein Key aus' }; dead.delete(k); try { if (p === 'gemini') await http(G() + '/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': k } }, null, 12000); else await http(p === 'groq' ? Q() + '/openai/v1/models' : O() + '/api/v1/key', { headers: { authorization: 'Bearer ' + k } }, null, 12000); return { ok: true, msg: 'Funktioniert' }; } catch (e) { if (e.status === 401 || e.status === 403 || e.status === 400) dead.set(k, 'ungültig'); return { ok: false, msg: e.status ? 'Key wird nicht angenommen' : 'Keine Verbindung' }; } }
 const status = k => dead.has(k) ? 'ungültig' : [...cool].some(([i, t]) => i.startsWith(k.slice(-6) + '|') && t > Date.now()) ? 'teilweise voll' : 'bereit';
-module.exports = { sieht, chat, test, status, http, cool, dead, NAME, Q, reset: () => { cool.clear(); dead.clear(); }, any: () => chain('smart').length > 0 };
+module.exports = { geht: p => chain('smart').some(c => c.p === p), sieht, chat, test, status, http, cool, dead, NAME, Q, reset: () => { cool.clear(); dead.clear(); }, any: () => chain('smart').length > 0 };

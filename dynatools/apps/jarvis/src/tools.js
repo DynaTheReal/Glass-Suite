@@ -118,7 +118,7 @@ const DEFS = [
 ];
 const noCheat = () => { const f = W.foreground(); return f && G.NOCHEAT.test(f.exe) ? 'Geht nicht: Vorne ist ein Spiel mit Anti-Cheat, da drücke ich keine Tasten' : ''; };
 const RUN = {
-  claude: async (a, cx) => { const r = await C.frage(a.aufgabe || cx.user, { wer: C.an() && !(S.cfg.prefer === 'gpt' && C.Gpt.frei()) && require('./limit').stufe() !== 'voll' ? 'claude' : 'gpt', art: ['minecraft', 'pc', '3d', 'ansicht'].includes(a.art) ? a.art : 'frage', signal: cx.signal, cx, stimme: true, infos: M.facts() }); return r.weg ? { fehler: r.text + ' Beantworte es selbst, so gut du kannst.' } : r.text; },
+  claude: async (a, cx) => { const r = await C.frage(a.aufgabe || cx.user, { wer: C.an() && !(S.reihe().indexOf('gpt') < S.reihe().indexOf('claude') && C.Gpt.frei()) && require('./limit').stufe() !== 'voll' ? 'claude' : 'gpt', art: ['minecraft', 'pc', '3d', 'ansicht'].includes(a.art) ? a.art : 'frage', signal: cx.signal, cx, stimme: true, infos: M.facts() }); return r.weg ? { fehler: r.text + ' Beantworte es selbst, so gut du kannst.' } : r.text; },
   show: (a, cx) => {
     if (a.layout === 'rezept') { const id = Rz.find(a.result || a.title) || Rz.inText(a.title + ' ' + cx.user), b = id && Rz.board(id); if (b) return H.board({ ...b, monitor: a.monitor }); return 'Es fehlt: Dieses Rezept gibt es in Minecraft nicht. Sag das ehrlich oder nenn den richtigen Gegenstand in result.'; }
     const n = (a.items || []).length; if (!cx.again && a.layout !== 'rezept' && (n < 3 || a.layout === 'thema' && !(a.tips || []).length)) { cx.again = true; if (n < 2 || a.layout === 'thema') return 'Es fehlen Inhalte. Ruf show nochmal mit layout thema auf: image, 4 facts, mindestens 3 items (jeder mit text und image) und 4 tips.'; }
