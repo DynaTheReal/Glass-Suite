@@ -93,3 +93,4 @@ Rewind 1.9.0: `ruhig()` in `ui/app.js` lässt beim Ziehen am Balken nur einen Sp
 - Rewind 1.10.1: Freundschaftsanfragen alle 30 s aus dem Hauptprozess (`horche`), Mitteilung als F8-Popup, neue Profil-Seite
 - Jarvis 1.21.1: Handy-App 2.1, Schnelltasten (`kurz`)
 - Jarvis 1.22.0: Spotify (`src/spotify.js`, PKCE, nie im Vordergrund), Handy-App 3.0 (Ebenen, `Kern.Direkt`), Stimme läuft beim Schreiben mit
+- Jarvis 1.22.1: „Gib ein …“ tippt den Satz ins aktuelle Feld (`src/diktat.js`), Mikro gibt sich nach einer Sperre selbst frei

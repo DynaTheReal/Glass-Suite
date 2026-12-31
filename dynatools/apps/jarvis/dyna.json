@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.22.0",
+ "version": "1.22.1",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,14 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.22.1",
+   "l": [
+    "Neu: „Gib ein …“ tippt deinen Satz ins Feld, in dem du gerade bist",
+    "„… und drück Enter“ schickt ihn gleich ab",
+    "Mikrofon: Die falsche Meldung „Windows erlaubt mir das Mikro nicht“ ist weg"
+   ]
+  },
   {
    "v": "1.22.0",
    "l": [

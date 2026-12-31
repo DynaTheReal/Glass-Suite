@@ -113,6 +113,7 @@ function one(s0, prev, ai) {
 const VERB = { open: 'öffne ', kill_task: 'beende den task ' }, WV = { close: 'schließ ', minimize: 'minimier ' };
 const verbOf = r => r && (VERB[r.tool] || r.tool === 'window' && WV[r.args.action]) || '';
 function plan(text, ai = true) {
+  { const d = require('./diktat').plan(text); if (d) return [{ tool: 'eingeben', args: d }]; }
   // Musik zuerst: Sonst schnappt sich Claude oder die KI den Satz und öffnet Spotify
   if (!/(?<![\wäöüß])und (?:dann |danach )?(?:öffne|starte|mach|schließ|stell|schalt|sag|zeig|fahr|minimier)/i.test(text) && !/claude/i.test(text) && !require('./spiel').plan(text)) { const mu = musik(text); if (mu && !(mu.tu === 'spiel' && /(?<![\wäöüß])(?:charts?|hits)(?![\wäöüß])/i.test(text))) return [{ tool: 'spotify', args: mu }]; }
   { const C = require('./claude'); if ((C.an() || C.keysAn()) && (C.ausdruecklich(text) || C.art(text) === 'pc')) return null; }   // er will, dass Claude es mit der Maus macht
