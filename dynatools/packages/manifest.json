@@ -114,12 +114,18 @@
    ]
   },
   "jarvis": {
-   "version": "1.30.0",
-   "file": "jarvis-1.30.0.dyna",
-   "size": 6212514,
-   "sha256": "3bd9340c0ddbb3cb39085ebc5ade82aff823874167314ebc994a8468c84d10e3",
+   "version": "1.30.1",
+   "file": "jarvis-1.30.1.dyna",
+   "size": 6212867,
+   "sha256": "fc6a753d04252e8fa35f3c0b4a20e252d08512c97eaae5f23f6d3aa55551898b",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.30.1",
+     "l": [
+      "KI hinzufügen: neue Reihenfolge und die Preise stehen dabei"
+     ]
+    },
     {
      "v": "1.30.0",
      "l": [
@@ -163,15 +169,6 @@
       "Häuser bekommen ein Fundament und schweben nicht mehr, fehlende Blöcke setzt er nach",
       "Sind die guten Gratis-KIs leer, antwortet Claude statt der ganz kleinen KI",
       "Neu bei KI und Keys: „Claude benutzen bis“ und „Wie oft“"
-     ]
-    },
-    {
-     "v": "1.25.0",
-     "l": [
-      "Neu: „Warte 30 Minuten und mach dann …“. Jarvis wartet still im Hintergrund und legt dann selbst los",
-      "„Schick mir in 15 Sekunden eine Mitteilung aufs Handy, dass …“ klappt",
-      "Jarvis weiß jetzt, was er alles kann, und sagt nicht mehr vorschnell Nein",
-      "Handy-App 3.4: neue Fortschrittsleiste, fragt das Mikrofon gleich beim Öffnen"
      ]
     }
    ]
