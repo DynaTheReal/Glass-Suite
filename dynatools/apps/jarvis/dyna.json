@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.27.0",
+ "version": "1.28.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,14 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.28.0",
+   "l": [
+    "„Welche KI zuerst“ hat jetzt auch Claude und ChatGPT",
+    "Stellst du ChatGPT ein, antwortet dir ChatGPT mit seinem starken Modell",
+    "Ist eine KI leer, springt die nächste ein"
+   ]
+  },
   {
    "v": "1.27.0",
    "l": [

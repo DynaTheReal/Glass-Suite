@@ -114,12 +114,20 @@
    ]
   },
   "jarvis": {
-   "version": "1.27.0",
-   "file": "jarvis-1.27.0.dyna",
-   "size": 6204222,
-   "sha256": "144eb74c8d45e38ecfeb98949f8bb6c36f134766d280b98accb8ac4186c0d2c8",
+   "version": "1.28.0",
+   "file": "jarvis-1.28.0.dyna",
+   "size": 6205146,
+   "sha256": "7294a61b73dc84ac4126283a17b1994134bb61558034e4be36610a0bc05e5bb2",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.28.0",
+     "l": [
+      "„Welche KI zuerst“ hat jetzt auch Claude und ChatGPT",
+      "Stellst du ChatGPT ein, antwortet dir ChatGPT mit seinem starken Modell",
+      "Ist eine KI leer, springt die nächste ein"
+     ]
+    },
     {
      "v": "1.27.0",
      "l": [
@@ -163,15 +171,6 @@
       "Neu: Pause. Musst du dich anmelden, hört Jarvis nicht mehr auf. Oben rechts steht „Pausiert“, sag „weiter“ oder drück auf Weiter",
       "„Schlüssel übernehmen“ geht jetzt. Bei Cloudflare macht Jarvis alles selbst außer der Anmeldung, und keine KI sieht den Schlüssel",
       "„Benutz Claude dafür“ und „Doch, kannst du“ steuern jetzt wirklich deinen PC"
-     ]
-    },
-    {
-     "v": "1.23.1",
-     "l": [
-      "Minecraft: „Mach mir ein Haus“ heißt jetzt immer selbst bauen, keine Befehle zum Abtippen",
-      "Nach dem Bauen prüft Jarvis jeden Block und setzt fehlende nach",
-      "„Fix den Bug“ repariert das letzte Haus",
-      "Läuft Minecraft schon, öffnet er keinen Launcher mehr. Sonst nimmt er OneClient"
      ]
     }
    ]
