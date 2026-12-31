@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.24.1",
+ "version": "1.25.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,15 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.25.0",
+   "l": [
+    "Neu: „Warte 30 Minuten und mach dann …“. Jarvis wartet still im Hintergrund und legt dann selbst los",
+    "„Schick mir in 15 Sekunden eine Mitteilung aufs Handy, dass …“ klappt",
+    "Jarvis weiß jetzt, was er alles kann, und sagt nicht mehr vorschnell Nein",
+    "Handy-App 3.4: neue Fortschrittsleiste, fragt das Mikrofon gleich beim Öffnen"
+   ]
+  },
   {
    "v": "1.24.1",
    "l": [

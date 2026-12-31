@@ -40,8 +40,8 @@ async function einrichten(tok) {
 // Alle offenen Erinnerungen ablegen, eine Minute später als geplant: Ist der PC an, meldet er sich selbst und nimmt sie vorher weg
 const PUFFER = +process.env.JARVIS_CF_PUFFER || 60000;
 async function abgleich() {
-  if (!an()) return; const jetzt = Date.now(), l = S.timers.filter(t => !t.power && !t.w && t.at > jetzt).sort((a, b) => a.at - b.at).slice(0, 60), dev = (S.handy.dev || []).filter(d => d.sub), k = JSON.stringify([l.map(t => [t.id, t.at, t.text]), dev.map(d => d.sub.endpoint)]); if (k === letzt) return;
-  const p = []; for (const t of l) for (const d of dev) { const at = t.at + PUFFER, r = Push.paket(d.sub, { titel: 'Erinnerung', text: String(t.text).slice(0, 400), id: t.id }, S.handy.vapid, at); p.push({ id: t.id + ':' + d.id, at, url: d.sub.endpoint, h: r.headers, b: r.body.toString('base64') }); }
+  if (!an()) return; const jetzt = Date.now(), l = S.timers.filter(t => !t.power && !t.w && t.wo !== 'pc' && t.at > jetzt).sort((a, b) => a.at - b.at).slice(0, 60), dev = (S.handy.dev || []).filter(d => d.sub), k = JSON.stringify([l.map(t => [t.id, t.at, t.text]), dev.map(d => d.sub.endpoint)]); if (k === letzt) return;
+  const p = []; for (const t of l) for (const d of dev) { const at = t.at + PUFFER, r = Push.paket(d.sub, { titel: 'Erinnerung', text: String(t.then ? 'Dein PC war aus, deshalb konnte ich das nicht machen: ' + t.then : t.text).slice(0, 400), id: t.id }, S.handy.vapid, at); p.push({ id: t.id + ':' + d.id, at, url: d.sub.endpoint, h: r.headers, b: r.body.toString('base64') }); }
   const r = await fetch(S.handy.wolke.url, { method: 'PUT', headers: { Authorization: 'Bearer ' + dec(S.handy.wolke.geheim), 'content-type': 'application/json' }, body: JSON.stringify(p), signal: AbortSignal.timeout(20000) }); if (!r.ok) throw Error('Antwort ' + r.status); letzt = k;
 }
 function bald(ms = 1200) { if (!an()) return; clearTimeout(sT); sT = setTimeout(() => abgleich().catch(e => { S.log('Mitteilungs-Dienst: ' + e.message); bald(60000); }), ms); }

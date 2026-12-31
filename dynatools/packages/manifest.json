@@ -114,12 +114,21 @@
    ]
   },
   "jarvis": {
-   "version": "1.24.1",
-   "file": "jarvis-1.24.1.dyna",
-   "size": 6165523,
-   "sha256": "c9d36a44d1fd33a8073f61227ddf44e2f1996b3b2ac1ced53348572e64e7e558",
+   "version": "1.25.0",
+   "file": "jarvis-1.25.0.dyna",
+   "size": 6173353,
+   "sha256": "d1b861e2021be5638225ab93ea1c959a32f9b7f9fa9333305ba843b778e5eb14",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.25.0",
+     "l": [
+      "Neu: „Warte 30 Minuten und mach dann …“. Jarvis wartet still im Hintergrund und legt dann selbst los",
+      "„Schick mir in 15 Sekunden eine Mitteilung aufs Handy, dass …“ klappt",
+      "Jarvis weiß jetzt, was er alles kann, und sagt nicht mehr vorschnell Nein",
+      "Handy-App 3.4: neue Fortschrittsleiste, fragt das Mikrofon gleich beim Öffnen"
+     ]
+    },
     {
      "v": "1.24.1",
      "l": [
@@ -159,14 +168,6 @@
       "PC steuern: Jarvis sieht deinen Bildschirm jetzt viel schneller und wartet kürzer",
       "Sag „mach schnell …“: Dann nimmt er das schnellere Claude und macht mehrere Klicks auf einmal",
       "Handy-App 3.1: Mikrofon geht nach dem Sperren wieder, Startseite aufgeräumt, Verlauf und Schnelltasten getrennt"
-     ]
-    },
-    {
-     "v": "1.22.1",
-     "l": [
-      "Neu: „Gib ein …“ tippt deinen Satz ins Feld, in dem du gerade bist",
-      "„… und drück Enter“ schickt ihn gleich ab",
-      "Mikrofon: Die falsche Meldung „Windows erlaubt mir das Mikro nicht“ ist weg"
      ]
     }
    ]
