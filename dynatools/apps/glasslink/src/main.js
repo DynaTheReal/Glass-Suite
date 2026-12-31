@@ -54,12 +54,12 @@ function drawBanner(foto){if(typeof foto!=='string')foto='';const names=[...new 
   banner.names=names;banner.foto=foto;banner.webContents.send('names',{names,foto})}
 
 // ---------- PC, der steuert ----------
-function connect(id){const f=S.friends.find(x=>x.id===id);if(!f)return;
+function connect(id,still){const f=S.friends.find(x=>x.id===id);if(!f)return;
   const ex=[...viewers.values()].find(v=>v.friend.id===id);if(ex){ex.win.show();ex.win.focus();ex.win.webContents.send('again');return}
   note('[steuern]',f.name,'online='+net.isOn(f.id),'info='+JSON.stringify(net.info.get(f.id)||null));
   const w=lock(new BrowserWindow({width:1280,height:800,minWidth:640,minHeight:400,frame:false,show:false,backgroundColor:tbo().color,icon:ico(),title:nm(f)+' – GlassLink',webPreferences:wp({backgroundThrottling:false})}));
   const v={win:w,friend:f,sid:null,full:false};viewers.set(w.webContents.id,v);const wid=w.webContents.id;
-  w.loadFile(path.join(__dirname,'viewer.html'),{query:{old:net.info.get(f.id)?.v===20?1:'',n:nm(f),t:S.theme,x:S.exit}});w.once('ready-to-show',()=>w.show());
+  w.loadFile(path.join(__dirname,'viewer.html'),{query:{old:net.info.get(f.id)?.v===20?1:'',n:nm(f),t:S.theme,x:S.exit}});if(!still)w.once('ready-to-show',()=>w.show());
   w.on('blur',()=>grab(v,false));w.on('focus',()=>{if(v.full)grab(v,true)});
   w.on('enter-full-screen',()=>{v.full=true;w.webContents.send('full',true);if(w.isFocused())grab(v,true)});
   w.on('leave-full-screen',()=>{v.full=false;grab(v,false);if(!w.isDestroyed())w.webContents.send('full',false)});
@@ -125,11 +125,20 @@ ipcMain.on('ui',(e,m)=>{if(!from(e,ui))return;const f=S.friends.find(x=>x.id===m
     if(m.k==='reachable'){S.reachable=!!m.v;if(!S.reachable)for(const s of[...hosts.keys()])dropHost(s,true)}
     save();net.hello(true);push();break}});
 ipcMain.on('viewer',(e,m)=>{const v=viewers.get(e.sender.id);if(!v)return;switch(m.a){
+  case'fertig':if(v.fertig)v.fertig(!!m.d);break;
   case'sig':if(m.d.offer){if(v.sid&&v.sid!==m.d.sid)net.send(v.friend,{t:'end',sid:v.sid});v.sid=m.d.sid}net.send(v.friend,{t:'sig',...m.d});break;
   case'live':if(m.d&&!v.on)v.at=Date.now();else if(!m.d&&v.on)log('out',v.friend,v.at);v.on=!!m.d;clipWatch();push();break;case'log':note('[verbindung]',v.friend.name,String(m.d).slice(0,300));break;case'clip':setClip(m.d);break;case'thumb':if(typeof m.d==='string'&&m.d.length<4e5&&m.d.startsWith('data:image/jpeg'))thumbs.set(v.friend.id,m.d);if(ui&&!ui.isDestroyed())ui.webContents.send('thumb',{id:v.friend.id,src:m.d});break;case'full':v.win.setFullScreen(!v.win.isFullScreen());break;case'close':v.win.close();break;case'min':v.win.minimize();break;
   case'max':v.win.isMaximized()?v.win.unmaximize():v.win.maximize();break}});
 // Teilen aus anderen DynaTools-Apps: an den Freund, dessen PC gerade offen ist
-const sendbar=new Map(),offen=()=>[...viewers.values()].filter(v=>v.on);if(HUB&&DYNA.nimm)DYNA.nimm(l=>{const v=offen()[0];if(!v)throw Error('Gerade ist kein Freund verbunden');v.win.show();v.win.focus();v.win.webContents.send('schick',l.map(p=>{const id=crypto.randomUUID();sendbar.set(id,p);return{id,name:path.basename(p),size:fs.statSync(p).size}}))},()=>offen().length>0);
+const sendbar=new Map(),offen=()=>[...viewers.values()].filter(v=>v.on);
+const schicke=(v,l,zu)=>v.win.webContents.send('schick',l.map(p=>{const id=crypto.randomUUID();sendbar.set(id,p);return{id,name:path.basename(p),size:fs.statSync(p).size}}).concat(zu?[{zu:1}]:[]));
+// Ohne offene Verbindung: kurz im Hintergrund verbinden, Dateien schicken, wieder trennen
+async function anFreund(l,o={}){const an=S.friends.filter(f=>net.isOn(f.id)),q=String(o.freund||'').toLowerCase().trim(),passt=f=>nm(f).toLowerCase().includes(q)||q.includes(nm(f).toLowerCase());let f=q?an.find(passt):null,v=offen().find(v=>!q||passt(v.friend));
+  if(!v&&!f){if(q&&S.friends.some(passt))throw Error(nm(S.friends.find(passt))+' ist gerade offline');if(q)throw Error(o.freund+' ist nicht in GlassLink');if(!an.length)throw Error(S.friends.length?'Gerade ist kein Freund online':'Füg zuerst einen Freund in GlassLink hinzu');if(an.length>1)throw Error('An wen? Online sind '+an.map(nm).join(' und ')+'. Sag zum Beispiel: Schick das an '+nm(an[0]));f=an[0]}
+  if(v&&!o.leise){v.win.show();v.win.focus();schicke(v,l);return{name:nm(v.friend)}}
+  const selbst=!v;if(selbst){if(net.info.get(f.id)?.view)throw Error(nm(f)+' lässt dich nur zuschauen, nicht senden');connect(f.id,true);v=[...viewers.values()].find(x=>x.friend.id===f.id);if(!v)throw Error('Das Verbinden ging nicht');for(let i=0;i<350&&!v.on&&!v.win.isDestroyed();i++)await new Promise(r=>setTimeout(r,100));if(v.win.isDestroyed()||!v.on){if(!v.win.isDestroyed())v.win.close();throw Error(nm(f)+' antwortet nicht')}}
+  try{const ok=await new Promise(r=>{v.fertig=r;v.win.once('closed',()=>r(false));schicke(v,l,true)});if(!ok)throw Error('Die Datei kam nicht an');return{name:nm(v.friend)}}finally{v.fertig=null;if(selbst&&!v.win.isDestroyed()&&!v.win.isVisible())v.win.close()}}
+if(HUB&&DYNA.nimm)DYNA.nimm(anFreund,()=>offen().length>0||S.friends.some(f=>net.isOn(f.id)));
 ipcMain.handle('teil',async(e,m)=>{const p=viewers.has(e.sender.id)&&sendbar.get(m.id);if(!p||!(m.b>m.a)||m.b-m.a>65536)return null;const h=await fs.promises.open(p,'r');try{const b=Buffer.alloc(m.b-m.a),r=await h.read(b,0,b.length,m.a);return b.subarray(0,r.bytesRead)}finally{await h.close()}});
 ipcMain.on('engine-ready',e=>{if(!from(e,engine))return;engineReady=true;for(const[c,d]of engineQ)engine.webContents.send(c,d);engineQ=[]});
 ipcMain.handle('screens',async e=>{if(!from(e,engine))return[];return(await screens()).map(s=>s.src)});

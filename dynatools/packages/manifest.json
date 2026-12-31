@@ -1,12 +1,18 @@
 {
  "apps": {
   "core": {
-   "version": "1.9.1",
-   "file": "core-1.9.1.dyna",
-   "size": 341798,
-   "sha256": "d82d60c8245af64d6e432e0224ab61e51b7d4869173e039036877cd789d193f1",
+   "version": "1.9.2",
+   "file": "core-1.9.2.dyna",
+   "size": 341828,
+   "sha256": "0c99cbfe11d0aba7bb25a14ce2c703f0ba3775f56f72cbcb8b73dab4567ffea3",
    "needs": 1,
    "neu": [
+    {
+     "v": "1.9.2",
+     "l": [
+      "Jarvis kann Dateien direkt an Freunde schicken"
+     ]
+    },
     {
      "v": "1.9.1",
      "l": [
@@ -32,12 +38,18 @@
    "needs": 1
   },
   "glasslink": {
-   "version": "2.4.1",
-   "file": "glasslink-2.4.1.dyna",
-   "size": 62889,
-   "sha256": "0c8ff29cd6d8962003c14b2070e0ee0ef6798edec320bad17d1e95fb0d669109",
+   "version": "2.5.0",
+   "file": "glasslink-2.5.0.dyna",
+   "size": 63720,
+   "sha256": "dc5af657c95b74163faf2080b3fa785db9b93625088af229090ec625188f835f",
    "needs": 1,
    "neu": [
+    {
+     "v": "2.5.0",
+     "l": [
+      "Dateien an Freunde schicken, ohne vorher zu verbinden"
+     ]
+    },
     {
      "v": "2.4.1",
      "l": [
@@ -64,12 +76,20 @@
    "needs": 1
   },
   "jarvis": {
-   "version": "1.17.4",
-   "file": "jarvis-1.17.4.dyna",
-   "size": 6065427,
-   "sha256": "3330450d114a239453f3cec36ea06fcfa89d53fc6a18c788b676f236b5d1d51a",
+   "version": "1.18.0",
+   "file": "jarvis-1.18.0.dyna",
+   "size": 6080163,
+   "sha256": "319384297a057466c20f94bf7f3e8ec3c45de06d7f1ae48a73050747e2180b50",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.18.0",
+     "l": [
+      "Kein PowerShell mehr: Norton schlägt bei Jarvis nicht mehr deswegen an",
+      "Datei ziehen, Seitentaste halten und „kopieren“ oder „an Freund schicken“ sagen",
+      "Geht auch mit markierten Dateien, zum Beispiel „Pack die ausgewählten Dateien als ZIP“"
+     ]
+    },
     {
      "v": "1.17.4",
      "l": [
@@ -106,14 +126,6 @@
      "l": [
       "Jarvis redet sofort los, während er noch überlegt",
       "Timer sind nach einem PC-Neustart wieder da"
-     ]
-    },
-    {
-     "v": "1.16.1",
-     "l": [
-      "Einstellungen in 5 Reitern, das Wichtigste zuerst",
-      "„Hey Jarvis“ geht direkt nach dem Einschalten",
-      "Der PC-Doktor misst jetzt zuverlässig"
      ]
     }
    ]

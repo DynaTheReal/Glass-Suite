@@ -11,10 +11,17 @@ const an = () => !!S.cfg.claude && !!finde();
 // ---------- Einrichten auf Knopfdruck ----------
 // Lädt das offizielle Claude Code und startet dessen eigene Anmeldung im Browser. Passwort und Code gehen nie durch Jarvis.
 let setup = null; const kill = c => { try { W.WIN && c.pid ? spawn('taskkill.exe', ['/pid', String(c.pid), '/t', '/f'], { windowsHide: true }) : c.kill('SIGKILL'); } catch {} };
+// Wie der Installer von Anthropic: neueste Version laden, Prüfsumme vergleichen, einrichten. Nur ohne PowerShell
+async function laden(sag, L) {
+  const U = 'https://downloads.claude.ai/claude-code-releases/', crypto = require('crypto'), hol = async (p, ms = 20000) => { const r = await fetch(U + p, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw Error('Server: ' + r.status); return r; }, v = (await (await hol('latest')).text()).trim(); if (!/^\d+\.\d+\.\d+[\w.-]*$/.test(v)) throw Error('Version unklar');
+  const pl = process.arch === 'arm64' ? 'win32-arm64' : 'win32-x64', m = (await (await hol(v + '/manifest.json')).json()).platforms[pl]; if (!m || !/^[a-f0-9]{64}$/.test(m.checksum)) throw Error('Prüfsumme fehlt'); const d = path.join(os.homedir(), '.claude', 'downloads'), f = path.join(d, `claude-${v}-${pl}.exe`); fs.mkdirSync(d, { recursive: true });
+  const r = await hol(`${v}/${pl}/claude.exe`, 900000), h = crypto.createHash('sha256'), w = fs.createWriteStream(f); let n = 0, alt = -1; try { for await (const b of r.body) { if (L.aus) throw Error('abgebrochen'); h.update(b); n += b.length; if (!w.write(b)) await new Promise(x => w.once('drain', x)); const p = Math.floor(n / (m.size || 3.3e8) * 100); if (p !== alt) sag(alt = Math.min(99, p)); } } finally { await new Promise(x => w.end(x)); }
+  if (h.digest('hex') !== m.checksum) { fs.rmSync(f, { force: true }); throw Error('Prüfsumme falsch'); } await new Promise((ok, x) => { const c = L.c = spawn(f, ['install'], { windowsHide: true, stdio: 'ignore' }), t = setTimeout(() => kill(c), 300000); c.on('error', x); c.on('close', k => { clearTimeout(t); k ? x(Error('Einrichten endete mit ' + k)) : ok(); }); }); fs.rm(f, { force: true }, () => {});
+}
 async function einrichten(sag) {
   if (setup) return; const L = setup = { aus: false, c: null }, melde = (s, t, x = {}) => { if (!L.aus) sag({ s, t, ...x }); }, ende = (t, s) => { melde(s, t, { fehler: true }); };
   try {
-    if (!finde()) { melde(0, 'Lade Claude Code von Anthropic. Das dauert ein paar Minuten.'); const o = await T.ps('irm https://claude.ai/install.ps1 | iex', 900000); if (L.aus) return; S.log('Claude laden: ' + String(o).slice(-300)); if (!finde()) return ende(/virus|bedroh|threat|blocked|blockiert/i.test(o) ? 'Dein Virenschutz hat das Laden blockiert.' : 'Das Laden hat nicht geklappt. Prüf dein Internet und versuch es nochmal.', 0); }
+    if (!finde()) { melde(0, 'Lade Claude Code von Anthropic. Das dauert ein paar Minuten.'); let o = ''; try { await laden(p => melde(0, `Lade Claude Code von Anthropic: ${p} %`), L); } catch (e) { o = e.message; } if (L.aus) return; S.log('Claude laden: ' + (o || 'fertig')); if (!finde()) return ende(/EACCES|EPERM|EBUSY|virus|blockiert/i.test(o) ? 'Dein Virenschutz hat das Laden blockiert.' : 'Das Laden hat nicht geklappt. Prüf dein Internet und versuch es nochmal.', 0); }
     melde(1, 'Prüfe, ob du schon angemeldet bist'); let ok = (await status(true)).login;
     if (!ok && !L.aus) {
       melde(1, 'Dein Browser geht auf. Melde dich dort mit deinem Claude-Konto an und klick auf Zulassen.'); const c = L.c = starte(['auth', 'login']); let zu = false; c.stdout.resume(); c.stderr.resume(); c.stdin.on('error', () => {}); c.on('error', () => { zu = true; }); c.on('close', () => { zu = true; });

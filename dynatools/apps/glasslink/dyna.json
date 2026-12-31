@@ -1,7 +1,7 @@
 {
  "id": "glasslink",
  "name": "GlassLink",
- "version": "2.4.1",
+ "version": "2.5.0",
  "order": 3,
  "window": "GlassLink",
  "main": "src/main.js",
@@ -25,6 +25,12 @@
   "live": true
  },
  "neu": [
+  {
+   "v": "2.5.0",
+   "l": [
+    "Dateien an Freunde schicken, ohne vorher zu verbinden"
+   ]
+  },
   {
    "v": "2.4.1",
    "l": [

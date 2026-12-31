@@ -1,8 +1,14 @@
 {
- "version": "1.9.1",
+ "version": "1.9.2",
  "name": "DynaTools",
  "needs": 1,
  "neu": [
+  {
+   "v": "1.9.2",
+   "l": [
+    "Jarvis kann Dateien direkt an Freunde schicken"
+   ]
+  },
   {
    "v": "1.9.1",
    "l": [

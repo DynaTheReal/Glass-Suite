@@ -48,7 +48,7 @@ function rechne(teile) { if (!Array.isArray(teile) || !teile.length) throw Error
 // ---------- Welt finden ----------
 const mt = f => { try { return fs.statSync(f).mtimeMs; } catch { return 0; } }, ls = d => { try { return fs.readdirSync(d); } catch { return []; } };
 async function spielOrdner(w) {
-  if (process.env.JARVIS_MC) return process.env.JARVIS_MC; const c = await T.ps(`(Get-CimInstance Win32_Process -Filter "ProcessId=${+w.pid}").CommandLine`, 9000), m = String(c).match(/--gameDir[= ]+(?:"([^"]+)"|(.+?)(?= --|$))/) || String(c).match(/"--gameDir" "([^"]+)"/); if (m) { const p = (m[1] || m[2]).trim().replace(/"$/, ''); if (fs.existsSync(p)) return p; }
+  if (process.env.JARVIS_MC) return process.env.JARVIS_MC; const c = W.befehlszeile ? W.befehlszeile(+w.pid) : '', m = String(c).match(/--gameDir[= ]+(?:"([^"]+)"|(.+?)(?= --|$))/) || String(c).match(/"--gameDir" "([^"]+)"/); if (m) { const p = (m[1] || m[2]).trim().replace(/"$/, ''); if (fs.existsSync(p)) return p; }
   return ordner()[0] || '';
 }
 function ordner() {
@@ -57,9 +57,11 @@ function ordner() {
 const lies = (f, ab = 0) => { try { const h = fs.openSync(f, 'r'), n = fs.fstatSync(h).size, b = Buffer.alloc(Math.max(0, n - ab)); fs.readSync(h, b, 0, b.length, ab); fs.closeSync(h); return { t: b.toString('utf8'), n }; } catch { return { t: '', n: 0 }; } };
 // Welche Welt ist gerade offen? Sicherstes Zeichen: Minecraft sperrt die Datei session.lock.
 let gemerkt = '';
+// Sucht session.lock in den üblichen Ordnern, höchstens 15 Sekunden
+async function sperren() { const o = [], ende = Date.now() + 15000, geh = async (d, t) => { if (Date.now() > ende) return; let l = []; try { l = await fs.promises.readdir(d, { withFileTypes: true }); } catch { return; } for (const e of l) { if (e.isFile() && e.name === 'session.lock' && /[\\/]saves[\\/]/.test(d)) o.push([d, mt(path.join(d, e.name))]); else if (e.isDirectory() && t < 7 && !/^(node_modules|\.git|cache|temp|windows|packages|microsoft|google|region|assets|libraries)$/i.test(e.name)) await geh(path.join(d, e.name), t + 1); } }; for (const r of [process.env.APPDATA, process.env.LOCALAPPDATA, os.homedir()]) if (r) await geh(r, 0); return [...new Map(o)].sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]); }
 async function finde(w) {
   const We = require('./welt'), g0 = await spielOrdner(w), alle = [...new Set([g0, gemerkt, ...ordner()].filter(Boolean))]; for (const g of alle) { const o = We.welten(g).find(We.offen); if (o) { gemerkt = g; return { g, ort: o }; } }
-  if (process.platform === 'win32' && !alle.some(g => We.welten(g).length)) { const l = String(await T.ps(`Get-ChildItem $env:APPDATA,$env:LOCALAPPDATA,$env:USERPROFILE -Directory -Force -EA SilentlyContinue | Get-ChildItem -Recurse -Depth 6 -Filter session.lock -File -Force -EA SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 5 | ForEach-Object { $_.DirectoryName }`, 25000)).split(/\r?\n/).map(x => x.trim()).filter(x => /[\\/]saves[\\/]/.test(x)), o = l.find(We.offen); if (o) { gemerkt = path.dirname(path.dirname(o)); return { g: gemerkt, ort: o }; } }
+  if (process.platform === 'win32' && !alle.some(g => We.welten(g).length)) { const l = await sperren(), o = l.find(We.offen); if (o) { gemerkt = path.dirname(path.dirname(o)); return { g: gemerkt, ort: o }; } }
   if (/multiplayer|mehrspieler|realms/i.test(w.title || '')) return { g: g0, server: true }; if (/singleplayer|einzelspieler/i.test(w.title || '')) return { g: g0, ort: neueste(g0) };
   const t = lies(path.join(g0, 'logs', 'latest.log')).t, a = t.lastIndexOf('Starting integrated minecraft server'), m = [...t.matchAll(/Connecting to [^\s,]+, \d{2,5}\s/g)].pop(); return m && m.index > a ? { g: g0, server: true } : { g: g0, ort: neueste(g0) };
 }

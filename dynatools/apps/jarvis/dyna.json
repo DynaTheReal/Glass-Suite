@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.17.4",
+ "version": "1.18.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,14 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.18.0",
+   "l": [
+    "Kein PowerShell mehr: Norton schlägt bei Jarvis nicht mehr deswegen an",
+    "Datei ziehen, Seitentaste halten und „kopieren“ oder „an Freund schicken“ sagen",
+    "Geht auch mit markierten Dateien, zum Beispiel „Pack die ausgewählten Dateien als ZIP“"
+   ]
+  },
   {
    "v": "1.17.4",
    "l": [

@@ -123,10 +123,10 @@ function open(id) {
 // ---------- Teilen: jede App sagt in dyna.json (share), welche Dateien sie annimmt ----------
 const passt = (a, files) => { const s = a.info.share; return !!s && files.length > 0 && files.every(f => new RegExp('\\.(?:' + s.ext + ')$', 'i').test(f)); };
 const ziele = (von, files) => list().filter(a => a.id !== von && hub.setup && !need(a) && !a.busy && passt(a, files) && (!a.info.share.live || a.m && a.m.kann && a.m.kann())).map(a => ({ id: a.id, name: a.info.name, text: a.info.share.text, icon: icon(a) }));
-async function teile(id, files) {
+async function teile(id, files, opt) {
   files = files.filter(f => typeof f === 'string' && fs.existsSync(f) && fs.statSync(f).isFile()); const a = apps.get(id); if (!files.length) throw Error('Die Datei gibt es nicht mehr'); if (!a || !passt(a, files)) throw Error('Das geht mit dieser Datei nicht');
   if (a.state !== 'on') activate(id); const live = a.info.share.live; if (!live) open(id); for (let i = 0; i < 100 && !(a.m && a.m.nimmt && (live || emb(id) && emb(id).ready)); i++) await new Promise(r => setTimeout(r, 100)); if (!a.m || !a.m.nimmt) throw Error(a.info.name + ' antwortet nicht');
-  if (!live && !emb(id).isVisible()) open(id); return a.m.nimmt(files);
+  if (!live && !emb(id).isVisible()) open(id); return a.m.nimmt(files, opt);
 }
 shim.setHost({
   feedback: (t, n) => FB.sende(String(t || ''), n, fbInfo(), fbId()),
