@@ -72,7 +72,7 @@ function grab(v,on){if(!v.win.isDestroyed()&&!on)v.win.webContents.send('release
   else if(hookFor===v){hookFor=null;if(hook){const h=hook;hook=null;h.postMessage({on:false});setTimeout(()=>h.kill(),150)}}}
 
 function onMsg(f,o){
-  if(o.t==='bild'&&o.rid)return void bildSchicken(f,o);if(o.t==='bildteil')return bildTeil(f,o);
+  if(o.t==='bild'&&o.rid)return void bildSchicken(f,o);if(o.t==='bildteil')return bildTeil(f,o);if(o.t==='sag')return sagRein(f,o);if(o.t==='sagok'){const w=sagt.get(o.rid);if(w&&w.id===f.id)w.ok(o.wie==='vorgelesen'?'vorgelesen':'gezeigt');return}
   if(o.t==='sig'&&o.offer){ // Freund möchte steuern
     note('[anfrage]','von',f.name);if(hosts.has(o.sid)){if(hosts.get(o.sid).friend.id===f.id)toEngine('sig',o);return}
     if(!S.reachable||f.perm==='off'){net.send(f,{t:'deny',sid:o.sid});return}
@@ -94,6 +94,13 @@ async function bildSchicken(f,o){const rid=String(o.rid).slice(0,40);if(!S.reach
 // Wer ein Bild holt, steht kurz oben am Bildschirm und im Verlauf
 function gesehen(f){clearTimeout(guckT);S.log=[{dir:'bild',name:nm(f),at:Date.now(),min:0},...S.log].slice(0,60);save();push();const da=[...hosts.values()].some(h=>h.on);if(!da){drawBanner(nm(f));guckT=setTimeout(()=>drawBanner(),4500)}}
 function bildTeil(f,o){const b=bilder.get(o.rid);if(!b||b.id!==f.id)return;if(o.err)return b.ende({err:o.err==='aus'?nm(f)+' hat den Zugriff ausgeschaltet.':nm(f)+' kann seinen Bildschirm gerade nicht zeigen.'});if(!(o.n>0&&o.n<40&&o.i>=0&&o.i<o.n)||typeof o.d!=='string'||b.l[o.i])return;b.l[o.i]=o.d;if(++b.n===o.n)b.ende({src:'data:image/jpeg;base64,'+b.l.join('').replace(/[^A-Za-z0-9+/=]/g,''),mon:o.m,ms:o.ms,at:Date.now()})}
+// ---------- Nachrichten zwischen Jarvis und Jarvis ----------
+const sagt=new Map(),sagN=new Map();
+function sag(id,text){const f=S.friends.find(x=>x.id===id);if(!f)return Promise.reject(Error('Diesen Freund gibt es nicht mehr'));if(!net.isOn(id))return Promise.reject(Error(nm(f)+' ist gerade offline'));if((net.info.get(id)?.v||20)<23)return Promise.reject(Error(nm(f)+' braucht dafür das neueste DynaTools'));const rid=crypto.randomUUID();
+  return new Promise((r,x)=>{const los=()=>net.send(f,{t:'sag',rid,text:String(text).slice(0,300)}),iv=setInterval(los,2500),ende=()=>{clearInterval(iv);clearTimeout(t);sagt.delete(rid)},t=setTimeout(()=>{ende();x(Error(nm(f)+' antwortet nicht'))},9000);sagt.set(rid,{id,ok:w=>{ende();r(w)}});los()})}
+function sagRein(f,o){if(f.perm==='off'||typeof o.text!=='string'||!o.text.trim())return;const rid=String(o.rid).slice(0,40),n=Date.now(),l=(sagN.get(f.id)||[]).filter(x=>n-x.at<60000),alt=l.find(x=>x.rid===rid);if(alt)return net.send(f,{t:'sagok',rid,wie:alt.wie});if(l.length>=12)return;const text=o.text.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,300);let wie='';try{wie=HUB&&DYNA.frag?DYNA.frag('jarvis','nachricht',{id:f.id,von:nm(f),text}):''}catch{}
+  if(!wie){try{const{Notification}=require('electron');new Notification({title:nm(f),body:text}).show()}catch{}wie='gezeigt'}l.push({rid,at:n,wie});sagN.set(f.id,l);net.send(f,{t:'sagok',rid,wie})}
+if(HUB&&DYNA.dienst){DYNA.dienst('freunde',()=>S.friends.map(f=>({id:f.id,name:nm(f),on:net.isOn(f.id)})));DYNA.dienst('sag',sag);DYNA.dienst('nick',(id,n)=>{const f=S.friends.find(x=>x.id===id);if(f){f.nick=String(n).trim().slice(0,40);save();push()}})}
 const perm=h=>S.friends.find(x=>x.id===h.friend.id)?.perm;
 // ---------- Zwischenablage: nur Text, nur solange verbunden ----------
 let clipT=null,lastClip='';const thumbs=new Map();

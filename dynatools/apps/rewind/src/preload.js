@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld('rw', {
     remove: id => ipcRenderer.invoke('cloud:remove', id),
     export: () => ipcRenderer.invoke('cloud:export'),
   },
+  fr: { lade: () => ipcRenderer.invoke('fr', 'lade'), feed: s => ipcRenderer.invoke('fr', 'feed', s), name: n => ipcRenderer.invoke('fr', 'setzName', n), such: q => ipcRenderer.invoke('fr', 'such', q), frage: u => ipcRenderer.invoke('fr', 'frage', u), ja: u => ipcRenderer.invoke('fr', 'ja', u), nein: u => ipcRenderer.invoke('fr', 'nein', u), profil: u => ipcRenderer.invoke('fr', 'profil', u), teile: (id, an) => ipcRenderer.invoke('fr', 'teile', id, an), schalter: an => ipcRenderer.invoke('fr', 'schalter', an), video: (u, id) => ipcRenderer.invoke('fr:video', u, id) },
   rec: {
     state: () => ipcRenderer.invoke('rec:state'),
     displays: () => ipcRenderer.invoke('rec:displays'),

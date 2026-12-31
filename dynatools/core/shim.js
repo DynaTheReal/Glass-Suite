@@ -90,7 +90,7 @@ function build(m) {
     setInterval: (f, ms, ...a) => { const t = setInterval(f, ms, ...a); T.add(t); return t; },
     clearTimeout: t => { T.delete(t); clearTimeout(t); }, clearInterval: t => { T.delete(t); clearInterval(t); },
     process: new Proxy(process, { get(t, k) { if (k === 'argv') return argv; if (k === 'exit') return () => host.stop(m.id); const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; } }),
-    hub: { id: m.id, busy: f => { m.busy = f; }, choice: () => host.choice(m.id), base: m.baseDir, apps: () => host.apps(), open: id => host.openApp(id), nimm: (f, kann) => { m.nimmt = f; m.kann = kann; }, ziele: files => host.ziele(m.id, files), teile: (id, files, opt) => host.teile(id, files, opt), kopiere: files => host.kopiere(files), feedback: (t, n) => host.feedback(t, n) },
+    hub: { id: m.id, busy: f => { m.busy = f; }, choice: () => host.choice(m.id), base: m.baseDir, apps: () => host.apps(), open: id => host.openApp(id), nimm: (f, kann) => { m.nimmt = f; m.kann = kann; }, ziele: files => host.ziele(m.id, files), teile: (id, files, opt) => host.teile(id, files, opt), kopiere: files => host.kopiere(files), feedback: (t, n) => host.feedback(t, n), dienst: (n, f) => { (m.dienste = m.dienste || {})[n] = f; }, frag: (id, n, ...a) => host.frag(id, n, ...a) },
   };
 }
 
@@ -116,7 +116,7 @@ function stop(m) {
   for (const a of m.keys) try { E.globalShortcut.unregister(a); } catch {}
   for (const w of [...m.windows]) try { w.destroy(); } catch {}
   if (m.embedded) m.embedded.destroy(); m.embedded = null;
-  m.handlers.clear(); m.ipc.removeAllListeners(); m.app.removeAllListeners(); m.busy = null; m.nimmt = null; m.kann = null; m.tray = null;
+  m.handlers.clear(); m.ipc.removeAllListeners(); m.app.removeAllListeners(); m.busy = null; m.nimmt = null; m.kann = null; m.dienste = null; m.tray = null;
   for (const k of Object.keys(require.cache)) if ((inside(k, m.dir) || inside(k, m.baseDir)) && !k.includes('node_modules')) delete require.cache[k];
   mods.delete(m.id);
 }

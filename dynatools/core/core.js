@@ -130,6 +130,7 @@ async function teile(id, files, opt) {
 }
 shim.setHost({
   feedback: (t, n) => FB.sende(String(t || ''), n, fbInfo(), fbId()),
+  frag: (id, n, ...a) => { const x = apps.get(id), f = x && x.state === 'on' && x.m && x.m.dienste && x.m.dienste[n]; return f ? f(...a) : null; },   // Apps fragen sich gegenseitig
   ziele, teile, kopiere: files => require('./datei').kopiere(files),
   theme, themeCss: () => fs.readFileSync(path.join(__dirname, 'theme.css'), 'utf8'),
   win: () => win, visible: id => !!win && win.isVisible() && cur === id, hide: () => win.hide(), choice: id => L(id).choice,

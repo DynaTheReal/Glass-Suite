@@ -147,7 +147,7 @@ class Cloud extends EventEmitter {
     const url = `${AUTH}/accounts:${kind === 'signup' ? 'signUp' : 'signInWithPassword'}?key=${encodeURIComponent(c.firebase.apiKey)}`;
     const j = await jfetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }) });
     this.idToken = j.idToken; this.tokenExp = Date.now() + (+j.expiresIn || 3600) * 1000;
-    setConf({ refreshToken: j.refreshToken, uid: j.localId, email: j.email || email });
+    setConf({ refreshToken: j.refreshToken, uid: j.localId, email: j.email || email, ...(kind === 'signup' ? { limitGB: 0.2 } : {}) });   // 1 GB gratis teilen sich alle Konten
     this.push();
     this.pump();
     return this.state();
@@ -307,11 +307,12 @@ class Cloud extends EventEmitter {
     await Promise.all(Array.from({ length: Math.min(4, parts) }, async () => { while (idx.length) await put(idx.shift()); }));
     if (thumb) await this.setDoc(`thumbs/${clip.id}`, { data: thumb });
     report('Speichern', 0.97);
+    const teil = clip.share !== undefined ? clip.share : cfg.get().freunde === 'ja'; if (teil && clip.share === undefined) clip.share = true;   // für Freunde sichtbar
     const doc = {
       id: clip.id, title: clip.title, game: clip.game || '', created: clip.created, duration: clip.duration,
       events: (clip.events || []).map(e => ({ at: Math.round(e.at * 10) / 10, type: e.type, label: e.label, icon: e.icon })),
       parts, chunk: CHUNK, hasThumb: !!thumb, frag: true, codec: 'video/mp4; codecs="avc1.4D401F, mp4a.40.2"',
-      bytes: need, videoBytes: video.length, hdBytes: clip.size || 0, uploaded: Date.now(),
+      bytes: need, videoBytes: video.length, hdBytes: clip.size || 0, uploaded: Date.now(), sharedAt: teil ? Date.now() : 0,
     };
     await this.setDoc(`clips/${clip.id}`, doc);
     used += need;

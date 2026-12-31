@@ -1,13 +1,13 @@
 {
-  "name": "glassdrop",
-  "productName": "GlassDrop",
-  "version": "1.6.0",
-  "description": "GlassDrop – AirDrop zwischen Handy und PC",
-  "main": "entry.js",
-  "author": "GlassDrop",
-  "license": "MIT",
-  "dependencies": {
-    "ffmpeg-static": "^5.2.0",
-    "qrcode": "^1.5.4"
-  }
+ "name": "glassdrop",
+ "productName": "GlassDrop",
+ "version": "1.6.1",
+ "description": "GlassDrop – AirDrop zwischen Handy und PC",
+ "main": "entry.js",
+ "author": "GlassDrop",
+ "license": "MIT",
+ "dependencies": {
+  "ffmpeg-static": "^5.2.0",
+  "qrcode": "^1.5.4"
+ }
 }

@@ -1,7 +1,7 @@
 {
  "id": "glassdrop",
  "name": "GlassDrop",
- "version": "1.6.0",
+ "version": "1.6.1",
  "order": 2,
  "window": "GlassDrop",
  "main": "src/main.js",
@@ -23,6 +23,14 @@
  },
  "share": {
   "ext": "[a-z0-9]{1,8}",
-  "text": "Mit GlassDrop aufs Handy"
- }
+  "text": "Mit GlassDrop teilen"
+ },
+ "neu": [
+  {
+   "v": "1.6.1",
+   "l": [
+    "Beim Teilen steht jetzt einfach „Mit GlassDrop teilen“"
+   ]
+  }
+ ]
 }

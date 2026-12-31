@@ -51,7 +51,7 @@ let fsw = null, fsIssue = null, fsSeenAt = 0, fsPaused = null, fsF8 = null;
 const borderlessDone = new Set();
 const diag = { audio: true, popup: true, keys: true, watchers: true }; // Fehlersuche: Teile live an/aus
 let sysAudio = null, nativeTon = false;
-let recorder, audio, voice, detector, cloud, screenRec, FFMPEG, guard, ocrSkip = 0;
+let recorder, audio, voice, detector, freunde, cloud, screenRec, FFMPEG, guard, ocrSkip = 0;
 let countdownWin = null, indicatorWin = null;
 let fortnite = false, quitting = false, updateInfo = null, lastEvent = null;
 let pending = null, popupHideTimer = null, nativeSize = { w: 1920, h: 1080 };
@@ -132,6 +132,7 @@ async function start() {
   cloud = new Cloud({ ffmpeg: FFMPEG });
   cloud.on('state', st => send(mainWin, 'cloud', st));
   cloud.on('library', () => { clearTimeout(cloud._lt); cloud._lt = setTimeout(() => send(mainWin, 'library', lib.view()), 250); });
+  freunde = new (require('./freunde').Freunde)(cloud, st => send(mainWin, 'freunde', st));
   setTimeout(() => cloud.pump(), 45000); // Upload erst, wenn der PC fertig hochgefahren ist
   setupGuard();
   setupFullscreen();
@@ -633,6 +634,8 @@ function setupIpc() {
   ipcMain.on('audio:status', (_e, msg) => { console.log('[audio]', msg); DL.log('[ton] capture:', msg); });
   ipcMain.handle('capture:cfg', () => ({ voice: cfg.get().voice !== false || !!cfg.get().mic, loopback: !nativeTon }));
   const wrap = fn => async (...a) => { try { return { ok: true, data: await fn(...a) }; } catch (e) { return { ok: false, error: String(e.message || e) }; } };
+  ipcMain.handle('fr', wrap((_e, a, ...x) => { if (!['lade', 'feed', 'setzName', 'such', 'frage', 'ja', 'nein', 'profil', 'teile', 'schalter'].includes(a)) throw Error('Unbekannt'); if (!freunde.an() && !['lade', 'feed', 'schalter'].includes(a)) throw Error('Dafür brauchst du ein Rewind-Konto'); return freunde[a](...x); }));
+  ipcMain.handle('fr:video', wrap((_e, u, id) => freunde.video(u, id, p => send(mainWin, 'fr:lad', { id, p }))));
   ipcMain.handle('cloud:state', () => cloud.state());
   ipcMain.handle('cloud:save', wrap((_e, p) => cloud.saveSettings(p)));
   ipcMain.handle('cloud:auth', wrap((_e, kind, email, pw) => cloud.auth(kind, email, pw)));

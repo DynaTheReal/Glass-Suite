@@ -1,8 +1,14 @@
 {
- "version": "1.9.2",
+ "version": "1.9.3",
  "name": "DynaTools",
  "needs": 1,
  "neu": [
+  {
+   "v": "1.9.3",
+   "l": [
+    "Jarvis und GlassLink arbeiten jetzt zusammen"
+   ]
+  },
   {
    "v": "1.9.2",
    "l": [

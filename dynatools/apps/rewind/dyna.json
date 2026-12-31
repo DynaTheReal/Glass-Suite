@@ -1,7 +1,7 @@
 {
  "id": "rewind",
  "name": "Rewind",
- "version": "1.9.0",
+ "version": "1.10.0",
  "order": 1,
  "window": "Rewind",
  "main": "main.js",
@@ -27,5 +27,15 @@
  "share": {
   "ext": "mp4|mov|m4v|mkv|webm|avi",
   "text": "In Rewind bearbeiten"
- }
+ },
+ "neu": [
+  {
+   "v": "1.10.0",
+   "l": [
+    "Profil und Freunde: Seht gegenseitig eure Clips",
+    "Clips von Freunden stehen oben auf der Startseite",
+    "Du entscheidest in den Einstellungen, wer deine Clips sieht"
+   ]
+  }
+ ]
 }

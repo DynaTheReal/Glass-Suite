@@ -1,7 +1,7 @@
 // Sprache → Text: Groq Whisper (genau) → Groq Turbo → Gemini → offline auf dem PC
 const fetch = require('./netfetch');
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process'), S = require('./store'), AI = require('./ai');
-const BASE = ['Jarvis', 'Tschüss', 'Mach', 'Öffne', 'Discord', 'Spotify', 'Fortnite', 'Minecraft', 'GTA 5', 'YouTube', 'Rewind', 'FN Crosshair', 'Geometry Dash', 'DynaTools', 'craften', 'craftet', 'Digga', 'Bro', 'lowkey', 'cringe', 'sus', 'no cap', 'cracked', 'launchen', 'skippen', 'nächstes Lied', 'Task beenden', 'Lautstärke', 'Timer', 'Bildschirmfoto', 'Screenshot', 'zeig mir'];
+const BASE = ['GitHub', 'Pages-Seite', 'Repository', 'Jarvis', 'Tschüss', 'Mach', 'Öffne', 'Discord', 'Spotify', 'Fortnite', 'Minecraft', 'GTA 5', 'YouTube', 'Rewind', 'FN Crosshair', 'Geometry Dash', 'DynaTools', 'craften', 'craftet', 'Digga', 'Bro', 'lowkey', 'cringe', 'sus', 'no cap', 'cracked', 'launchen', 'skippen', 'nächstes Lied', 'Task beenden', 'Lautstärke', 'Timer', 'Bildschirmfoto', 'Screenshot', 'zeig mir'];
 const GHOST = /^(vielen dank( fürs? zuschauen)?|untertitel.*|danke fürs zuschauen|bis zum nächsten mal|copyright.*|\.+|amara\.org.*|swr \d+|das war's|untertitelung.*|you|thank you|thanks for watching)[.! ]*$/i;
 const words = () => { let o = '', l = [...new Set([...BASE, ...S.cfg.words, ...require('./apps').own()])]; for (const w of l) { if (o.length + w.length > 560) break; o += (o ? ', ' : '') + w; } return o; };
 // Die Offline-Erkennung sagt kurze Sätze gern mehrmals hintereinander. Einmal reicht.

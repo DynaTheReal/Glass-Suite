@@ -1,14 +1,14 @@
 {
-  "name": "rewind",
-  "productName": "Rewind",
-  "version": "1.9.0",
-  "description": "Rewind \u2013 Clips & Highlights",
-  "author": "Rewind",
-  "main": "main.js",
-  "dependencies": {
-    "@tesseract.js-data/eng": "*",
-    "aws4": "^1.13.2",
-    "koffi": "^2.16.4",
-    "tesseract.js": "^5.1.1"
-  }
+ "name": "rewind",
+ "productName": "Rewind",
+ "version": "1.10.0",
+ "description": "Rewind – Clips & Highlights",
+ "author": "Rewind",
+ "main": "main.js",
+ "dependencies": {
+  "@tesseract.js-data/eng": "*",
+  "aws4": "^1.13.2",
+  "koffi": "^2.16.4",
+  "tesseract.js": "^5.1.1"
+ }
 }

@@ -41,12 +41,12 @@ class Net extends EventEmitter{
   watch(f){for(const k of this.keys(f))this.sub(topicOf(k,'to:'+this.me().id),k,o=>this.onFriend(f.id,o))}
   unwatch(f){for(const k of this.keys(f))this.unsub(topicOf(k,'to:'+this.me().id));this.last.delete(f.id);this.info.delete(f.id)}
   send(f,o){const id=crypto.randomBytes(9).toString('base64');for(const k of this.keys(f))this.pub(topicOf(k,'to:'+f.id),k,o,id)}
-  hello(ack){const m=this.me();for(const f of this.friends())this.send(f,{t:'hi',name:m.name,v:22,ok:!!(m.reachable&&f.perm!=='off'),view:f.perm==='view',ack:!!ack})}
+  hello(ack){const m=this.me();for(const f of this.friends())this.send(f,{t:'hi',name:m.name,v:23,ok:!!(m.reachable&&f.perm!=='off'),view:f.perm==='view',ack:!!ack})}
   onFriend(id,o){const f=this.friends().find(x=>x.id===id);if(!f)return;
     if(o.t==='bye'){this.last.delete(id);this.emit('state');return}
     this.last.set(id,Date.now());
     if(o.t==='hi'){this.info.set(id,{ok:o.ok,view:!!o.view,v:o.v||20});if(o.name&&o.name!==f.name)this.emit('rename',f,String(o.name).slice(0,40));
-      if(!o.ack){const m=this.me();this.send(f,{t:'hi',name:m.name,v:22,ok:!!(m.reachable&&f.perm!=='off'),view:f.perm==='view',ack:true})}this.emit('state')}
+      if(!o.ack){const m=this.me();this.send(f,{t:'hi',name:m.name,v:23,ok:!!(m.reachable&&f.perm!=='off'),view:f.perm==='view',ack:true})}this.emit('state')}
     else this.emit('msg',f,o)}
   async rotate(){ // neuer Einmal-Code
     const code=newCode(),old=this.hostTopic;const k=await scrypt(normCode(code),'glasslink-pair-v1',32,{N:32768,r:8,maxmem:7e7});

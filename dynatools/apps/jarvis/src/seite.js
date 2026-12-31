@@ -1,0 +1,16 @@
+// Welche Seite hat er gerade im Browser offen? Für „öffne die Pages-Seite davon“. Rät nie eine Adresse, sondern liest das offene Fenster und prüft, ob es die Seite gibt.
+const W = require('./win32'), S = require('./store'); let H = null; const BR = /^(chrome|msedge|firefox|brave|opera|opera_gx|vivaldi|zen|arc|librewolf|chromium)(?:\.exe)?$/i;
+function repo(t) { t = String(t || '').replace(/ [-–—] (?:Google Chrome|Mozilla Firefox|Microsoft.? Edge|Brave|Opera|Vivaldi|Zen Browser|Arc).*$/i, '').replace(/ und \d+ weitere Seiten?.*$/i, ''); const teil = t.includes('·') ? t.split('·').pop() : t.replace(/^GitHub [-–] /, ''), m = teil.match(/(?:^|[\s(])([A-Za-z\d][A-Za-z\d-]{0,38})\/([A-Za-z\d._-]{1,100}?)(?=$|[\s:)])/); return m && /[a-z]/i.test(m[1]) && /[a-z]/i.test(m[2]) && !/^(?:https?|und|oder)$/i.test(m[1]) ? { wer: m[1], was: m[2] } : null; }
+const fenster = () => { let l = []; try { l = global.__wins ? global.__wins() : W.windows(); } catch {} return l.filter(w => BR.test(w.exe)); };   // vorderstes zuerst
+const jetzt = () => { for (const w of fenster()) { const r = repo(w.title); if (r) return r; } return null; };
+const adresse = r => `https://${r.wer.toLowerCase()}.github.io/` + (r.was.toLowerCase() === r.wer.toLowerCase() + '.github.io' ? '' : r.was + '/');
+// true = da, false = gibt es sicher nicht, null = unklar (kein Netz)
+async function gibt(u) { if (global.__gibt) return global.__gibt(u); try { let r = await fetch(u, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(5000) }); if (r.status === 405 || r.status === 501) r = await fetch(u, { signal: AbortSignal.timeout(5000) }); return r.status === 404 || r.status === 410 ? false : true; } catch (e) { return /ENOTFOUND/.test(String(e.cause && e.cause.code || e)) ? false : null; } }
+const PG = '(?:pages?|peitsches|peitsch|pätsches|paiges?|payges|pators|pätors|patres|peters|pejdsches|pedges|patches)', ART = '(?:[- ]?(?:seite|webseite|website|site|link))';
+const RX = new RegExp(`^(?:(?:nein|ne|nee|nö|doch|also)[, ]+)*(?:(?:du sollst|ich will|ich meine|ich meinte|kannst du|ich möchte)(?: mir| mal| bitte| dass du)* )?(?:(?:öffne\\w*|zeig\\w*|mach|geh\\w*|starte?|ruf)(?: mir| mal| bitte| jetzt| auf)* ?)?(?:(?:die|meine|den|davon|dazu|von (?:dem|der|meinem|diesem) (?:repo\\w*|projekt|seite)|hiervon|auf|eigene) )*(?:(github|git hub)[- ]?${PG}${ART}?|${PG}${ART})(?: (?:davon|dazu|von (?:dem|der|meinem|meiner|diesem) (?:repo\\w*|projekt|seite)|hier|auf|öffnen|aufmachen|anzeigen|zeigen|sehen|haben))*$`);
+const plan = l => RX.test(l.replace(/[.!?,]+$/, '').replace(/,/g, '')) ? { action: 'pages' } : null;
+async function run() {
+  const r = jetzt(); if (!r) return { fehler: 'Ich sehe gerade kein GitHub-Projekt im Browser. Öffne es und sag es nochmal' }; S.log(`Pages-Seite von ${r.wer}/${r.was}`); const u = adresse(r), da = await gibt(u);
+  if (da === false) { const e = `https://github.com/${r.wer}/${r.was}/settings/pages`; await H.launch(e); return { ok: `${r.was} hat noch keine Pages-Seite`, say: `${r.was} hat noch keine Pages-Seite. Ich habe dir die Einstellung dafür geöffnet.` }; } await H.launch(u); return { ok: `Pages-Seite von ${r.was} ist offen`, say: `Hier ist die Pages-Seite von ${r.was}.` };
+}
+module.exports = { init: h => { H = h; }, repo, jetzt, adresse, gibt, plan, run };

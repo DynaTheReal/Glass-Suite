@@ -1,12 +1,18 @@
 {
  "apps": {
   "core": {
-   "version": "1.9.2",
-   "file": "core-1.9.2.dyna",
-   "size": 341828,
-   "sha256": "0c99cbfe11d0aba7bb25a14ce2c703f0ba3775f56f72cbcb8b73dab4567ffea3",
+   "version": "1.9.3",
+   "file": "core-1.9.3.dyna",
+   "size": 342046,
+   "sha256": "9095752a442262228fec525c59c2b7e7425f94b598305b98092eed3de23ee96c",
    "needs": 1,
    "neu": [
+    {
+     "v": "1.9.3",
+     "l": [
+      "Jarvis und GlassLink arbeiten jetzt zusammen"
+     ]
+    },
     {
      "v": "1.9.2",
      "l": [
@@ -31,19 +37,33 @@
    ]
   },
   "glassdrop": {
-   "version": "1.6.0",
-   "file": "glassdrop-1.6.0.dyna",
-   "size": 389381,
-   "sha256": "784107cdee09900397927aeef4b79399690ea760a1b5c74818e9b6c8ff4cf9b5",
-   "needs": 1
-  },
-  "glasslink": {
-   "version": "2.5.0",
-   "file": "glasslink-2.5.0.dyna",
-   "size": 63720,
-   "sha256": "dc5af657c95b74163faf2080b3fa785db9b93625088af229090ec625188f835f",
+   "version": "1.6.1",
+   "file": "glassdrop-1.6.1.dyna",
+   "size": 389439,
+   "sha256": "50b8864bbdb77be2663cf472423af39a0ccfb3d9ca2317496729fee2f2a65992",
    "needs": 1,
    "neu": [
+    {
+     "v": "1.6.1",
+     "l": [
+      "Beim Teilen steht jetzt einfach „Mit GlassDrop teilen“"
+     ]
+    }
+   ]
+  },
+  "glasslink": {
+   "version": "2.6.0",
+   "file": "glasslink-2.6.0.dyna",
+   "size": 64716,
+   "sha256": "49dfc3cb46959520a0c0981af0f1f0f03cfb63a6a7e605f97344bc15d2499fb0",
+   "needs": 1,
+   "neu": [
+    {
+     "v": "2.6.0",
+     "l": [
+      "Nachrichten von Jarvis zu Jarvis"
+     ]
+    },
     {
      "v": "2.5.0",
      "l": [
@@ -69,19 +89,38 @@
    ]
   },
   "rewind": {
-   "version": "1.9.0",
-   "file": "rewind-1.9.0.dyna",
-   "size": 2831344,
-   "sha256": "a70f43b0942e5fa9ac19e15b9bd7643a395cf4a9fa88d0a540312a02471ad058",
-   "needs": 1
+   "version": "1.10.0",
+   "file": "rewind-1.10.0.dyna",
+   "size": 2848708,
+   "sha256": "2e697157ca7197695f7cdfc9def5adc656258f9cc5043f195a91c8bf7faf4f57",
+   "needs": 1,
+   "neu": [
+    {
+     "v": "1.10.0",
+     "l": [
+      "Profil und Freunde: Seht gegenseitig eure Clips",
+      "Clips von Freunden stehen oben auf der Startseite",
+      "Du entscheidest in den Einstellungen, wer deine Clips sieht"
+     ]
+    }
+   ]
   },
   "jarvis": {
-   "version": "1.18.0",
-   "file": "jarvis-1.18.0.dyna",
-   "size": 6080163,
-   "sha256": "319384297a057466c20f94bf7f3e8ec3c45de06d7f1ae48a73050747e2180b50",
+   "version": "1.19.0",
+   "file": "jarvis-1.19.0.dyna",
+   "size": 6094884,
+   "sha256": "e7884b3390dde5e1adcd5d3f8209bf14a29ea918d44be8f652ebd6f388375722",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.19.0",
+     "l": [
+      "„Öffne die Pages-Seite davon“ findet jetzt die richtige Seite",
+      "„Was habe ich kopiert?“ zeigt alles zum Wieder-Kopieren",
+      "„Sag meinem Freund, ich komme gleich“: Sein Jarvis liest es vor",
+      "„Schick den letzten Clip an meinen Freund“ und „Wer ist online?“"
+     ]
+    },
     {
      "v": "1.18.0",
      "l": [
@@ -119,13 +158,6 @@
       "Deine To-do-Liste steht jetzt als Liste zum Abhaken auf dem zweiten Bildschirm",
       "„Zeig mir meine To-do-Liste“ öffnet die echte Liste, ohne Bilder",
       "„Countdown bis Mitternacht“ geht sofort, ohne KI"
-     ]
-    },
-    {
-     "v": "1.17.0",
-     "l": [
-      "Jarvis redet sofort los, während er noch überlegt",
-      "Timer sind nach einem PC-Neustart wieder da"
      ]
     }
    ]

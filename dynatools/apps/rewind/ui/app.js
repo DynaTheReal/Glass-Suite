@@ -50,16 +50,19 @@ function toast(msg, ms = 2600) {
   rw.on('share:fail', t => toast(t, 5000));
   rw.on('open', o => { if (o.page === 'editor') openEditor(o.kind, o.id); else go(o.page); });
   rw.on('editor:progress', ({ p }) => { const b = document.getElementById('expPct'); if (b) { b.textContent = Math.round(p * 100) + '%'; document.getElementById('expArc').style.strokeDashoffset = 339.3 * (1 - p); } });
-  rw.on('cloud', st => { S.cloud = st; if (page === 'settings') renderCloudStatus(); if (page === 'player' && current) renderPlayerCloud(); });
+  rw.on('cloud', st => { S.cloud = st; if (page === 'settings') renderCloudStatus(); if (page === 'player' && current) renderPlayerCloud(); if (!st.loggedIn && F) { F = null; navFreunde(); } });
+  rw.on('freunde', st => { F = st; navFreunde(); if (page === 'clips') renderFeed(); if (page === 'profil' && !pAnsicht && !(document.activeElement && document.activeElement.id === 'pname')) renderProfil(); });
   renderStatus(); renderUpdate(); counts();
   const q = new URLSearchParams(location.search).get('page');
   S.rec = await rw.rec.state();
-  go(q && ['clips', 'shots', 'settings', 'recording'].includes(q) ? q : 'clips');
+  go(q && ['clips', 'shots', 'settings', 'recording', 'profil'].includes(q) ? q : 'clips');
   rw.uiReady();
   if (q && q.startsWith('editor:')) openEditor(q.split(':')[1], q.split(':')[2]);
   if (q === 'player' && S.library.clips[0]) openClip(S.library.clips[0].id);
   if (q && q.startsWith('setup')) openSetup(+(q.split(':')[1] || 0));
   else if (!S.settings.setupDone) openSetup(0);
+  else frageFreunde();
+  setInterval(() => { if (!document.hidden && page === 'clips') holFeed(); }, 60e3);
 })();
 
 function counts() { $('#navClips').textContent = S.library.clips.length; $('#navShots').textContent = S.library.shots.length; $('#navRecs').textContent = (S.library.recs || []).length; }
@@ -96,6 +99,8 @@ function go(p) {
   if (p === 'shots') renderShots();
   if (p === 'settings') renderSettings();
   if (p === 'recording') renderRecording();
+  if (p === 'profil') { pAnsicht = null; renderProfil(); holFeed(); }
+  if (p === 'clips') holFeed();
 }
 
 // ---------- status ----------
@@ -253,6 +258,7 @@ function renderClips() {
       <div class="searchbox">${I('search')}<input class="field" id="q" placeholder="Clips durchsuchen …" value="${esc(query)}"></div>
       <button class="btn" id="openF">${I('folder')}Ordner</button></div>
     <div id="fsbox"></div>
+    <div id="frfeed"></div>
     <div class="chips">
       ${[['all', 'Alle', ''], ['win', 'Epic Wins', 'crown'], ['elim', 'Eliminierungen', 'target'], ['items', 'Items & mehr', 'star'], ...games.map(g => ['game:' + g, g, ''])]
         .map(([k, l, ic]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${esc(k)}">${ic ? I(ic) : ''}${esc(l)} <b>${n(k)}</b></button>`).join('')}
@@ -263,7 +269,7 @@ function renderClips() {
   $('#openF', el).onclick = () => rw.openFolder();
   $$('.chip', el).forEach(b => b.onclick = () => { filter = b.dataset.f; renderClips(); });
   drawGrid();
-  renderFsBox();
+  renderFsBox(); renderFeed();
 }
 function drawGrid() {
   const cg = $('#cg');
@@ -290,7 +296,7 @@ function drawGrid() {
 
 function cloudBadge(c) {
   const st = c.cloud && c.cloud.state;
-  if (st === 'done') return `<div class="cb" title="In der Cloud – auf dem Handy sichtbar">${I('cloud')}</div>`;
+  if (st === 'done') return `<div class="cb" title="In der Cloud${c.share ? ', Freunde sehen ihn' : ''}">${c.share ? FI.uu : I('cloud')}</div>`;
   if (st === 'uploading' || st === 'queued') return `<div class="cb up" title="Wird hochgeladen">${I('cloudUp')}${st === 'uploading' ? `<span>${c.cloud.p || 0}%</span>` : ''}</div>`;
   return '';
 }
@@ -439,7 +445,7 @@ function renderPlayerCloud() {
   else if (st === 'uploading') html = `<span class="pill">${I('cloudUp')}${esc(c.cloud.stage || 'Lädt')} ${c.cloud.p || 0}%</span>`;
   else if (st === 'queued') html = `<span class="pill">${I('cloudUp')}Wartet …</span>`;
   else if (cl.configured && cl.loggedIn) html = `<button class="btn" id="pcb">${I('cloudUp')}${st === 'error' ? 'Erneut hochladen' : 'Aufs Handy laden'}</button>`;
-  box.innerHTML = html;
+  box.innerHTML = teilKnopf(c) + html; bindTeil(c);
   const b = $('#pcb', box);
   if (b) b.onclick = async () => {
     if (st === 'done') {
@@ -513,6 +519,11 @@ function renderSettings(keepScroll) {
   el.innerHTML = `
   <div class="head"><h1>Einstellungen</h1><div class="sub">Alles wird sofort gespeichert</div><div class="grow"></div><button class="btn" id="tpop">${I('rewind')}Popup testen</button></div>
   <div class="sets">
+    <div class="sec glass wide">
+      <h3><i>${I('cloud')}</i>Clips teilen</h3><p class="desc">Wer deine Clips sehen kann</p>
+      <div class="set"><div class="lbl"><b>Freunde sehen meine Clips</b><span>${s.freunde === 'ja' ? 'Neue Clips landen automatisch auf deinem Profil' : 'Aus. Du teilst einzelne Clips mit dem Knopf am Clip'}</span></div>${tg('frSicht', s.freunde === 'ja')}</div>
+      <div class="set"><div class="lbl"><b>Clips in die Cloud hochladen</b><span>${S.cloud && S.cloud.auto === false ? 'Aus. Neue Clips bleiben nur auf diesem PC, auch Freunde sehen sie nicht' : 'Für dein Handy und dein Profil'}</span></div>${tg('frCloud', !S.cloud || S.cloud.auto)}</div>
+    </div>
     <div class="sec glass">
       <h3><i>${I('rewind')}</i>Aufnahme</h3><p class="desc">Wie weit Rewind zurück speichert</p>
       <div class="set"><div class="lbl"><b>Puffer-Länge</b><span>Standard, wenn du das Popup ignorierst</span></div></div>
@@ -674,35 +685,37 @@ function openSetup(step) {
   ];
   let q = QUAL.find(x => x.v.resolution === s.resolution && x.v.quality === s.quality) || QUAL[1];
   let pre = JSON.stringify(s.keys) === JSON.stringify(PRE[1].keys) ? 1 : 0;
-  const N = 5;
+  const N = 6; let fr = s.freunde !== 'nein';
   function draw() {
     const steps = `<div class="steps">${Array.from({ length: N }, (_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>`;
     let body = '';
     if (step === 0) body = `<div class="hero"><img src="../assets/icon.png"><div><h2>Willkommen bei Rewind</h2><p class="lead" style="margin:0">Rewind nimmt im Hintergrund auf und speichert deine besten Momente, wann immer du willst. Die Einrichtung dauert 30 Sekunden.</p></div></div>
       <div class="feat"><div><span class="kbd">${esc(s.hotkeyClip)}</span><b>Clip speichern</b><span>Popup oben, du spielst einfach weiter</span></div><div><span class="kbd">1–0</span><b>Länge wählen</b><span>Oder ignorieren = volle Länge. Entf = verwerfen</span></div><div><span class="kbd">${esc(s.hotkeyShot)}</span><b>Screenshot</b><span>Sofort gespeichert, egal welches Spiel</span></div></div>`;
-    if (step === 1) body = `<h2>Wie weit zurück?</h2><p class="lead">So viele Minuten hält Rewind immer bereit. Mehr Minuten brauchen mehr Arbeitsspeicher (RAM).</p>
+    if (step === 1) body = `<h2>Sollen deine Freunde deine Clips sehen können?</h2><p class="lead">${FTEXT}</p><div class="qcards zwei"><div class="qcard ${fr ? 'on' : ''}" data-frq="1"><b>Ja</b><span>Neue Clips kommen auf dein Profil</span></div><div class="qcard ${fr ? '' : 'on'}" data-frq="0"><b>Nein</b><span>Du teilst nur einzelne Clips selbst</span></div></div>`;
+    if (step === 2) body = `<h2>Wie weit zurück?</h2><p class="lead">So viele Minuten hält Rewind immer bereit. Mehr Minuten brauchen mehr Arbeitsspeicher (RAM).</p>
       <div class="buflen"><input type="range" id="wbuf" min="1" max="30" value="${s.bufferMin}" style="--p:${(s.bufferMin - 1) / 29 * 100}%"><output id="wbo">${s.bufferMin} Min</output></div><div id="wram">${ramBlock(s)}</div>`;
-    if (step === 2) body = `<h2>Qualität</h2><p class="lead">Rewind nutzt deine Grafikkarte (NVENC/AMF), damit deine FPS im Spiel oben bleiben.</p>
+    if (step === 3) body = `<h2>Qualität</h2><p class="lead">Rewind nutzt deine Grafikkarte (NVENC/AMF), damit deine FPS im Spiel oben bleiben.</p>
       <div class="qcards">${QUAL.map(x => `<div class="qcard ${x.id === q.id ? 'on' : ''}" data-q="${x.id}">${x.rec ? '<em>EMPFOHLEN</em>' : ''}<b>${x.t}</b><span>${x.d}</span></div>`).join('')}</div><div id="wram2" style="margin-top:14px">${ramBlock(s)}</div>`;
-    if (step === 3) body = `<h2>Tasten 1 – 0</h2><p class="lead">Wenn nach <span class="kbd">${esc(s.hotkeyClip)}</span> das Popup oben ist, wählst du mit einer Zahl, wie viel gespeichert wird. Später frei änderbar.</p>
+    if (step === 4) body = `<h2>Tasten 1 – 0</h2><p class="lead">Wenn nach <span class="kbd">${esc(s.hotkeyClip)}</span> das Popup oben ist, wählst du mit einer Zahl, wie viel gespeichert wird. Später frei änderbar.</p>
       <div class="presets">${PRE.map((p, i) => `<div class="preset ${i === pre ? 'on' : ''}" data-p="${i}"><b>${p.t}</b><div class="mini">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map(k => `<span><i>${k}</i>${fmtDur(p.keys[k]).replace(' Min', 'm').replace(' Sek', 's')}</span>`).join('')}</div></div>`).join('')}</div>`;
-    if (step === 4) body = `<div class="hero"><img src="../assets/icon.png"><div><h2>Fertig!</h2><p class="lead" style="margin:0">Rewind läuft jetzt im Hintergrund. Schließ das Fenster einfach, es nimmt weiter auf. Öffnen kannst du es über das Symbol unten rechts in der Taskleiste.</p></div></div>
+    if (step === 5) body = `<div class="hero"><img src="../assets/icon.png"><div><h2>Fertig!</h2><p class="lead" style="margin:0">Rewind läuft jetzt im Hintergrund. Schließ das Fenster einfach, es nimmt weiter auf. Öffnen kannst du es über das Symbol unten rechts in der Taskleiste.</p></div></div>
       <div class="set" style="border:0"><div class="lbl"><b>Mit Windows starten</b><span>Super schnell und unsichtbar im Hintergrund</span></div>${tg('w-auto', s.autostart)}</div>
       <div class="set"><div class="lbl"><b>Fortnite-Events erkennen</b><span>Eliminierungen, Victory Royale, Pirate Token …</span></div>${tg('w-det', s.detection)}</div>`;
     box.innerHTML = `<div class="wiz glass fade-in">${steps}<div class="fade-in" style="animation-delay:.05s">${body}</div>
       <div class="foot">${step > 0 ? '<button class="btn ghost" id="wb">Zurück</button>' : ''}<div class="grow"></div>${step < N - 1 ? '<button class="btn ghost" id="wskip">Überspringen</button>' : ''}<button class="btn primary" id="wn">${step === 0 ? 'Los geht’s' : step === N - 1 ? 'Rewind starten' : 'Weiter'}</button></div></div>`;
     const wb = $('#wbuf');
     if (wb) wb.oninput = () => { s.bufferMin = +wb.value; wb.style.setProperty('--p', (s.bufferMin - 1) / 29 * 100 + '%'); $('#wbo').textContent = s.bufferMin + ' Min'; $('#wram').innerHTML = ramBlock(s); };
-    $$('.qcard', box).forEach(c => c.onclick = () => { q = QUAL.find(x => x.id === c.dataset.q); Object.assign(s, q.v); draw(); });
+    $$('[data-frq]', box).forEach(c => c.onclick = () => { fr = c.dataset.frq === '1'; draw(); });
+    $$('.qcard[data-q]', box).forEach(c => c.onclick = () => { q = QUAL.find(x => x.id === c.dataset.q); Object.assign(s, q.v); draw(); });
     $$('.preset', box).forEach(c => c.onclick = () => { pre = +c.dataset.p; s.keys = PRE[pre].keys; draw(); });
     $$('[data-tg]', box).forEach(t => t.onclick = () => { t.classList.toggle('on'); if (t.dataset.tg === 'w-auto') s.autostart = t.classList.contains('on'); else s.detection = t.classList.contains('on'); });
     if ($('#wb')) $('#wb').onclick = () => { step--; draw(); };
     if ($('#wskip')) $('#wskip').onclick = () => { step = N - 1; draw(); };
     $('#wn').onclick = async () => {
-      if (step === 2) Object.assign(s, q.v);
-      if (step === 3) s.keys = PRE[pre].keys;
+      if (step === 3) Object.assign(s, q.v);
+      if (step === 4) s.keys = PRE[pre].keys;
       if (step < N - 1) { step++; draw(); return; }
-      S.settings = await rw.set({ bufferMin: s.bufferMin, resolution: s.resolution, fps: s.fps, quality: s.quality, keys: s.keys, autostart: s.autostart, detection: s.detection, setupDone: true });
+      S.settings = await rw.set({ bufferMin: s.bufferMin, resolution: s.resolution, fps: s.fps, quality: s.quality, keys: s.keys, autostart: s.autostart, detection: s.detection, freunde: fr ? 'ja' : 'nein', setupDone: true });
       box.hidden = true; renderStatus(); go(page === 'player' ? 'clips' : page); toast(`Bereit – drück ${S.settings.hotkeyClip} im Spiel`);
     };
   }
@@ -741,6 +754,8 @@ function renderCloudStatus() {
   }
 }
 function bindCloud() {
+  $('[data-tg="frSicht"]').onclick = async () => { const ja = S.settings.freunde !== 'ja'; await setzFreunde(ja); renderSettings(true); if (ja && !(S.cloud && S.cloud.loggedIn)) toast('Mach dir unter „Profil“ noch ein Konto', 4000); };
+  $('[data-tg="frCloud"]').onclick = async () => { const r = await rw.cloud.save({ auto: !(S.cloud && S.cloud.auto) }); if (r.ok) S.cloud = r.data; renderSettings(true); };
   renderCloudStatus();
   const save = async (p, msg) => { const r = await rw.cloud.save(p); if (!r.ok) return toast(r.error, 4000); S.cloud = r.data; renderCloudStatus(); toast(msg); };
   if ($('#fbSave')) $('#fbSave').onclick = () => save({ firebaseText: $('#fbText').value }, 'Firebase gespeichert');
