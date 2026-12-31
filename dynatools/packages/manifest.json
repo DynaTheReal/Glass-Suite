@@ -106,12 +106,20 @@
    ]
   },
   "jarvis": {
-   "version": "1.19.0",
-   "file": "jarvis-1.19.0.dyna",
-   "size": 6094884,
-   "sha256": "e7884b3390dde5e1adcd5d3f8209bf14a29ea918d44be8f652ebd6f388375722",
+   "version": "1.20.0",
+   "file": "jarvis-1.20.0.dyna",
+   "size": 6100167,
+   "sha256": "09546713b397c91807404e26513fbac37a5a60c8bb428fbb9f3aece6ab6f1780",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.20.0",
+     "l": [
+      "Jarvis schaut selbst auf deinen Bildschirm, wenn du „diesen“ oder „hier“ sagst",
+      "In Minecraft: „Bau diesen Block hier hin“ und „Töte das Schaf“",
+      "Hörfehler beibringen: „Mit Reizern meine ich Horizon“"
+     ]
+    },
     {
      "v": "1.19.0",
      "l": [
@@ -150,14 +158,6 @@
       "Die Stimme passt sich an deinen PC an und kommt nicht mehr zu spät",
       "Die Antwort bleibt stehen, bis Jarvis fertig geredet hat",
       "Das Antwort-Fenster ist kleiner und wird nicht mehr riesig"
-     ]
-    },
-    {
-     "v": "1.17.1",
-     "l": [
-      "Deine To-do-Liste steht jetzt als Liste zum Abhaken auf dem zweiten Bildschirm",
-      "„Zeig mir meine To-do-Liste“ öffnet die echte Liste, ohne Bilder",
-      "„Countdown bis Mitternacht“ geht sofort, ohne KI"
      ]
     }
    ]

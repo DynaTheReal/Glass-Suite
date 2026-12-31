@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.19.0",
+ "version": "1.20.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,14 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.20.0",
+   "l": [
+    "Jarvis schaut selbst auf deinen Bildschirm, wenn du „diesen“ oder „hier“ sagst",
+    "In Minecraft: „Bau diesen Block hier hin“ und „Töte das Schaf“",
+    "Hörfehler beibringen: „Mit Reizern meine ich Horizon“"
+   ]
+  },
   {
    "v": "1.19.0",
    "l": [

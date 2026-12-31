@@ -98,7 +98,9 @@ async function command(text, source, chatId, opt = {}) {
 }
 const YES = /^(?:(?:ja|jo|jap|jep|jup|yes|okay|ok|klar|gerne|natürlich|sicher|genau|bitte|mach|mach das|mach es|mach ruhig|erlaub\w*|darfst du|kannst du(?: ruhig)? machen|du darfst)(?:[ ,]+|$))+$/i, NO = /^(nein|ne|nee|nö|no|nicht|lass( das| es)?|abbrechen|stopp?|doch nicht)( danke| lass das)?$/i;
 const RUF = /^\s*(?:(?:hey|hay|hei|hi|ey|he|hej|heh|okay|ok|hallo|yo)[ ,.!]*)?(?:jarvis|jarwis|jarves|jarvi|javis|jervis|jarvas|dschawis|dscharwis|tschawis|tscharwis|charvis|travis|java|jarviss|chavis)(?![\wäöüß])[ ,.!?:;-]*/i;
+const bessern = t => { for (const [f, r] of Object.entries(S.cfg.hoer || {})) t = t.replace(new RegExp('(?<![\\wäöüß])' + f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\wäöüß])', 'gi'), () => r); return t; };
 async function heard(text, auto) {
+  if (!/meine? ich|mein ich/i.test(text)) text = bessern(text);
   const t = (auto || /^(?:(?:hey|ok|okay) )?jarvis[,!. ]+\S/i.test(text) ? text.replace(RUF, '') : text).trim();
   if (!t) { if (nochmal < 1) { nochmal++; island({ text: 'Ja?', kind: 'info', ms: 5000 }); return geweckt(true); } nochmal = 0; return islandOff(); } nochmal = 0; const k = t.toLowerCase().replace(/[.,!?]+/g, '').trim();
   if (pending) { if (YES.test(k)) return answer(true); if (NO.test(k)) return answer(false); }

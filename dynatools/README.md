@@ -88,3 +88,4 @@ Rewind 1.9.0: `ruhig()` in `ui/app.js` lässt beim Ziehen am Balken nur einen Sp
 - Jarvis-Stimme nie unter 4 Schritten (`tts-child.js`), sonst undeutlich. Langsame PCs nutzen die Windows-Stimme (`voice.js`, `lahm`).
 - Kein PowerShell in Jarvis (Norton schlägt sonst an): Windows direkt über `win32.js`, `windows.js`, `shell-child.js`. Nur wer es in den Einstellungen anmacht (`cfg.ps`), bekommt das Werkzeug. Dateien ziehen oder markieren: `griff.js`. GlassLink schickt Dateien auch ohne offene Verbindung (`anFreund`).
 - Rewind Freunde: `src/freunde.js`, `ui/freunde.js`, Regeln in `apps/rewind/firestore.rules` (müssen in der Firebase-Konsole stehen). Freunde sehen nur Clips mit `sharedAt` > 0. Jarvis und GlassLink reden über `DYNA.dienst` und `DYNA.frag` miteinander.
+- Jarvis 1.20.0: schaut selbst auf den Bildschirm („diesen“, „hier“), Minecraft: Block setzen und Tiere, Hörfehler beibringen
