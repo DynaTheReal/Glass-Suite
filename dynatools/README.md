@@ -54,3 +54,6 @@ Jarvis 1.6.0: `widgets.js` + `ui/widget.html` sind Anzeigen, die auf dem Monitor
 Jarvis 1.6.1: Ist Claude an, macht Claude alles, was nicht sofort ohne KI geht: ausdrücklich („nimm Claude“, „mit der Maus“), wenn die Gratis-KI ablehnt (`NEINS` in `agent.js`) und wenn deren Limit voll ist. Ein neuer Auftrag ersetzt den laufenden (`abbruch()`). Brettspiele: Werkzeuge `brett` und `zug`, nur gegen Bots.
 
 Jarvis 1.7.0: `limit.js` fragt Claude Code nach dem verbrauchten Limit (Kontrollanfrage `get_usage`, kostet keine Nachricht, von Anthropic noch als experimentell markiert). Stufen: alles, schwer, wenig, selten, voll. Kommt keine Angabe, gilt „schwer“. In Stufe „alles“ bekommt Claude über MCP alle Jarvis-Werkzeuge (`art` = `alles`).
+
+Jarvis 1.8.0: `auftrag.js` + `ui/auftrag.html` sind das Schritte-Menü. Es öffnet sich bei großen Aufträgen auf einem freien Monitor (nie dort, wo Claude klickt) und ist in Screenshots unsichtbar. Claude meldet seinen Plan mit dem Werkzeug `schritte`.
+Kern 1.3.1: Die Aufgabe „DynaTools Autostart“ wird per XML angelegt (Priorität 4, ohne Zeitlimit, auch im Akkubetrieb). Ohne XML nimmt Windows Priorität 7, dann startet und läuft alles langsam. Beim PC-Start kommt Jarvis zuerst, die anderen Apps kurz danach.

@@ -33,10 +33,19 @@ async function uninstall(i) {
   for (const wait of [0, 1500]) { await sleep(wait); for (const f of i.keep || []) { const a = path.join(safe, f), b = path.join(data, f); if (fs.existsSync(a) && !fs.existsSync(b)) try { fs.mkdirSync(data, { recursive: true }); fs.cpSync(a, b, { recursive: true }); } catch {} } }
   return !installed(i);
 }
-async function autostart(on) {
-  if (!WIN || !app.isPackaged) return; const e = `"${process.execPath}" --hidden`;
-  if (on) { await exec('reg.exe', ['add', RUN, '/v', 'DynaTools', '/t', 'REG_SZ', '/d', e, '/f']); const b = ['/Create', '/TN', 'DynaTools Autostart', '/TR', e, '/SC', 'ONLOGON', '/F']; if ((await exec('schtasks.exe', [...b, '/RL', 'HIGHEST'])) === null) await exec('schtasks.exe', b); }
-  else { await exec('reg.exe', ['delete', RUN, '/v', 'DynaTools', '/f']); await exec('schtasks.exe', ['/Delete', '/TN', 'DynaTools Autostart', '/F']); }
+// Startet sofort nach dem Anmelden. Ohne diese XML gibt Windows der Aufgabe niedrige Priorität (7), nur bei Netzstrom und höchstens 3 Tage Laufzeit.
+const X = s => String(s).replace(/[<>&"']/g, c => `&#${c.charCodeAt(0)};`);
+const aufgabe = (exe, wer, hoch) => `<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task"><Triggers><LogonTrigger><Enabled>true</Enabled><UserId>${X(wer)}</UserId></LogonTrigger></Triggers><Principals><Principal id="Author"><UserId>${X(wer)}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>${hoch ? 'HighestAvailable' : 'LeastPrivilege'}</RunLevel></Principal></Principals><Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><AllowHardTerminate>false</AllowHardTerminate><StartWhenAvailable>false</StartWhenAvailable><IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd></IdleSettings><Enabled>true</Enabled><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>4</Priority></Settings><Actions Context="Author"><Exec><Command>${X(exe)}</Command><Arguments>--hidden</Arguments><WorkingDirectory>${X(path.dirname(exe))}</WorkingDirectory></Exec></Actions></Task>`;
+async function autostart(on, data) {
+  if (!WIN || !app.isPackaged) return; const e = `"${process.execPath}" --hidden`, TN = 'DynaTools Autostart', merk = path.join(data, 'autostart.txt'), soll = 'v2 ' + process.execPath;
+  if (!on) { try { fs.rmSync(merk, { force: true }); } catch {} await exec('reg.exe', ['delete', RUN, '/v', 'DynaTools', '/f']); await exec('schtasks.exe', ['/Delete', '/TN', TN, '/F']); return; }
+  let ist = ''; try { ist = fs.readFileSync(merk, 'utf8'); } catch {} if (ist === soll && await exec('schtasks.exe', ['/Query', '/TN', TN]) !== null) return;   // schon richtig, nichts zu tun
+  await exec('reg.exe', ['add', RUN, '/v', 'DynaTools', '/t', 'REG_SZ', '/d', e, '/f']);   // Reserve, falls die Aufgabe nicht geht
+  const wer = (process.env.USERDOMAIN ? process.env.USERDOMAIN + '\\' : '') + (process.env.USERNAME || require('os').userInfo().username), f = path.join(data, 'autostart.xml'); let ok = false;
+  for (const hoch of [true, false]) { try { fs.writeFileSync(f, '\ufeff' + aufgabe(process.execPath, wer, hoch), 'utf16le'); } catch { break; } if (await exec('schtasks.exe', ['/Create', '/TN', TN, '/XML', f, '/F']) !== null) { ok = true; break; } }
+  try { fs.rmSync(f, { force: true }); } catch {} if (ok) { try { fs.writeFileSync(merk, soll); } catch {} }
+  console.log('[autostart]', ok ? 'sofort nach dem Anmelden' : 'nur über Run');
 }
 // GlassUpdate (alte Update-App): Autostart aus und schließen, oder wieder an
 const GU = path.join(LOCAL, 'GlassUpdate', 'GlassUpdate.exe'), gu = () => fs.existsSync(GU);

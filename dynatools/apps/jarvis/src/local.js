@@ -1,5 +1,5 @@
 // Sofort-Befehle: gehen ohne KI, ohne Limit und ohne Wartezeit
-const M = require('./gedaechtnis'), Mc = require('./minecraft'), Sp = require('./spiel'), Wi = require('./widgets'), Rz = require('./rezepte'), S = require('./store');
+const M = require('./gedaechtnis'), Mc = require('./minecraft'), Sp = require('./spiel'), Wi = require('./widgets'), Au = require('./auftrag'), Rz = require('./rezepte'), S = require('./store');
 const Re = require('./rechnen'), T = require('./tools'), Apps = require('./apps'), W = require('./win32');
 const N = { null: 0, ein: 1, eins: 1, eine: 1, einen: 1, einer: 1, einem: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, fünfzehn: 15, zwanzig: 20, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90, hundert: 100, 'halbe': .5, 'anderthalb': 1.5 };
 const num = s => { const x = String(s).toLowerCase(); return x in N ? N[x] : parseFloat(x.replace(',', '.')); }, NR = '(\\d+(?:[.,]\\d+)?|' + Object.keys(N).join('|') + ')';
@@ -36,6 +36,8 @@ function one(s0, prev, ai) {
   // PC aus und so
   if (/^(?:(?:fahr|schalt|mach)\w* )?(?:den |meinen )?(?:pc|computer|rechner)(?![\wäöüß]).*(?<![\wäöüß])(?:aus|runter|herunter|herunterfahren|ausschalten)(?![\wäöüß])|^(?:herunterfahren|runterfahren)(?![\wäöüß])/.test(l) && !/bildschirm/.test(l)) { const z = zeit || (prev && prev.tool === 'timer' ? { seconds: prev.args.seconds, at: prev.args.at } : {}); return R('power', { action: 'shutdown', ...z }); }
   if (/^(?:(?:starte?|mach) )?(?:den |meinen )?(?:pc|computer|rechner) (?:neu|neu starten|neustarten)|^neustart(?:en)?(?: pc)?$/.test(l)) return R('power', { action: 'restart', ...(zeit || {}) }); if (/^(?:sperr\w* )?(?:den |meinen )?(?:pc|bildschirm|computer)(?: sperren)?$/.test(l) && /sperr/.test(l)) return R('power', { action: 'lock' }, 'Gesperrt');
+  // Schritte-Menü
+  if (l.length < 60 && /(?<![\wäöüß])(?:schritte|schritte-?menü|menü|menu)(?![\wäöüß])/.test(l) && /(?<![\wäöüß])(?:weg|zu|schließ\w*|ausblenden|versteck\w*|blend\w*)(?![\wäöüß])/.test(l) && !/start/.test(l) && Au.offen()) return R('schritte_menue', { an: false }); if (/^(?:zeig\w* (?:mir )?(?:mal )?(?:die |deine )?schritte|was machst du (?:gerade|da|jetzt)|zeig\w* (?:mir )?(?:mal )?was du (?:gerade )?machst)/.test(l) && Au.da()) return R('schritte_menue', { an: true });
   // Claude-Limit
   if (/(?:claude|clawd|cloud|klaud)\w*[- ]?(?:limit|verbrauch|nutzung)|(?:limit|verbrauch) von (?:claude|clawd|cloud)|(?:wochen|wöchentliche[sn]?) ?limit|wie viel (?:claude|limit) .*(?:übrig|noch|verbraucht)/.test(l) && !/schreib|bau/.test(l)) return R('claude_limit', {});
   // Timer, Zähler und andere Anzeigen, die stehen bleiben

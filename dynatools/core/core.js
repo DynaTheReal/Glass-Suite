@@ -5,10 +5,11 @@ const { pathToFileURL } = require('url');
 const shim = require('./shim'), old = require('./old'), upd = require('./upd');
 const { base: BASE, data: DATA, cmp } = global.DT;
 const RAIL = 60, TOP = 40, LINK = path.join(DATA, 'link.json'), HUB = path.join(DATA, 'hub.json'), BAD = path.join(DATA, 'bad.json');
-const HIDDEN = process.argv.includes('--hidden'), PAGE = 'https://github.com/DynaTheReal/Glass-Suite/tree/main/dynatools';
+const WINP = process.platform === 'win32', HIDDEN = process.argv.includes('--hidden'), PAGE = 'https://github.com/DynaTheReal/Glass-Suite/tree/main/dynatools';
 const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const write = (f, v) => { try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.t', JSON.stringify(v, null, 1)); fs.renameSync(f + '.t', f); } catch (e) { console.log('[save]', e.message); } };
 
+try { if (WINP) require('os').setPriority(0); } catch {}   // von der alten Aufgabe gestartet: niedrige Priorität wieder normal
 if (!app.requestSingleInstanceLock()) { app.exit(0); return; }
 app.setAppUserModelId('app.dynatools');
 for (const s of ['disable-renderer-backgrounding', 'disable-background-timer-throttling', 'disable-backgrounding-occluded-windows']) app.commandLine.appendSwitch(s);
@@ -198,7 +199,7 @@ ipcMain.on('hub:do', (e, a, x, y) => {
   else if (a === 'decide' && ['uninstall', 'deactivate', 'both', 'back'].includes(y)) decide(x, y);
   else if (a === 'check') check(true); else if (a === 'gu') { hub.gu = hub.gu === 'on' ? 'off' : 'on'; write(HUB, hub); old.guSet(hub.gu === 'on'); push(); }
   else if (a === 'theme') setTheme(x, y); else if (a === 'page') shell.openExternal(PAGE);
-  else if (a === 'autostart') { hub.autostart = !hub.autostart; write(HUB, hub); old.autostart(hub.autostart); push(); }
+  else if (a === 'autostart') { hub.autostart = !hub.autostart; write(HUB, hub); old.autostart(hub.autostart, DATA); push(); }
 });
 
 app.on('second-instance', (_e, argv) => { if (argv.includes('--hidden')) return; const f = FROM(argv); if (f && hub.setup) return from(f); if (f) { hub.from = f; write(HUB, hub); } const a = argv.find(x => x.startsWith('--app=')); open(a ? a.slice(6) : null); });
@@ -209,7 +210,9 @@ app.whenReady().then(() => {
   const a = process.argv.find(x => x.startsWith('--app=')); cur = a ? a.slice(6) : hub.last || list()[0].id; if (!apps.has(cur) && cur !== 'settings') cur = list()[0].id;
   createWin();
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'img', 'tray.png'))); tray.setToolTip('DynaTools'); tray.on('click', () => open()); trayMenu();
-  for (const x of list()) if (hub.setup && L(x.id).on && !need(x)) start(x.id);
+  // Beim PC-Start zuerst Jarvis, damit Mouse 4 sofort geht, die anderen gleich danach
+  const los = list().filter(x => hub.setup && L(x.id).on && !need(x)).sort((a, b) => HIDDEN ? (b.id === 'jarvis') - (a.id === 'jarvis') : 0);
+  if (HIDDEN && los.length && los[0].id === 'jarvis') { start('jarvis'); los.slice(1).forEach((x, i) => setTimeout(() => { if (!quitting && L(x.id).on) start(x.id); }, 350 + i * 250)); } else for (const x of los) start(x.id);
   if (!HIDDEN) win.webContents.once('did-finish-load', () => hub.setup && hub.from ? from(hub.from) : open(cur));
   try { fs.watch(DATA, (_t, f) => { if (!f || String(f).startsWith('ask-')) asks(); }); } catch {} asks();
   // ältere Einzel-Apps ohne Umzugs-Seite könnten beim PC-Start trotzdem angehen: zweimal nachsehen, sonst nie
@@ -217,6 +220,6 @@ app.whenReady().then(() => {
   setTimeout(() => { if (read(path.join(DATA, 'core-try.json'), {}).version === global.DT.coreVersion) global.DT.coreOk(); }, 20000);
   setInterval(() => { if (win.isVisible() && !win.isMinimized()) check(); }, 30000);
   if (hub.gu !== 'on') old.guSet(false); // GlassUpdate steckt in DynaTools, die einzelne App bleibt aus
-  old.autostart(hub.autostart);
+  setTimeout(() => old.autostart(hub.autostart, DATA), HIDDEN ? 20000 : 1500);   // beim PC-Start nichts Unnötiges tun
   if (process.env.DT_TEST) require(process.env.DT_TEST)({ apps, shim, open, activate, deactivate, decide, check, applyUpd, state, setTheme, win: () => win, quit, found: () => found, auto, busy, link: () => link });
 });
