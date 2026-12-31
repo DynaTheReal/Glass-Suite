@@ -39,6 +39,12 @@ function todoPlan(l0, s0) {
 // „Milch, Eier und Brot“ sind drei Punkte, „Müll und Glas wegbringen“ bleibt einer
 function stueck(t) { t = t.trim().replace(/^[„"“:,\s]+|[“"”,\s]+$/g, ''); const l = /,/.test(t) ? t.split(/\s*,\s*(?:und\s+)?|\s+und\s+(?=[^,]*$)/) : [t]; return l.map(x => x.trim()).filter(Boolean).map(x => x[0].toUpperCase() + x.slice(1)).slice(0, 30); }
 const Spot = require('./spotify'), istApp = q => { try { const h = appHit(q); return !!h; } catch { return false; } }, musik = t => Spot.plan(String(t).replace(/^\s*(?:hey |hallo |ok )?jarvis[ ,.!]+/i, ''), istApp);
+// „Benachrichtige mich“, „Schick mir zum Test eine Mitteilung aufs Handy: Hallo“: sofort, ohne KI
+function meldung(t) {
+  t = String(t).trim(); const N = '(?:benachrichtigung(?:en)?|mitteilung(?:en)?|push(?:-?nachricht|-?benachrichtigung)?|notification)', VOR = '^(?:(?:okay|ok|hey|jarvis|bitte|und|jetzt|kannst du|dann)[ ,]+)*'; if (/(?<![\wäöüß])(?:wenn|sobald|falls|um \d|in \S+ (?:minuten?|stunden?|sekunden?)|morgen|später|heute abend|aus|weg|stumm|nicht|nie|keine|einstellung\w*|ausschalt\w*|anschalt\w*|aktivier\w*)(?![\wäöüß])/i.test(t)) return null;
+  const a = new RegExp(VOR + 'benachrichtige? mich(?![\\wäöüß])', 'i').test(t), b = new RegExp(VOR + '(?:schick|schicke|schickt|send|sende|mach|gib|teste?)(?![\\wäöüß]).{0,45}?' + N + '(?![\\wäöüß])', 'i').test(t); if (!a && !b) return null;
+  const h = /(?<![\wäöüß])(?:handy|iphone|telefon)(?![\wäöüß])/i.test(t), p = /(?<![\wäöüß])(?:pc|computer|rechner)(?![\wäöüß])/i.test(t), x = (t.match(/(?:[:]\s*|(?<![\wäöüß])(?:schreib\w*|(?:wo|da) steht|mit (?:dem )?text)(?: (?:dort|da|darauf|drauf|rein|dazu))*[ ,:]+)(.+)$/i) || [])[1]; return { action: 'melden', wo: h && !p ? 'handy' : p && !h ? 'pc' : 'beide', text: x ? x.replace(/[.\s]+$/, '') : '' };
+}
 function one(s0, prev, ai) {
   const s = clean(s0), l = s.toLowerCase(); if (!l) return null; let m; const sec = secs(l), at = l.match(/\bum (\d{1,2})(?:[:. ](\d{2}))? ?uhr(?: (\d{2}))?/), zeit = sec ? { seconds: sec } : at ? { at: at[1] + ':' + (at[2] || at[3] || '00') } : null, R = (tool, args, show) => ({ tool, args, show }), say0 = t => ({ say: t });
   // Merken: wird sofort gespeichert, ohne dass eine KI es vergessen kann
@@ -46,6 +52,7 @@ function one(s0, prev, ai) {
   const mk = !ai && M.wish(s0); if (mk) return R('remember', { text: mk });
   const Bl = require('./blatt'); if (Bl.offen('lern')) { if (/^(?:weiter|nächster(?: schritt)?|der nächste(?: schritt)?|okay weiter|verstanden|hab(?:e)? ich verstanden|check|fertig)$/.test(l)) return R('lern_schritt', { tu: 1 }); if (/^(?:zurück|vorheriger schritt|der davor|nochmal zurück|einen zurück)$/.test(l)) return R('lern_schritt', { tu: -1 }); if (/^(?:von vorne|nochmal von vorne|von anfang an)$/.test(l)) return R('lern_schritt', { tu: 'los' }); if (l.length < 60 && /einfacher|versteh\w* (?:ich |das |es )*nicht|nochmal erklären|erklär\w* .*nochmal|^hä$|kapier/.test(l)) return R('lern_schritt', { tu: 'einfacher' }); }
   // Minecraft: Befehl in den Chat oder Rezept zeigen
+  { const m = meldung(s0); if (m) return R('handy', m); }
   const sp = Sp.plan(s0); if (sp) return R('mc_spiel', sp);
   const mc = Mc.plan(s0); if (mc) { const { show, ...a } = mc; return R('minecraft', { ...a, fest: true }, show); }
   if (Rz.ASK.test(l) && /minecraft|craft|rezept/.test(l) && !/ohne|welche|alle/.test(l)) { const id = Rz.inText(l); if (id) return R('rezept', { id }); }
