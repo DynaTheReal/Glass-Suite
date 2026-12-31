@@ -39,7 +39,7 @@ function islandOff() { clearTimeout(islT); if (pending) return showConfirm(); te
 const sound = n => S.cfg.sounds && tell(ear, 'sound', n), speak = t => { if (S.cfg.voice && !hold) Voice.speak(t); }, quiet = () => { Voice.quiet(); tell(ear, 'quiet'); };
 // ---------- Fragen: darf ich? ----------
 let pending = null; const queue = [];
-function confirm(q) { const jj = (als.getStore() || {}).job; if (jj) jj.acted = true; return new Promise(res => { queue.push({ ...q, id: S.id(), res, ctx: als.getStore() }); if (!pending) nextConfirm(); }); }
+function confirm(q) { const jj = (als.getStore() || {}).job; if (jj) jj.acted = true; if (S.cfg.ohneFragen && !q.immer) { S.log('Ohne Nachfrage erlaubt: ' + q.title + (q.script ? ' | ' + q.script.slice(0, 200) : '')); return Promise.resolve(true); } return new Promise(res => { queue.push({ ...q, id: S.id(), res, ctx: als.getStore() }); if (!pending) nextConfirm(); }); }
 function nextConfirm() { pending = queue.shift() || null; keysFor(); tell(appw, 'confirm', pending && pub(pending)); if (pending) { pending.at = Date.now(); sound('ask'); showConfirm(); const p = pending; if (p.ctx && p.ctx.source === 'voice') setTimeout(() => { if (pending === p) speak('Frage: ' + String(p.title).replace(/^Frage:\s*/i, '')); }, 380); } }
 const pub = p => ({ id: p.id, title: p.title, detail: p.detail, script: p.script, red: !!p.red }), appFocus = () => alive(appw) && appw.isFocused();
 function showConfirm() { if (!pending) return; if (appFocus()) { tell(isl, 'off'); isl.hide(); return; } island({ confirm: true, ...pub(pending) }); }
