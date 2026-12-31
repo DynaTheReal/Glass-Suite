@@ -25,6 +25,8 @@ const wish = t => { const chat = CHAT.test(t), paste = PASTE.test(t); return { c
 function plan(text) {
   const t = String(text).toLowerCase(), w = find(), said = /\bminecraft\b/.test(t); if (!w && !said) return null;
   if (w && Date.now() - last < 180e3 && /^(?:(?:und|jetzt|okay|ok|dann|jarvis)[ ,]+)*(?:schick\w*|sende?\w*|enter|drück enter|abschicken|absenden|ausführen)(?: (?:es|ihn|den|das|befehl|command|jetzt|mal|bitte|ab|drücken))*[.!]*$/.test(t)) return { enter: true, show: 'Abgeschickt' };
+  // Die vielen Sofort-Befehle: vorne im Spiel reicht der Satz, sonst muss er eindeutig sein
+  { const l = require('./mcsofort').sofort(text); if (l && !/(?<![\wäöüß])(?:bau\w*|erkl[äa]r\w*|erz[äa]hl\w*|sag\w*|schreib\w*|frag\w*|merk\w*|erinner\w*|öffne\w*|starte?|spiel\w*|discord|craft\w*|youtube|spotify|musik|timer|video)(?![\wäöüß])/.test(t) && (w && w.front || said || w && l.every(x => x.klar))) { const a = wish(text); return { command: l[0].c, ...(l.length > 1 ? { mehr: l.slice(1).map(x => x.c) } : {}), ...a, show: a.send ? l.map(x => x.show).join(', ') : 'Steht im Chat' }; } }
   const go = /(?<![\wäöüß])(?:bring|teleport\w*|tp|port|beam|schick|mach\w*|stell\w*|setz\w*|gib|geb\w*|änder\w*|wechsel\w*|heil\w*|command|befehl|will)(?![\wäöüß])/.test(t) || PASTE.test(t); if (!go || t.split(' ').length > 45) return null;
   if (/^(?:(?:ey|hey|und|jarvis|digga|bro)[ ,]+)*(?:wie|was|warum|wieso|wo|wann|wer)(?![\wäöüß])/.test(t) && !PASTE.test(t)) return null;
   if (!w || !w.front) if (!said) return null;   // „Mach es hell“ zählt nur, wenn Minecraft vorne ist
@@ -46,7 +48,7 @@ async function run(a, cx, busy) {
   if (!w0) { if (!await W.raise(w.h)) return { fehler: 'Minecraft ließ sich nicht nach vorne holen' }; await wait(250); }
   const world = () => W.mouseCaught(w.h);   // Maus gefangen = er steht in der Welt, kein Menü offen
   if (!a.chat) {
-    for (let i = 0; i < 3 && !world(); i++) { await press('esc'); await until(world, 260); }   // Inventar oder Pause zu
+    for (let i = 0; i < 3 && !world(); i++) { await press('esc', 15); await until(world, 260); }   // Inventar oder Pause zu
     if (!world()) return { fehler: 'Du bist gerade in keiner Welt' };
     await press(chatKey()); if (!await until(() => !world(), 700)) return { fehler: 'Der Chat ging nicht auf' }; await wait(50);
   }
@@ -56,4 +58,6 @@ async function run(a, cx, busy) {
 }
 // „Nur reinsetzen, nicht abschicken“: Nur dann bleibt der Befehl in seiner eigenen Welt im Chat stehen
 const lassen = t => NOT.test(t) || /(?<![\wäöüß])nur (?:rein|ein|in den chat)/i.test(t);
-module.exports = { lassen, istMc, istHorizon, plan, run, wish, find, LIST };
+// Mehrere Befehle nacheinander
+async function alle(a, cx, busy) { const r = await run(a, cx, busy); if (typeof r !== 'string' || !a.send || !Array.isArray(a.mehr)) return r; for (const c of a.mehr.slice(0, 5)) { await until(() => { const w = find(); return w && W.mouseCaught(w.h); }, 700); const x = await run({ command: c, send: true, fest: true }, cx, busy); if (typeof x !== 'string') return x; } return r; }
+module.exports = { alle, lassen, istMc, istHorizon, plan, run, wish, find, LIST };

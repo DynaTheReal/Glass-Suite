@@ -114,12 +114,19 @@
    ]
   },
   "jarvis": {
-   "version": "1.33.1",
-   "file": "jarvis-1.33.1.dyna",
-   "size": 6253741,
-   "sha256": "91354b583e66d8bb5896f8929f2493a0f2922c335c52f457b6ac1e79bbb550b3",
+   "version": "1.34.0",
+   "file": "jarvis-1.34.0.dyna",
+   "size": 6265586,
+   "sha256": "efb8966d631dd5e606622f3db0c4cffcc600f9c3a4d0605709fbdd7ef63796ad",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.34.0",
+     "l": [
+      "Minecraft: Über 60 Befehle gehen sofort ohne KI, zum Beispiel „TP mich in den Nether“, „Ab ins End“, „Oberwelt“, „Mach Tag“, „Gib mir 64 Diamanten“",
+      "Antworten sind viel kürzer, das Wichtigste ist blau"
+     ]
+    },
     {
      "v": "1.33.1",
      "l": [
@@ -153,15 +160,6 @@
      "v": "1.30.1",
      "l": [
       "KI hinzufügen: neue Reihenfolge und die Preise stehen dabei"
-     ]
-    },
-    {
-     "v": "1.30.0",
-     "l": [
-      "Zieh deine KIs in die Reihenfolge, die du willst. Ist eine leer, kommt die nächste",
-      "Echte Logos von Claude, ChatGPT, Groq, Gemini und OpenRouter",
-      "Limit von Claude und ChatGPT steht direkt dabei",
-      "Neue Bewertung mit Sternen"
      ]
     }
    ]

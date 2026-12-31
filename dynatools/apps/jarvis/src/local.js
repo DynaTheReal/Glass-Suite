@@ -126,6 +126,8 @@ function plan(text, ai = true) {
   { const d = require('./diktat').plan(text); if (d) return [{ tool: 'eingeben', args: d }]; }
   // Bauen in Minecraft geht vor allem anderen: „Geh in Horizon und bau mir ein Haus, in der Taskleiste das zweite“
   { const Sp = require('./spiel'); if (Sp.bauwunsch(text)) { const p = Sp.plan(text); return p ? [{ tool: 'mc_spiel', args: { ...p } }] : null; } }
+  // Minecraft-Befehle gehen immer sofort, egal welche KI gerade an ist
+  { const mc = Mc.plan(clean(text)); if (mc) { const { show, ...a } = mc; return [{ tool: 'minecraft', args: { ...a, fest: true }, show }]; } }
   // „Starte das zweite in meiner Taskleiste“ und „Starte Minecraft über Horizon in der Taskleiste“
   { const t = String(text).toLowerCase(), los = /(?<![\wäöüß])(?:öffne\w*|start\w*|launch\w*|lounge|drück\w*|klick\w*|geh\w*|mach\w*)(?![\wäöüß])/.test(t); if (los && /ta(?:sk|st|sch)\w* ?leiste|task ?bar/.test(t) && t.split(' ').length < 26 && !/(?<![\wäöüß])(?:ausblend|einblend|versteck|weg|größer|kleiner|einstell)/.test(t)) { const Ms = require('./mcstart'), a = (Ms.genannt(t) || /minecraft/.test(t)) && Ms.starter(text); if (a) return [{ tool: 'open', args: { name: a.name } }]; const N = ['erst', 'zweit', 'dritt', 'viert', 'fünft', 'sechst', 'siebt', 'acht', 'neunt'], i = N.findIndex(n => new RegExp('(?<![\\wäöüß])' + n + 'e[sn]?(?![\\wäöüß])').test(t)); if (i >= 0) return [{ tool: 'keys', args: { keys: 'win+' + (i + 1) }, show: 'Nummer ' + (i + 1) + ' in deiner Taskleiste' }]; } }
   // „Öffne Horizon, das ist in meiner Taskleiste“

@@ -16,4 +16,4 @@ function board(id) {
   const { n, r, v } = data(), nm = x => { const [i, a] = x.split('|'); return `${n[i][0]}|${a || n[i][1]}`; }, l = r[id]; if (!l) return null; const [k, g, c] = l[0], de = n[id][1], art = { c: 'An der Werkbank', l: 'An der Werkbank, die Reihenfolge ist egal', o: 'Im Ofen', a: 'Am Schmiedetisch', s: 'Mit der Steinsäge' }[k];
   return { layout: 'rezept', kind: k, title: de, subtitle: `${art} · Minecraft ${v}`, grid: g.map(x => x && nm(x)), result: nm(id), count: c, say: `So machst du ${de}.` };
 }
-module.exports = { find, inText, board, ASK };
+module.exports = { namen: () => data().n, find, inText, board, ASK };

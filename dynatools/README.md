@@ -110,3 +110,4 @@ Rewind 1.9.0: `ruhig()` in `ui/app.js` lässt beim Ziehen am Balken nur einen Sp
 **Jarvis 1.32.0**: To-do-Liste schreibt live, Chats per Rechtsklick umbenennen oder löschen, Public API Key ohne Einrichtung
 **Jarvis 1.33.0**: Vormachen (einmal zeigen, danach macht Jarvis es selbst) und er bleibt beim Thema
 **Jarvis 1.33.1**: Beim Dazwischenreden bleibt der Auftrag erhalten (`thema.js`, `sichern()` in `agent.js`)
+**Jarvis 1.34.0**: `mcsofort.js` = Minecraft-Befehle ohne KI (Dimensionen, Zeit, Wetter, Gegenstände, Effekte …), Antworten so kurz wie möglich
