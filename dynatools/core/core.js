@@ -1,5 +1,5 @@
 // DynaTools: ein Fenster, links alle Apps. Jede App läuft als Modul (shim.js).
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell, dialog } = require('electron');
+const { powerMonitor, app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell, dialog } = require('electron');
 const fs = require('fs'), path = require('path');
 const { pathToFileURL } = require('url');
 const shim = require('./shim'), old = require('./old'), upd = require('./upd');
@@ -140,7 +140,11 @@ function quit() { quitting = true; for (const id of apps.keys()) stop(id); if (w
 
 // ---------- GlassUpdate (eingebaut) ----------
 let found = {}, checking = false, working = null, coreNew = null, needBase = false, checkErr = '', waiting = false, lastTry = 0; const fails = {};
-// Fenster offen: alle 30 Sekunden. Fenster zu: gar nicht, dafür sofort beim Öffnen.
+// Fenster offen: alle 30 Sekunden. Fenster zu: alle 15 Minuten eine winzige Anfrage, dazu sofort beim Öffnen.
+const autoAn = () => hub.autoUpd !== false;
+const sichtbar = () => win && win.isVisible() && !win.isMinimized();
+// Im Hintergrund nur wechseln, wenn er gerade nichts drückt. So ruckelt beim Zocken nichts.
+const pause = s => { if (sichtbar()) return true; try { return powerMonitor.getSystemIdleTime() >= (+process.env.DT_IDLE || s); } catch { return true; } };
 async function check(loud) {
   if (checking) return; checking = true; lastTry = Date.now(); const before = JSON.stringify([found, needBase, checkErr]); if (loud) push();
   try {
@@ -156,7 +160,7 @@ async function check(loud) {
       found = f;
     }
   } catch (e) { checkErr = e.message; console.log('[update]', e.message); } finally { checking = false; if (loud || JSON.stringify([found, needBase, checkErr]) !== before) push(); }
-  auto();
+  if (loud || autoAn()) auto(loud);
 }
 // Gerade gebraucht? (Fortnite, Clip speichern, Editor offen, Datei unterwegs, Freund verbunden, Text wird getippt)
 async function busy(a) {
@@ -166,12 +170,12 @@ async function busy(a) {
 }
 // Lädt und wechselt von allein. Wird die App gerade gebraucht, wartet das Update.
 let autoRun = false, autoT = null;
-async function auto() {
-  if (autoRun) return; autoRun = true; clearTimeout(autoT); let left = false;
+async function auto(hand) {
+  if (autoRun || !hand && !autoAn() && !coreNew) return; autoRun = true; clearTimeout(autoT); let left = false;
   try {
-    for (const id of Object.keys(found)) { if ((fails[id] || { t: 0 }).t > Date.now()) { left = true; continue; } if (id !== 'core' && await busy(apps.get(id))) { left = true; continue; } await applyUpd(id); }
-    if (coreNew) { let b = false; for (const a of apps.values()) if (a.busy || await busy(a)) b = true; if (b) left = true; else return restart(); }
-  } finally { autoRun = false; if (waiting !== left) { waiting = left; push(); } if (left) autoT = setTimeout(auto, 10000); }
+    for (const id of Object.keys(found)) { if ((fails[id] || { t: 0 }).t > Date.now()) { left = true; continue; } if (id !== 'core' && (!pause(20) || await busy(apps.get(id)))) { left = true; continue; } await applyUpd(id); }
+    if (coreNew) { let b = !pause(120); for (const a of apps.values()) if (a.busy || await busy(a)) b = true; if (b) left = true; else return restart(); }
+  } finally { autoRun = false; if (waiting !== left) { waiting = left; push(); } if (left) autoT = setTimeout(() => auto(hand), 10000); }
 }
 function restart() { app.relaunch({ args: [...process.argv.slice(1).filter(v => v !== '--hidden' && !/^--(app|from)=/.test(v)), win.isVisible() ? '--app=' + cur : '--hidden'] }); quit(); }
 async function applyUpd(id) {
@@ -180,6 +184,7 @@ async function applyUpd(id) {
     await upd.fetchApp(id, p); delete found[id]; delete fails[id];
     if (id === 'core') coreNew = p.version;
     else { const a = apps.get(id); if (a && a.state === 'on') { stop(id); start(id); if (cur === id && win.isVisible()) open(id); } scan(); }
+    hub.upd = [{ id, v: p.version, t: Date.now() }, ...(hub.upd || []).filter(x => x.id !== id)].slice(0, 6); write(HUB, hub);
     clean(id); console.log('[update] fertig', id, p.version);
   } catch (e) { const n = ((fails[id] || {}).n || 0) + 1; fails[id] = { n, t: Date.now() + Math.min(30, 2 ** n) * 60000 }; checkErr = e.message; console.log('[update]', id, e.message); } finally { working = null; push(); }
 }
@@ -187,7 +192,7 @@ function clean(id) { const d = path.join(DATA, 'apps', id); let v = []; try { v 
 
 // ---------- Oberfläche ----------
 const icons = new Map(), icon = a => { const f = path.join(a.dir, a.info.icon); if (!icons.has(f)) icons.set(f, pathToFileURL(f).href); return icons.get(f); };
-const state = () => ({ setup: !hub.setup, from: hub.from || null, cur, theme: theme(), extra: read(path.join(__dirname, 'designs.json'), []), light: !!hub.light, focus: win.isFocused(), max: win.isMaximized(), version: global.DT.coreVersion, autostart: hub.autostart, checking, working, checkErr, needBase, waiting, gu: old.gu() ? (hub.gu === 'on' ? 'on' : 'off') : null,
+const state = () => ({ setup: !hub.setup, from: hub.from || null, cur, theme: theme(), extra: read(path.join(__dirname, 'designs.json'), []), light: !!hub.light, focus: win.isFocused(), max: win.isMaximized(), version: global.DT.coreVersion, autostart: hub.autostart, checking, working, checkErr, needBase, waiting, autoUpd: autoAn(), da: Object.entries(found).map(([id, p]) => (apps.has(id) ? apps.get(id).info.name : 'DynaTools') + ' ' + p.version), upd: (hub.upd || []).slice(0, 1).map(x => ({ n: apps.has(x.id) ? apps.get(x.id).info.name : 'DynaTools', v: x.v, t: x.t }))[0] || null, gu: old.gu() ? (hub.gu === 'on' ? 'on' : 'off') : null,
   apps: list().map(a => ({ id: a.id, name: a.info.name, desc: a.info.desc, does: a.info.does, twice: a.info.twice, icon: icon(a), version: a.info.version, on: a.state === 'on', ready: !!(emb(a.id) && emb(a.id).ready), need: need(a), choice: L(a.id).choice || null, old: old.installed(a.info), busy: a.busy || null, error: a.error || '' })) });
 let pt = null; function push() { layout(); if (pt) return; pt = setTimeout(() => { pt = null; if (win && !win.isDestroyed()) win.webContents.send('hub:state', state()); }, 30); }
 const mine = e => win && e.sender === win.webContents;
@@ -197,7 +202,7 @@ ipcMain.on('hub:do', (e, a, x, y) => {
   if (a === 'min') win.minimize(); else if (a === 'max') win.isMaximized() ? win.unmaximize() : win.maximize(); else if (a === 'close') win.hide();
   else if (a === 'setup' && Array.isArray(x)) setupDone(x); else if (a === 'open') open(x); else if (a === 'on') activate(x); else if (a === 'off') deactivate(x);
   else if (a === 'decide' && ['uninstall', 'deactivate', 'both', 'back'].includes(y)) decide(x, y);
-  else if (a === 'check') check(true); else if (a === 'gu') { hub.gu = hub.gu === 'on' ? 'off' : 'on'; write(HUB, hub); old.guSet(hub.gu === 'on'); push(); }
+  else if (a === 'check') check(true); else if (a === 'autoupd') { hub.autoUpd = !autoAn(); write(HUB, hub); push(); if (hub.autoUpd) check(); } else if (a === 'gu') { hub.gu = hub.gu === 'on' ? 'off' : 'on'; write(HUB, hub); old.guSet(hub.gu === 'on'); push(); }
   else if (a === 'theme') setTheme(x, y); else if (a === 'page') shell.openExternal(PAGE);
   else if (a === 'autostart') { hub.autostart = !hub.autostart; write(HUB, hub); old.autostart(hub.autostart, DATA); push(); }
 });
@@ -218,7 +223,8 @@ app.whenReady().then(() => {
   // ältere Einzel-Apps ohne Umzugs-Seite könnten beim PC-Start trotzdem angehen: zweimal nachsehen, sonst nie
   for (const t of [15000, 60000]) setTimeout(() => { for (const x of list()) if (L(x.id).choice === 'deactivate' && L(x.id).on && old.installed(x.info)) old.deactivate(x.info, true); }, t);
   setTimeout(() => { if (read(path.join(DATA, 'core-try.json'), {}).version === global.DT.coreVersion) global.DT.coreOk(); }, 20000);
-  setInterval(() => { if (win.isVisible() && !win.isMinimized()) check(); }, 30000);
+  setInterval(() => { if (sichtbar()) check(); else if (autoAn() && Date.now() - lastTry > (+process.env.DT_BG || 15 * 60000)) check(); }, 30000);
+  setTimeout(() => { if (autoAn() && !sichtbar()) check(); }, HIDDEN ? 45000 : 20000);
   if (hub.gu !== 'on') old.guSet(false); // GlassUpdate steckt in DynaTools, die einzelne App bleibt aus
   setTimeout(() => old.autostart(hub.autostart, DATA), HIDDEN ? 20000 : 1500);   // beim PC-Start nichts Unnötiges tun
   if (process.env.DT_TEST) require(process.env.DT_TEST)({ apps, shim, open, activate, deactivate, decide, check, applyUpd, state, setTheme, win: () => win, quit, found: () => found, auto, busy, link: () => link });

@@ -56,6 +56,7 @@ async function one(c, { system, messages, tools, temp = .4, max = 3000, signal, 
   if (!calls.length && !text) throw new ApiErr(500, 'leere Antwort'); return { text, calls };
 }
 // Fragt die schnellste KI. Kommt nach 3,5 Sekunden nichts, fragt er zusätzlich die nächste: Wer zuerst antwortet, gewinnt.
+const sieht = () => chain('vision', true).some(c => !dead.has(c.key));
 const HEDGE = () => +process.env.JARVIS_HEDGE || 3500;
 async function chat(o) {
   let l = chain(o.mode); if (!l.length) { const w = Math.min(...chain(o.mode, true).filter(c => !dead.has(c.key)).map(c => (cool.get(cid(c)) || 0) - Date.now())); if (w > 0 && w < 12000) { await new Promise(r => setTimeout(r, w + 150)); l = chain(o.mode); } }
@@ -63,11 +64,11 @@ async function chat(o) {
   const stick = o.stick && l.findIndex(c => cid(c) === o.stick.id); if (stick > 0) l.unshift(l.splice(stick, 1)[0]);
   return new Promise((res, rej) => {
     let i = 0, act = 0, done = false, last = null, T; const acs = [], end = () => { done = true; clearTimeout(T); acs.forEach(a => a.abort()); if (o.signal) o.signal.removeEventListener('abort', stop); }, stop = () => { if (!done) { end(); rej(Error('abgebrochen')); } }; if (o.signal) { if (o.signal.aborted) return rej(Error('abgebrochen')); o.signal.addEventListener('abort', stop); }
-    const next = () => { if (done) return; clearTimeout(T); while (i < l.length && !free(l[i])) i++; if (i >= l.length || act >= 3) { if (!act) { end(); rej(Object.assign(Error('Gerade antwortet keine KI'), { none: true, last })); } return; } const c = l[i++], ac = new AbortController(), t0 = Date.now(); acs.push(ac); act++; T = setTimeout(next, HEDGE());
+    const next = () => { if (done) return; clearTimeout(T); while (i < l.length && !free(l[i])) i++; if (i >= l.length || act >= 3) { if (!act) { end(); rej(Object.assign(Error('Gerade antwortet keine KI'), { none: true, last })); } return; } const c = l[i++], ac = new AbortController(), t0 = Date.now(); acs.push(ac); act++; T = setTimeout(next, o.hedge || HEDGE());
       one(c, { ...o, signal: ac.signal }).then(r => { if (done) return; end(); r.via = NAME[c.p] + ' · ' + c.model.replace(/^.*\//, ''); r.ms = Date.now() - t0; if (o.stick) o.stick.id = cid(c); res(r); }, e => { act--; if (done) return; punish(c, e); last = e; S.log && S.log(`KI ${c.p}/${c.model}: ${e.status || ''} ${String(e.message).slice(0, 170)}`); next(); }); };
     next();
   });
 }
 async function test(k) { const p = S.kind(k); if (!p) return { ok: false, msg: 'Das sieht nicht wie ein Key aus' }; dead.delete(k); try { if (p === 'gemini') await http(G() + '/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': k } }, null, 12000); else await http(p === 'groq' ? Q() + '/openai/v1/models' : O() + '/api/v1/key', { headers: { authorization: 'Bearer ' + k } }, null, 12000); return { ok: true, msg: 'Funktioniert' }; } catch (e) { if (e.status === 401 || e.status === 403 || e.status === 400) dead.set(k, 'ungültig'); return { ok: false, msg: e.status ? 'Key wird nicht angenommen' : 'Keine Verbindung' }; } }
 const status = k => dead.has(k) ? 'ungültig' : [...cool].some(([i, t]) => i.startsWith(k.slice(-6) + '|') && t > Date.now()) ? 'teilweise voll' : 'bereit';
-module.exports = { chat, test, status, http, cool, dead, NAME, Q, reset: () => { cool.clear(); dead.clear(); }, any: () => chain('smart').length > 0 };
+module.exports = { sieht, chat, test, status, http, cool, dead, NAME, Q, reset: () => { cool.clear(); dead.clear(); }, any: () => chain('smart').length > 0 };
