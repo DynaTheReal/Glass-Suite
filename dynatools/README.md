@@ -59,3 +59,5 @@ Jarvis 1.8.0: `auftrag.js` + `ui/auftrag.html` sind das Schritte-Menü. Es öffn
 Kern 1.3.1: Die Aufgabe „DynaTools Autostart“ wird per XML angelegt (Priorität 4, ohne Zeitlimit, auch im Akkubetrieb). Ohne XML nimmt Windows Priorität 7, dann startet und läuft alles langsam. Beim PC-Start kommt Jarvis zuerst, die anderen Apps kurz danach.
 
 Setup: packt mit zlib in unter einer Minute (`pack.sh dyna`). Nach jedem Update sofort neu bauen und in seinen Dokumente-Ordner legen, nicht erst auf Nachfrage.
+
+Jarvis 1.9.0: `mods.js` holt Trend-Mods von Modrinth und baut Prism-Instanzen direkt (Dateien nur von modrinth.com, sha512 geprüft, kein PowerShell, kein Klicken). Löscht der Virenschutz eine Datei, wird das gemeldet und nie umgangen. `ablauf` macht mehrere Handgriffe in einem Aufruf, `ruhe()` wartet nur, bis der Bildschirm stillsteht. Fragen kommen nur bei Wichtigem und werden vorgelesen. Das Schritte-Menü schließt bei Stopp sofort und lässt sich immer wegklicken.

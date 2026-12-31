@@ -1,25 +1,29 @@
 // Das Schritte-Menü: Bei großen Aufträgen sieht er auf dem anderen Monitor live, was Claude gerade macht.
-const S = require('./store'); let X = null, f = null, A = null, zuT = null, versteckt = false, drauf = false, bereit = null, letztes = '';
-const lebt = () => f && !f.isDestroyed(), GROSS = /^(pc|minecraft|3d|ansicht|haus)$/, cut = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+const S = require('./store'); let X = null, f = null, A = null, zuT = null, versteckt = false, frT = null, bereit = null, letztes = '';
+const lebt = () => f && !f.isDestroyed(), GROSS = /^(pc|minecraft|3d|ansicht|haus)$/, warteMs = ms => new Promise(r => setTimeout(r, ms)), cut = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
 const an = () => S.cfg.schritte !== false;
 function fenster() { if (lebt()) return bereit; f = X.overlay({ x: 0, y: 0, width: 900, height: 700 }); f.setContentProtection(true); bereit = new Promise(r => f.webContents.once('did-finish-load', r)); X.page(f, 'auftrag.html'); return bereit; }
 // Nie dort, wo Claude gerade klickt, und nicht dort, wo er selbst arbeitet, solange es einen freien Monitor gibt
 function platz() {
-  const l = X.displays(), act = X.activeDisplay(), da = A.disp && A.disp.id, frei = l.filter(d => d.id !== da), d = frei.find(x => x.id !== act.id) || frei[0] || l[0], a = d.workArea, eng = d.id === da || l.length === 1; A.schmal = eng || a.width < 1000; A.fest = d.id === da;
-  const W = A.schmal ? Math.min(390, a.width) : Math.min(1080, Math.round(a.width * .62)), H = A.schmal ? Math.min(620, a.height - 40) : Math.min(820, Math.round(a.height * .84)); A.auf = d.id;
-  f.setBounds(A.schmal ? { x: a.x + a.width - W - 12, y: a.y + a.height - H - 12, width: W, height: H } : { x: Math.round(a.x + (a.width - W) / 2), y: Math.round(a.y + (a.height - H) / 2), width: W, height: H }); f.setIgnoreMouseEvents(!!A.fest);
+  const l = X.displays(), act = X.activeDisplay(), da = A.disp && A.disp.id, frei = l.filter(d => d.id !== da), d = frei.find(x => x.id !== act.id) || frei[0] || l[0], a = d.workArea, eng = d.id === da || l.length === 1; A.schmal = eng || a.width < 1000;
+  const W = A.schmal ? Math.min(390, a.width) : Math.min(1080, Math.round(a.width * .62)), H = A.schmal ? Math.min(500, a.height - 40) : Math.min(720, Math.round(a.height * .84)); A.auf = d.id;
+  f.setBounds(A.schmal ? { x: a.x + a.width - W - 12, y: a.y + a.height - H - 12, width: W, height: H } : { x: Math.round(a.x + (a.width - W) / 2), y: Math.round(a.y + (a.height - H) / 2), width: W, height: H }); f.setIgnoreMouseEvents(false);
 }
-let mT = null; function malen() { if (!A || !A.offen || mT) return; mT = setTimeout(() => { mT = null; if (A && A.offen && lebt()) X.tell(f, 'a', { id: A.id, text: A.text, plan: A.plan, fertig: A.fertig, log: A.log.slice(-40), jetzt: A.jetzt, t0: A.t0, bis: A.bis, ende: A.ende, ok: A.ok, schmal: A.schmal, fest: A.fest }); }, 40); }
+let mT = null; function malen() { if (!A || !A.offen || mT) return; mT = setTimeout(() => { mT = null; if (A && A.offen && lebt()) X.tell(f, 'a', { id: A.id, text: A.text, plan: A.plan, fertig: A.fertig, log: A.log.slice(-3).map(x => x.t), t0: A.t0, bis: A.bis, ende: A.ende, ok: A.ok, schmal: A.schmal }); }, 40); }
 async function auf() { if (!A || A.offen || versteckt || !an()) return; const a = A; a.offen = true; clearTimeout(zuT); await fenster(); if (A !== a || versteckt || !lebt()) return; platz(); X.up(f); malen(); if (a.bild) X.tell(f, 'a-bild', a.bild); S.log('Schritte-Menü offen'); }
 function zu() { clearTimeout(zuT); if (!A || !A.offen) return; A.offen = false; if (lebt()) { X.tell(f, 'a-weg'); const a = A; setTimeout(() => { if (lebt() && !(A && A.offen)) f.hide(); if (A === a && a.ende) A = null; }, 340); } }
 function start(text, art, stopp) { zu(); A = { id: S.id(), text: cut(text.replace(/^./, c => c.toUpperCase()), 150), art, stopp, t0: Date.now(), plan: [], fertig: 0, log: [], n: 0, jetzt: '', offen: false }; versteckt = false; letztes = ''; }
 function plan(l, n) { if (!A || A.ende) return; if (Array.isArray(l) && l.length) A.plan = l.map(x => cut(x, 70)).filter(Boolean).slice(0, 9); if (Number.isFinite(+n) && n !== null) A.fertig = Math.max(0, Math.min(A.plan.length, Math.round(+n))); if (A.plan.length > 1) auf(); malen(); }
 function dazu(t, k) { if (!A || A.ende || !t || t === letztes) return; letztes = t; A.log.push({ t: cut(t, k === 'sag' ? 240 : 130), k }); if (A.log.length > 200) A.log.shift(); if (k !== 'sag') A.jetzt = cut(t, 80); malen(); }
-function tat(t) { if (!A || A.ende) return; A.n++; dazu(t); if (GROSS.test(A.art) && A.n >= 3 || A.n >= 5) auf(); }
+function tat(t) { if (!A || A.ende) return; A.n++; dazu(t); if (A.n >= (GROSS.test(A.art) ? 4 : 7)) auf(); }
 function bild(b, art = 'jpeg') { if (!A || A.ende) return; A.bild = `data:image/${art};base64,` + b; if (A.offen && lebt()) X.tell(f, 'a-bild', A.bild); }
 function punkt(x, y) { if (A && A.offen && lebt()) X.tell(f, 'a-punkt', { x, y }); }
-function wo(d) { if (!A || !d || A.disp && A.disp.id === d.id) return; A.disp = d; if (A.offen && lebt() && (A.auf === d.id || A.fest)) { platz(); malen(); } }
-function ende(t, ok) { if (!A || A.ende) return; A.bis = Date.now(); A.ok = !!ok; A.ende = cut(String(t || 'Fertig').replace(/\*\*/g, ''), 420); if (ok && !/(?<![\wäöüß])(nicht|leider|konnte|fehlt|fehlen|nur teilweise)(?![\wäöüß])/i.test(A.ende)) A.fertig = A.plan.length; if (!A.offen) { A = null; return; } malen(); warte(); }
-function warte() { clearTimeout(zuT); if (A && A.ende && !drauf) zuT = setTimeout(zu, 11000); }
-function klick(m) { if (m === 'stopp') { if (A && A.stopp) A.stopp(); } else if (m === 'zu') { versteckt = true; zu(); } else if (m === 'da') { drauf = true; clearTimeout(zuT); } else if (m === 'fort') { drauf = false; warte(); } }
-module.exports = { init: x => { X = x; }, start, plan, tat, dazu, bild, punkt, wo, ende, zu, klick, zeig: () => { if (!A) return false; versteckt = false; auf(); return true; }, weg: () => { if (!A || !A.offen) return false; versteckt = true; zu(); return true; }, art: () => A ? A.art : '', da: () => !!A, offen: () => !!(A && A.offen), auf: () => A && A.offen ? A.auf : null, fenster: () => f };
+// Nur hinschauen verschiebt das Menü nicht. Erst wenn Claude dort klickt, wo es liegt, geht es zur Seite.
+function wo(d) { if (A && d && !A.offen) A.disp = d; }
+async function frei(d, ms = 900) {
+  if (!A || !d) return; A.disp = d; if (!A.offen || !lebt() || A.auf !== d.id) return; if (X.displays().length > 1) { platz(); malen(); return warteMs(60); }
+  f.setIgnoreMouseEvents(true); clearTimeout(frT); frT = setTimeout(() => lebt() && f.setIgnoreMouseEvents(false), ms); return warteMs(20);
+}
+function ende(t, ok) { if (!A || A.ende) return; A.bis = Date.now(); A.ok = !!ok; A.ende = cut(String(t || 'Fertig').replace(/\*\*/g, ''), 420); if (ok && !/(?<![\wäöüß])(nicht|leider|konnte|fehlt|fehlen|nur teilweise)(?![\wäöüß])/i.test(A.ende)) A.fertig = A.plan.length; if (!A.offen) { A = null; return; } clearTimeout(frT); if (lebt()) f.setIgnoreMouseEvents(false); malen(); clearTimeout(zuT); zuT = setTimeout(zu, ok ? Math.min(7000, 3200 + A.ende.length * 20) : /^Gestoppt|^Mache/.test(A.ende) ? 650 : 3000); }
+function klick(m) { if (m === 'stopp') { const a = A; if (a && a.stopp) a.stopp(); if (A === a) ende('Gestoppt.', false); } else if (m === 'zu') { versteckt = true; zu(); } }
+module.exports = { init: x => { X = x; }, start, plan, tat, dazu, bild, punkt, wo, frei, ende, zu, klick, zeig: () => { if (!A) return false; versteckt = false; auf(); return true; }, weg: () => { if (!A || !A.offen) return false; versteckt = true; zu(); return true; }, art: () => A ? A.art : '', da: () => !!A, offen: () => !!(A && A.offen), auf: () => A && A.offen ? A.auf : null, fenster: () => f };
