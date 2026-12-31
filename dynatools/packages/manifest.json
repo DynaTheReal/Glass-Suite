@@ -114,12 +114,22 @@
    ]
   },
   "jarvis": {
-   "version": "1.25.0",
-   "file": "jarvis-1.25.0.dyna",
-   "size": 6173353,
-   "sha256": "d1b861e2021be5638225ab93ea1c959a32f9b7f9fa9333305ba843b778e5eb14",
+   "version": "1.26.0",
+   "file": "jarvis-1.26.0.dyna",
+   "size": 6185027,
+   "sha256": "f1e52775dad8b1c37be07f4880ecc4a3132b2c5eaeaee5b10bf2bfacd6fc6172",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.26.0",
+     "l": [
+      "Jarvis erkennt jetzt Horizon als Minecraft und startet es direkt aus deiner Taskleiste",
+      "„Öffne Horizon und bau mir ein Haus“: Er geht selbst in deine Welt und baut",
+      "Häuser bekommen ein Fundament und schweben nicht mehr, fehlende Blöcke setzt er nach",
+      "Sind die guten Gratis-KIs leer, antwortet Claude statt der ganz kleinen KI",
+      "Neu bei KI und Keys: „Claude benutzen bis“ und „Wie oft“"
+     ]
+    },
     {
      "v": "1.25.0",
      "l": [
@@ -160,14 +170,6 @@
       "Jarvis gibt es nur noch einmal: Öffnest du die Handy-App, fliegt er aus „Neuer Chat“ ins Handy. Ein Druck auf den leeren Platz holt ihn zurück",
       "Neu: Erinnerungen kommen aufs Handy, mit eigenem Cloudflare-Dienst sogar bei ausgeschaltetem PC (Einstellungen, Handy)",
       "Handy-App 3.2: startet wieder zuverlässig"
-     ]
-    },
-    {
-     "v": "1.22.2",
-     "l": [
-      "PC steuern: Jarvis sieht deinen Bildschirm jetzt viel schneller und wartet kürzer",
-      "Sag „mach schnell …“: Dann nimmt er das schnellere Claude und macht mehrere Klicks auf einmal",
-      "Handy-App 3.1: Mikrofon geht nach dem Sperren wieder, Startseite aufgeräumt, Verlauf und Schnelltasten getrennt"
      ]
     }
    ]

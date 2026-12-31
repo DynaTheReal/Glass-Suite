@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.25.0",
+ "version": "1.26.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,16 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.26.0",
+   "l": [
+    "Jarvis erkennt jetzt Horizon als Minecraft und startet es direkt aus deiner Taskleiste",
+    "„Öffne Horizon und bau mir ein Haus“: Er geht selbst in deine Welt und baut",
+    "Häuser bekommen ein Fundament und schweben nicht mehr, fehlende Blöcke setzt er nach",
+    "Sind die guten Gratis-KIs leer, antwortet Claude statt der ganz kleinen KI",
+    "Neu bei KI und Keys: „Claude benutzen bis“ und „Wie oft“"
+   ]
+  },
   {
    "v": "1.25.0",
    "l": [

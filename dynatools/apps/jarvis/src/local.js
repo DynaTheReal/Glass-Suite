@@ -121,6 +121,8 @@ const VERB = { open: 'öffne ', kill_task: 'beende den task ' }, WV = { close: '
 const verbOf = r => r && (VERB[r.tool] || r.tool === 'window' && WV[r.args.action]) || '';
 function plan(text, ai = true) {
   { const d = require('./diktat').plan(text); if (d) return [{ tool: 'eingeben', args: d }]; }
+  // „Öffne Horizon, das ist in meiner Taskleiste“
+  { const m = String(text).trim().match(/^(?:(?:bitte|kannst du|mal|jarvis)[ ,]+)*(?:öffne|öffnen|starte?|launch\w*|mach)(?: mir| mal| bitte)* (?:das |die |den )?(.{2,30}?)(?: mal| auf| an)?(?:[ ,]+(?:das|die|der|den|es|er|sie)? ?(?:ist|sind|liegt|steht|hab\w* ich)?)? ?(?:in|aus|von|unten in) (?:der|meiner|deiner|die) (?:taskleiste|task ?bar|leiste)(?: (?:auf|an|ist|starten|öffnen))*[.!]*$/i); if (m && require('./apps').leiste(m[1])) return [{ tool: 'open', args: { name: m[1] } }]; }
   { const sp = require('./spaeter').plan(text); if (sp) return [{ tool: 'spaeter', args: sp }]; }
   // Musik zuerst: Sonst schnappt sich Claude oder die KI den Satz und öffnet Spotify
   if (!/(?<![\wäöüß])und (?:dann |danach )?(?:öffne|starte|mach|schließ|stell|schalt|sag|zeig|fahr|minimier)/i.test(text) && !/claude/i.test(text) && !require('./spiel').plan(text)) { const mu = musik(text); if (mu && !(mu.tu === 'spiel' && /(?<![\wäöüß])(?:charts?|hits)(?![\wäöüß])/i.test(text))) return [{ tool: 'spotify', args: mu }]; }

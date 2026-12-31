@@ -100,3 +100,4 @@ Rewind 1.9.0: `ruhig()` in `ui/app.js` lässt beim Ziehen am Balken nur einen Sp
 - Jarvis 1.24.0: Pause mit „weiter“ bei Anmeldungen, Cloudflare-Schlüssel wird richtig aus der Zwischenablage gelesen und auf Wunsch selbst geholt
 - Jarvis 1.24.1: „Benachrichtige mich“ am PC und Handy, Handy-App 3.3.0 fragt direkt nach der Erlaubnis
 - Jarvis 1.25.0: „Warte … und mach dann …“ (`src/spaeter.js`), weiß, was er kann, Handy-App 3.4.0 mit neuer Fortschrittsleiste
+- 2026-12-31: Jarvis 1.26.0 erkennt Horizon als Minecraft, startet aus der Taskleiste, baut Häuser selbst, Claude-Grenze einstellbar

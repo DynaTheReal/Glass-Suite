@@ -13,7 +13,12 @@ const LIST = [
   [/(?<![\wäöüß])(?:gewitter|sturm)(?![\wäöüß])/, '/weather thunder', 'Gewitter'], [/(?<![\wäöüß])(?:regen|wetter)(?![\wäöüß]).*(?<![\wäöüß])(?:weg|aus|stopp\w*|gut|schön|klar)(?![\wäöüß])|(?<![\wäöüß])(?:sonne|sonnig|schönes wetter)(?![\wäöüß])/, '/weather clear', 'Schönes Wetter'], [/\bregen\b/, '/weather rain', 'Regen'],
   [/(?<![\wäöüß])(?:tag|morgen|hell)(?![\wäöüß])/, '/time set day', 'Es wird Tag'], [/(?<![\wäöüß])(?:nacht|dunkel)(?![\wäöüß])/, '/time set night', 'Es wird Nacht'],
 ];
-const find = () => { try { const f = W.foreground(), ok = w => w && (/^(javaw?|minecraft\.windows)\.exe$/i.test(w.exe) && /minecraft|oneclient|lunar|badlion|feather|horizon|fabric|forge|\d\d?\.\d/i.test(w.title) || /^minecraft\b/i.test(w.title) && /java|minecraft/i.test(w.exe)); return ok(f) ? { ...f, front: true } : W.windows().find(ok) || null; } catch { return null; } };
+// Horizon ist kein Java, sondern ein eigenes Programm. Es liegt in ...\horizon-launcher\run\...
+const ANDERE = /^(?:horizon-launcher|minecraftlauncher|opera|chrome|msedge|firefox|brave|vivaldi|explorer|discord|claude|dynatools|electron|jarvis|code|notepad|obs64|steam|spotify|medal|rewind|applicationframehost)\.exe$/i;
+const istHorizon = w => !!w && (/[\\/]horizon-launcher[\\/](?:run|versions)[\\/]/i.test(w.path || '') || !ANDERE.test(w.exe || '') && !/launcher/i.test(w.title || '') && (/^horizon[\w-]*\.exe$/i.test(w.exe || '') || /^horizon(?![\wäöüß])/i.test(w.title || '')));
+const istMc = w => !!w && (istHorizon(w) || /^(javaw?|minecraft\.windows)\.exe$/i.test(w.exe) && /minecraft|oneclient|lunar|badlion|feather|horizon|fabric|forge|\d\d?\.\d/i.test(w.title) || /^minecraft\b/i.test(w.title) && !/launcher/i.test(w.title) && !ANDERE.test(w.exe || ''));
+const mk = w => ({ ...w, horizon: istHorizon(w) });
+const find = () => { try { const f = W.foreground(); if (istMc(f)) return { ...mk(f), front: true }; } catch {} try { const w = W.windows().filter(istMc).sort((a, b) => b.w * b.ht - a.w * a.ht)[0]; return w ? mk(w) : null; } catch { return null; } };
 // Was wollte er: nur reinsetzen oder auch abschicken? Das entscheidet sein Satz, nicht die KI.
 const CHAT = /\bchat\b[^.?!]*(?<![\wäöüß])(?:offen|auf|geöffnet)(?![\wäöüß])|\boffene[nr]? chat\b/i, PASTE = /(?<![\wäöüß])(?:rein|ein)(?:ge)?(?:past\w*|kopier\w*|schreib\w*|tipp\w*|füg\w*|setz\w*|mach\w*|pack\w*)(?![\wäöüß])|\bpaste\w*\b/i, SEND = /\babschick\w*|\babsend\w*|\bausführ\w*|\bschick\w*\b[^.?!]*\bab\b|\bsende?\w*\b[^.?!]*\bab\b|\benter\b/i, NOT = /(?<![\wäöüß])(?:nicht|ohne|noch nicht)(?![\wäöüß])[^.?!]{0,18}(?<![\wäöüß])(?:abschick|absend|ausführ|enter|senden)|(?<![\wäöüß])(?:schick|send)\w*\b[^.?!]{0,18}\bnicht\b/i;
 const wish = t => { const chat = CHAT.test(t), paste = PASTE.test(t); return { chat, send: !NOT.test(t) && (SEND.test(t) || !(chat || paste)) }; };
@@ -45,8 +50,8 @@ async function run(a, cx, busy) {
     if (!world()) return { fehler: 'Du bist gerade in keiner Welt' };
     await press(chatKey()); if (!await until(() => !world(), 700)) return { fehler: 'Der Chat ging nicht auf' }; await wait(50);
   }
-  await pasteText(c); last = Date.now();
-  if (a.send) { if (cx && cx.web) return 'Steht im Chat. Schau kurz drüber, der Befehl kommt aus dem Internet. Dann sag „schick ab“'; await press('enter'); last = 0; return 'Abgeschickt: ' + c; }
+  if (w.horizon) { await wait(60); W.type(c); await wait(70); } else await pasteText(c); last = Date.now();
+  if (a.send) { if (cx && cx.web) return 'Steht im Chat. Schau kurz drüber, der Befehl kommt aus dem Internet. Dann sag „schick ab“'; await press('enter'); last = 0; if (w.horizon) await until(world, 400); return 'Abgeschickt: ' + c; }
   return 'Steht im Chat: ' + c;
 }
-module.exports = { plan, run, wish, find, LIST };
+module.exports = { istMc, istHorizon, plan, run, wish, find, LIST };

@@ -5,7 +5,7 @@ const dl = () => { const h = os.homedir(), l = [path.join(h, 'Downloads')]; try 
 const teile = () => dl().flatMap(d => { try { return fs.readdirSync(d).filter(f => HALB.test(f)).map(f => path.join(d, f)); } catch { return []; } }), gross = p => { try { return fs.statSync(p).size; } catch { return -1; } };
 const alleDl = () => dl().flatMap(d => { try { return fs.readdirSync(d).filter(f => !HALB.test(f)).map(f => { const p = path.join(d, f); try { const s = fs.statSync(p); return { p, t: Math.max(s.mtimeMs, s.ctimeMs), g: s.size, datei: s.isFile() }; } catch { return null; } }) } catch { return []; } }).filter(x => x && x.datei);
 const treffer = (q, l) => { const n = low(q).replace(/[^a-z0-9äöüß]+/g, ' ').trim(); return l.filter(w => { const t = low(w.title || '') + ' ' + low(w.exe || '').replace(/\.exe$/, ''); return t.replace(/[^a-z0-9äöüß]+/g, ' ').includes(n) || Apps.score && Apps.score(n, low(w.exe || '').replace(/\.exe$/, '')) > .82; }); };
-const mcFenster = () => { try { return W.windows().find(w => /^javaw?\.exe$/i.test(w.exe) && /minecraft/i.test(w.title)); } catch { return null; } };
+const mcFenster = () => { try { return W.windows().find(w => require('./minecraft').istMc(w)); } catch { return null; } };
 function mcLog(ab) { const l = []; for (const o of X.mcOrdner()) { const p = path.join(o, 'logs', 'latest.log'); try { const s = fs.statSync(p); if (s.mtimeMs > ab) l.push({ p, t: s.mtimeMs, g: s.size }); } catch {} } l.sort((a, b) => b.t - a.t); return l[0] || null; }
 // Jede Art sagt: null = noch nicht, Text = es ist so weit
 const ART = {

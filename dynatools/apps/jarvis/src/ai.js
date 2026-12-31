@@ -67,7 +67,7 @@ async function one(c, { system, messages, tools, temp = .4, max = 3000, signal, 
 const sieht = () => chain('vision', true).some(c => !dead.has(c.key));
 const HEDGE = () => +process.env.JARVIS_HEDGE || 3500;
 async function chat(o) {
-  let l = chain(o.mode, false, o.denk === 'medium'); if (!l.length) { const w = Math.min(...chain(o.mode, true).filter(c => !dead.has(c.key)).map(c => (cool.get(cid(c)) || 0) - Date.now())); if (w > 0 && w < (o.geduld || 12000)) { await new Promise(r => setTimeout(r, w + 150)); l = chain(o.mode, false, o.denk === 'medium'); } }
+  const gut = l => o.stark ? l.filter(c => !/20b|openrouter\/free/.test(c.model)) : l; let l = gut(chain(o.mode, false, o.denk === 'medium')); if (!l.length && o.stark) throw Object.assign(Error('Die guten Gratis-KIs sind gerade leer'), { none: true, stark: true }); if (!l.length) { const w = Math.min(...chain(o.mode, true).filter(c => !dead.has(c.key)).map(c => (cool.get(cid(c)) || 0) - Date.now())); if (w > 0 && w < (o.geduld || 12000)) { await new Promise(r => setTimeout(r, w + 150)); l = chain(o.mode, false, o.denk === 'medium'); } }
   if (!l.length) throw Object.assign(Error(S.cfg.keys.length ? 'Die KI-Limits sind gerade voll' : 'Es fehlt noch ein API-Key'), { none: true });
   const stick = o.stick && l.findIndex(c => cid(c) === o.stick.id); if (stick > 0) l.unshift(l.splice(stick, 1)[0]);
   return new Promise((res, rej) => {
