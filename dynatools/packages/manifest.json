@@ -1,12 +1,19 @@
 {
  "apps": {
   "core": {
-   "version": "1.8.0",
-   "file": "core-1.8.0.dyna",
-   "size": 335203,
-   "sha256": "30c1b823ac0c6a0259139dcbc602916c18bdf0890f26fc5292b4b1aa7a73d498",
+   "version": "1.9.0",
+   "file": "core-1.9.0.dyna",
+   "size": 342233,
+   "sha256": "19e9587cc2757729fd9bc849e321ad388ec8b85e068c50f23431c7d92bb7e84c",
    "needs": 1,
    "neu": [
+    {
+     "v": "1.9.0",
+     "l": [
+      "Das Update-Fenster ist kleiner und springt nicht mehr",
+      "Du entscheidest, ob DynaTheReal sieht, dass du dabei bist"
+     ]
+    },
     {
      "v": "1.8.0",
      "l": [
@@ -49,12 +56,20 @@
    "needs": 1
   },
   "jarvis": {
-   "version": "1.17.1",
-   "file": "jarvis-1.17.1.dyna",
-   "size": 6060480,
-   "sha256": "32ee1bb07cae29532bad7aa2a547a84ab4e00a3ba7646092cb016599b1c73977",
+   "version": "1.17.2",
+   "file": "jarvis-1.17.2.dyna",
+   "size": 6061743,
+   "sha256": "fbcde288ba18ff6b7ad09187094ce17914aadeefd763e0347c7890b8d920546a",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.17.2",
+     "l": [
+      "Die Stimme passt sich an deinen PC an und kommt nicht mehr zu spät",
+      "Die Antwort bleibt stehen, bis Jarvis fertig geredet hat",
+      "Das Antwort-Fenster ist kleiner und wird nicht mehr riesig"
+     ]
+    },
     {
      "v": "1.17.1",
      "l": [

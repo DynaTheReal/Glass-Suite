@@ -1,10 +1,10 @@
 {
-  "name": "DynaTools",
-  "productName": "DynaTools",
-  "version": "1.8.0",
-  "base": 2,
-  "description": "DynaTools – alle Apps in einer",
-  "author": "DynaTheReal",
-  "main": "main.js",
-  "baseV": "1.3.0"
+ "name": "DynaTools",
+ "productName": "DynaTools",
+ "version": "1.9.0",
+ "base": 2,
+ "description": "DynaTools – alle Apps in einer",
+ "author": "DynaTheReal",
+ "main": "main.js",
+ "baseV": "1.3.0"
 }
