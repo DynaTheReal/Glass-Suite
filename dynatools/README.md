@@ -103,3 +103,4 @@ Rewind 1.9.0: `ruhig()` in `ui/app.js` lässt beim Ziehen am Balken nur einen Sp
 - 2026-12-31: Jarvis 1.26.0 erkennt Horizon als Minecraft, startet aus der Taskleiste, baut Häuser selbst, Claude-Grenze einstellbar
 - 2026-12-31: Jarvis 1.27.0 kann ChatGPT über das eigene Konto nutzen (offizielles Codex, app-server, ohne API-Key), Minecraft-Start und Warten verbessert, Schritte-Fenster verschiebbar, Handy-App 3.5.0
 - 2026-12-31: Jarvis 1.28.0, „Welche KI zuerst“ mit Claude und ChatGPT
+- 2026-12-31: Jarvis 1.29.0, Einstellungen neu gestaltet, „API-Key hinzufügen“ mit Auswahl und Sternen

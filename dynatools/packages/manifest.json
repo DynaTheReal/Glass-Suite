@@ -114,12 +114,20 @@
    ]
   },
   "jarvis": {
-   "version": "1.28.0",
-   "file": "jarvis-1.28.0.dyna",
-   "size": 6205146,
-   "sha256": "7294a61b73dc84ac4126283a17b1994134bb61558034e4be36610a0bc05e5bb2",
+   "version": "1.29.0",
+   "file": "jarvis-1.29.0.dyna",
+   "size": 6208972,
+   "sha256": "73d8a174317ee468db6ce3f340fada2ce18ad1c2193506c4b67574b6b619cb27",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.29.0",
+     "l": [
+      "Einstellungen komplett neu gestaltet",
+      "Großer Knopf „API-Key hinzufügen“ mit Groq, Gemini, OpenRouter, Claude und ChatGPT",
+      "Sterne zeigen, wie klug und wie schnell jede KI ist"
+     ]
+    },
     {
      "v": "1.28.0",
      "l": [
@@ -163,14 +171,6 @@
       "„Benachrichtige mich“ klappt sofort, am PC und am Handy",
       "Jarvis sagt ehrlich, ob die Mitteilung rausgegangen ist",
       "Handy-App 3.3 fragt direkt, ob sie dich benachrichtigen darf"
-     ]
-    },
-    {
-     "v": "1.24.0",
-     "l": [
-      "Neu: Pause. Musst du dich anmelden, hört Jarvis nicht mehr auf. Oben rechts steht „Pausiert“, sag „weiter“ oder drück auf Weiter",
-      "„Schlüssel übernehmen“ geht jetzt. Bei Cloudflare macht Jarvis alles selbst außer der Anmeldung, und keine KI sieht den Schlüssel",
-      "„Benutz Claude dafür“ und „Doch, kannst du“ steuern jetzt wirklich deinen PC"
      ]
     }
    ]
