@@ -1,5 +1,6 @@
 // Sofort-Befehle: gehen ohne KI, ohne Limit und ohne Wartezeit
 const M = require('./gedaechtnis'), Mc = require('./minecraft'), Sp = require('./spiel'), Wi = require('./widgets'), Au = require('./auftrag'), Rz = require('./rezepte'), S = require('./store');
+let fotoT = 0;
 const Re = require('./rechnen'), T = require('./tools'), Apps = require('./apps'), W = require('./win32');
 const N = { null: 0, ein: 1, eins: 1, eine: 1, einen: 1, einer: 1, einem: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, fünfzehn: 15, zwanzig: 20, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90, hundert: 100, 'halbe': .5, 'anderthalb': 1.5 };
 const num = s => { const x = String(s).toLowerCase(); return x in N ? N[x] : parseFloat(x.replace(',', '.')); }, NR = '(\\d+(?:[.,]\\d+)?|' + Object.keys(N).join('|') + ')';
@@ -40,6 +41,9 @@ function one(s0, prev, ai) {
   if (l.length < 60 && /(?<![\wäöüß])(?:schritte|schritte-?menü|menü|menu)(?![\wäöüß])/.test(l) && /(?<![\wäöüß])(?:weg|zu|schließ\w*|ausblenden|versteck\w*|blend\w*)(?![\wäöüß])/.test(l) && !/start/.test(l) && Au.offen()) return R('schritte_menue', { an: false }); if (/^(?:zeig\w* (?:mir )?(?:mal )?(?:die |deine )?schritte|was machst du (?:gerade|da|jetzt)|zeig\w* (?:mir )?(?:mal )?was du (?:gerade )?machst)/.test(l) && Au.da()) return R('schritte_menue', { an: true });
   // Claude-Limit
   if (/(?:claude|clawd|cloud|klaud)\w*[- ]?(?:limit|verbrauch|nutzung)|(?:limit|verbrauch) von (?:claude|clawd|cloud)|(?:wochen|wöchentliche[sn]?) ?limit|wie viel (?:claude|limit) .*(?:übrig|noch|verbraucht)/.test(l) && !/schreib|bau/.test(l)) return R('claude_limit', {});
+  // Bildschirmfoto machen und zeigen
+  if (/^(?:mach |mache )?(?:mal |mir |bitte )*(?:ein(?:en)? |n )?(?:screenshot|bildschirmfoto|bildschirmaufnahme|screen)$/.test(l)) { fotoT = Date.now(); return R('screenshot', { action: 'machen' }, 'Hier ist dein Foto'); }
+  if (/^(?:und )?(?:zeig\w*|öffne\w*|mach)(?: mir)?(?: mal| jetzt| bitte)*(?: das| den| mein(?:en)?| dein(?:en)?)?(?: letzte[ns]?| neueste[ns]?| neue)? (?:screenshot|bildschirmfoto|foto|bild)(?: an| auf| her)?$/.test(l) && (/screenshot|bildschirm|letzte|neueste/.test(l) || Date.now() - fotoT < 5 * 60e3) || /^zeig\w*(?: mir)? (?:es|das|her)(?: mal)?$/.test(l) && Date.now() - fotoT < 90e3) { fotoT = Date.now(); return R('screenshot', { action: 'zeigen' }, 'Hier ist es'); }
   // Timer, Zähler und andere Anzeigen, die stehen bleiben
   const wg = Wi.plan(l, sec || (zeit && zeit.at ? sekBis(zeit.at) : 0)); if (wg) return wg;
   // Timer
@@ -47,7 +51,7 @@ function one(s0, prev, ai) {
   if (zeit && (m = l.match(/^erinner\w* mich\b.*?(?<![\wäöüß])(?:an|dass|daran,? dass)\s+(.+)$/) || l.match(/^erinner\w* mich(?<![\wäöüß])(?: in | um )[^a-z]*(?:\w+ )?(?:minuten?|stunden?|uhr) (.+)$/))) { const t = m[1].replace(/(?<![\wäöüß])(?:in \S+ (?:minuten?|stunden?|sekunden?)|um \d+(?::\d+)? ?uhr)(?![\wäöüß])/g, '').replace(/^(?:an|dass|das|den|die|zum) /, '').trim(); if (t) return R('timer', { action: 'add', ...zeit, text: t[0].toUpperCase() + t.slice(1) }); }
   if (/^(?:timer|alle timer|den timer)(?: (?:löschen|aus|weg|abbrechen|stoppen))$|^(?:lösch|stopp)\w* (?:den |alle |die )?timer$/.test(l)) return R('timer', { action: 'cancel' }, 'Timer gelöscht');
   // Bildschirmfoto, Clip, Fenster
-  if (/^(?:mach |mache )?(?:ein(?:en)? )?(?:screenshot|bildschirmfoto|bildschirmaufnahme|screen)$/.test(l)) return R('screenshot', {}, 'Foto gespeichert'); if (/^(?:clip|clippen?|clip das|mach (?:einen|n) clip|clippe das)$/.test(l)) return R('clip', {}, 'Clip gespeichert');
+  if (/^(?:clip|clippen?|clip das|mach (?:einen|n) clip|clippe das)$/.test(l)) return R('clip', {}, 'Clip gespeichert');
   if (/^(?:zum |geh zum |zeig(?: mir)? (?:den )?|bring mich zum )desktop$/.test(l)) return R('window', { action: 'desktop' }, 'Desktop'); if (/^(?:minimier\w*|schließ\w*|räum\w*) (?:alle fenster|alles|alle)(?: auf)?$|^alle fenster (?:minimieren|runter|weg)$/.test(l) && !/schließ/.test(l)) return R('window', { action: 'minimize_all' }, 'Aufgeräumt');
   if ((m = l.match(/^(?:schieb|verschieb|bring|mach|pack|zieh)\w* (.+?) auf (?:den |meinen |mein )?(anderen|zweiten|dritten|ersten|linken|rechten|mittleren|\d)\w*\.? ?(?:monitor|bildschirm)$/)) && winHit(m[1])) return R('window', { action: 'move', name: art(m[1]), monitor: m[2] });
   if ((m = l.match(/^minimier\w* (.+)$/)) && winHit(m[1])) return R('window', { action: 'minimize', name: art(m[1]) });
