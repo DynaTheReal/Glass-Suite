@@ -31,6 +31,7 @@ J.on('listen',d=>{bub.getAnimations().forEach(a=>a.cancel());const n=new Date();
  if(d.timer){const s=Math.max(0,Math.round((d.timer-Date.now())/1000));$('gm').textContent=s>3599?Math.floor(s/3600)+' Std '+Math.floor(s%3600/60)+' Min':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('gm2').textContent='Nächster Timer'}else{$('gm').textContent=d.game||'Bereit';$('gm2').textContent=d.game?'Läuft gerade':'Kein Spiel vorne'}
  $('mo').textContent=d.mon;vol=0;tv=d.vol==null?0:d.vol;$('vl').textContent=d.vol==null?'–':d.vol+' %';$('ct').textContent=d.noKey?'Es fehlt noch ein API-Key':'Mikro geht an';$('cs').textContent=d.noKey?'Öffne Jarvis und trag ihn in den Einstellungen ein':'Loslassen schickt ab';
  $('cap').style.opacity=1;live=false;lv=tl=0;TB.fill(0);B.fill(0);vHot=0;out=0;mode='listen';t0=performance.now();st.classList.add('on');requestAnimationFrame(()=>st.classList.add('in'));go()});
+J.on('vol',v=>{if(!vHot){tv=v;$('vl').textContent=v+' %'}});
 J.on('live',()=>{live=true;$('ct').textContent='Ich höre zu'});
 J.on('level',l=>{tl=l.r;for(let i=0;i<48;i++)TB[i]=l.b[i]||0});
 J.on('volume',d=>{TB.fill(0);tl=0;if(d.v!=null){tv=d.v;$('vl').textContent=d.v+' %'}vHot=1;$('ct').textContent='Lautstärke '+$('vl').textContent;$('cs').textContent='Ich höre gerade nicht zu'});

@@ -64,12 +64,19 @@
    "needs": 1
   },
   "jarvis": {
-   "version": "1.17.3",
-   "file": "jarvis-1.17.3.dyna",
-   "size": 6064790,
-   "sha256": "c34f26ec299dc197f0452017975dab5f2eb8908887d8d43835dbd5ac09bd92aa",
+   "version": "1.17.4",
+   "file": "jarvis-1.17.4.dyna",
+   "size": 6065427,
+   "sha256": "3330450d114a239453f3cec36ea06fcfa89d53fc6a18c788b676f236b5d1d51a",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.17.4",
+     "l": [
+      "Seitentaste zweimal kurz drücken: Jarvis hört sofort mit allem auf",
+      "Das Menü kommt sofort, auch während Jarvis redet oder arbeitet"
+     ]
+    },
     {
      "v": "1.17.3",
      "l": [
@@ -107,12 +114,6 @@
       "Einstellungen in 5 Reitern, das Wichtigste zuerst",
       "„Hey Jarvis“ geht direkt nach dem Einschalten",
       "Der PC-Doktor misst jetzt zuverlässig"
-     ]
-    },
-    {
-     "v": "1.16.0",
-     "l": [
-      "Jarvis auf dem Handy mit Live-Bildschirm und Mitteilungen"
      ]
     }
    ]
