@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.21.0",
+ "version": "1.21.1",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,14 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.21.1",
+   "l": [
+    "Handy: Ring halten macht ihn groß, mit Sprachspuren links und rechts",
+    "Handy: Mikrofon auf dem iPhone überarbeitet, flüssigere Animationen",
+    "Handy: Schnelltasten für Musik, Lautstärke, Bildschirmfoto und Sperren"
+   ]
+  },
   {
    "v": "1.21.0",
    "l": [

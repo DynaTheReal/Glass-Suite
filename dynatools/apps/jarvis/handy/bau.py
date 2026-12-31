@@ -6,4 +6,4 @@ open(Z+'/index.html','w',encoding='utf8').write(t)
 for f in('sw.js','manifest.webmanifest'):shutil.copy(H+'/'+f,Z)
 i=Image.open(S+'ui/icon.png').convert('RGBA')
 for n in(180,512):
-    b=Image.new('RGBA',(n,n),'#03102a');k=int(n*.84);j=i.resize((k,k),Image.LANCZOS);b.alpha_composite(j,((n-k)//2,(n-k)//2));b.convert('RGB').save(f'{Z}/icon-{n}.png',optimize=True)
+    b=Image.new('RGBA',(n,n),'#03102a');k=int(n*.70);j=i.resize((k,k),Image.LANCZOS);b.alpha_composite(j,((n-k)//2,(n-k)//2));b.convert('RGB').save(f'{Z}/icon-{n}.png',optimize=True)

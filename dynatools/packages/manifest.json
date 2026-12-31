@@ -114,12 +114,20 @@
    ]
   },
   "jarvis": {
-   "version": "1.21.0",
-   "file": "jarvis-1.21.0.dyna",
-   "size": 6118614,
-   "sha256": "614f99dce0b4336aff5594720b67028ad48832c5f30953d99215edeebdbc5492",
+   "version": "1.21.1",
+   "file": "jarvis-1.21.1.dyna",
+   "size": 6122244,
+   "sha256": "150c85ad5408a1e7be2ddcb767cc87124847a1af8319de6bfae44ed7b1f099c5",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.21.1",
+     "l": [
+      "Handy: Ring halten macht ihn groß, mit Sprachspuren links und rechts",
+      "Handy: Mikrofon auf dem iPhone überarbeitet, flüssigere Animationen",
+      "Handy: Schnelltasten für Musik, Lautstärke, Bildschirmfoto und Sperren"
+     ]
+    },
     {
      "v": "1.21.0",
      "l": [
@@ -158,14 +166,6 @@
      "l": [
       "Seitentaste zweimal kurz drücken: Jarvis hört sofort mit allem auf",
       "Das Menü kommt sofort, auch während Jarvis redet oder arbeitet"
-     ]
-    },
-    {
-     "v": "1.17.3",
-     "l": [
-      "Die Stimme ist wieder klar. Auf langsamen PCs redet die Windows-Stimme",
-      "„Hey Jarvis“ wird viel öfter erkannt",
-      "Sag „Schick Feedback, dass …“ und Jarvis schickt es ab"
      ]
     }
    ]
