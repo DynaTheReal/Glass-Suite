@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.23.1",
+ "version": "1.24.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,14 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.24.0",
+   "l": [
+    "Neu: Pause. Musst du dich anmelden, hört Jarvis nicht mehr auf. Oben rechts steht „Pausiert“, sag „weiter“ oder drück auf Weiter",
+    "„Schlüssel übernehmen“ geht jetzt. Bei Cloudflare macht Jarvis alles selbst außer der Anmeldung, und keine KI sieht den Schlüssel",
+    "„Benutz Claude dafür“ und „Doch, kannst du“ steuern jetzt wirklich deinen PC"
+   ]
+  },
   {
    "v": "1.23.1",
    "l": [

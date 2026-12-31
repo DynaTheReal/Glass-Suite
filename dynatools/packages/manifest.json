@@ -114,12 +114,20 @@
    ]
   },
   "jarvis": {
-   "version": "1.23.1",
-   "file": "jarvis-1.23.1.dyna",
-   "size": 6160409,
-   "sha256": "2e291428966080460f7a53a63100141a2d4934f4f8387f8f43e5d02ec1226192",
+   "version": "1.24.0",
+   "file": "jarvis-1.24.0.dyna",
+   "size": 6164309,
+   "sha256": "46c3718dec4257723ed221543cbe4b4994b5610d028c4f804502492b5f7a273e",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.24.0",
+     "l": [
+      "Neu: Pause. Musst du dich anmelden, hört Jarvis nicht mehr auf. Oben rechts steht „Pausiert“, sag „weiter“ oder drück auf Weiter",
+      "„Schlüssel übernehmen“ geht jetzt. Bei Cloudflare macht Jarvis alles selbst außer der Anmeldung, und keine KI sieht den Schlüssel",
+      "„Benutz Claude dafür“ und „Doch, kannst du“ steuern jetzt wirklich deinen PC"
+     ]
+    },
     {
      "v": "1.23.1",
      "l": [
@@ -159,14 +167,6 @@
       "Spotify im Hintergrund: „Spiel … auf Spotify“, „Spiel meine Lieblingssongs“, ohne dass sich die App öffnet",
       "„Pause“ startet keine Musik mehr und öffnet kein Spotify",
       "Handy-App 3: viel flüssiger, schnellere Antworten, sitzt richtig auf dem Home-Bildschirm"
-     ]
-    },
-    {
-     "v": "1.21.1",
-     "l": [
-      "Handy: Ring halten macht ihn groß, mit Sprachspuren links und rechts",
-      "Handy: Mikrofon auf dem iPhone überarbeitet, flüssigere Animationen",
-      "Handy: Schnelltasten für Musik, Lautstärke, Bildschirmfoto und Sperren"
      ]
     }
    ]
