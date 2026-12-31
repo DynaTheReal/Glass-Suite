@@ -148,7 +148,7 @@ const pause = s => { if (sichtbar()) return true; try { return powerMonitor.getS
 async function check(loud) {
   if (checking) return; checking = true; lastTry = Date.now(); const before = JSON.stringify([found, needBase, checkErr]); if (loud) push();
   try {
-    const m = await upd.manifest(); checkErr = '';
+    const m = await upd.manifest(); checkErr = ''; if (m) geprueft = Date.now();
     if (m) {
       const f = {}, myBase = read(path.join(BASE, 'package.json'), {}).base || 1, t = read(path.join(DATA, 'core-try.json'), {}); needBase = false;
       for (const [id, p] of Object.entries(m.apps || {})) {
@@ -163,19 +163,22 @@ async function check(loud) {
   if (loud || autoAn()) auto(loud);
 }
 // Gerade gebraucht? (Fortnite, Clip speichern, Editor offen, Datei unterwegs, Freund verbunden, Text wird getippt)
-async function busy(a) {
+// Antwortet eine App nicht, zählt sie nach 4 Sekunden als frei. Sonst würde ein Update für immer hängen.
+const busy = a => Promise.race([busy0(a), new Promise(r => setTimeout(() => r(false), 4000))]);
+async function busy0(a) {
   if (!a || !a.m) return false;
   try { if (a.m.busy && await a.m.busy()) return true; const e = a.m.embedded; if (e && win.isVisible() && cur === a.id) return await e.webContents.executeJavaScript("['INPUT','TEXTAREA','SELECT'].includes((document.activeElement||{}).tagName)&&document.hasFocus()"); } catch {}
   return false;
 }
 // Lädt und wechselt von allein. Wird die App gerade gebraucht, wartet das Update.
 let autoRun = false, autoT = null;
+let sofort = false, geprueft = 0;
 async function auto(hand) {
   if (autoRun || !hand && !autoAn() && !coreNew) return; autoRun = true; clearTimeout(autoT); let left = false;
   try {
-    for (const id of Object.keys(found)) { if ((fails[id] || { t: 0 }).t > Date.now()) { left = true; continue; } if (id !== 'core' && (!pause(20) || await busy(apps.get(id)))) { left = true; continue; } await applyUpd(id); }
-    if (coreNew) { let b = !pause(120); for (const a of apps.values()) if (a.busy || await busy(a)) b = true; if (b) left = true; else return restart(); }
-  } finally { autoRun = false; if (waiting !== left) { waiting = left; push(); } if (left) autoT = setTimeout(() => auto(hand), 10000); }
+    for (const id of Object.keys(found)) { if ((fails[id] || { t: 0 }).t > Date.now()) { left = true; continue; } if (id !== 'core' && !sofort && (!pause(20) || await busy(apps.get(id)))) { left = true; continue; } await applyUpd(id); }
+    if (coreNew) { let b = !sofort && !pause(120); if (!sofort) for (const a of apps.values()) if (a.busy || await busy(a)) b = true; if (b) left = true; else return restart(); }
+  } finally { autoRun = false; sofort = false; if (waiting !== left) { waiting = left; push(); } if (left) autoT = setTimeout(() => auto(hand), 10000); }
 }
 function restart() { app.relaunch({ args: [...process.argv.slice(1).filter(v => v !== '--hidden' && !/^--(app|from)=/.test(v)), win.isVisible() ? '--app=' + cur : '--hidden'] }); quit(); }
 async function applyUpd(id) {
@@ -192,7 +195,7 @@ function clean(id) { const d = path.join(DATA, 'apps', id); let v = []; try { v 
 
 // ---------- Oberfläche ----------
 const icons = new Map(), icon = a => { const f = path.join(a.dir, a.info.icon); if (!icons.has(f)) icons.set(f, pathToFileURL(f).href); return icons.get(f); };
-const state = () => ({ setup: !hub.setup, from: hub.from || null, cur, theme: theme(), extra: read(path.join(__dirname, 'designs.json'), []), light: !!hub.light, focus: win.isFocused(), max: win.isMaximized(), version: global.DT.coreVersion, autostart: hub.autostart, checking, working, checkErr, needBase, waiting, autoUpd: autoAn(), da: Object.entries(found).map(([id, p]) => (apps.has(id) ? apps.get(id).info.name : 'DynaTools') + ' ' + p.version), upd: (hub.upd || []).slice(0, 1).map(x => ({ n: apps.has(x.id) ? apps.get(x.id).info.name : 'DynaTools', v: x.v, t: x.t }))[0] || null, gu: old.gu() ? (hub.gu === 'on' ? 'on' : 'off') : null,
+const state = () => ({ setup: !hub.setup, from: hub.from || null, cur, theme: theme(), extra: read(path.join(__dirname, 'designs.json'), []), light: !!hub.light, focus: win.isFocused(), max: win.isMaximized(), version: global.DT.coreVersion, autostart: hub.autostart, checking, working, checkErr, needBase, waiting, geprueft, neustart: coreNew, autoUpd: autoAn(), da: Object.entries(found).map(([id, p]) => (apps.has(id) ? apps.get(id).info.name : 'DynaTools') + ' ' + p.version), upd: (hub.upd || []).slice(0, 1).map(x => ({ n: apps.has(x.id) ? apps.get(x.id).info.name : 'DynaTools', v: x.v, t: x.t }))[0] || null, gu: old.gu() ? (hub.gu === 'on' ? 'on' : 'off') : null,
   apps: list().map(a => ({ id: a.id, name: a.info.name, desc: a.info.desc, does: a.info.does, twice: a.info.twice, icon: icon(a), version: a.info.version, on: a.state === 'on', ready: !!(emb(a.id) && emb(a.id).ready), need: need(a), choice: L(a.id).choice || null, old: old.installed(a.info), busy: a.busy || null, error: a.error || '' })) });
 let pt = null; function push() { layout(); if (pt) return; pt = setTimeout(() => { pt = null; if (win && !win.isDestroyed()) win.webContents.send('hub:state', state()); }, 30); }
 const mine = e => win && e.sender === win.webContents;
@@ -202,7 +205,7 @@ ipcMain.on('hub:do', (e, a, x, y) => {
   if (a === 'min') win.minimize(); else if (a === 'max') win.isMaximized() ? win.unmaximize() : win.maximize(); else if (a === 'close') win.hide();
   else if (a === 'setup' && Array.isArray(x)) setupDone(x); else if (a === 'open') open(x); else if (a === 'on') activate(x); else if (a === 'off') deactivate(x);
   else if (a === 'decide' && ['uninstall', 'deactivate', 'both', 'back'].includes(y)) decide(x, y);
-  else if (a === 'check') check(true); else if (a === 'autoupd') { hub.autoUpd = !autoAn(); write(HUB, hub); push(); if (hub.autoUpd) check(); } else if (a === 'gu') { hub.gu = hub.gu === 'on' ? 'off' : 'on'; write(HUB, hub); old.guSet(hub.gu === 'on'); push(); }
+  else if (a === 'check') { for (const k in fails) delete fails[k]; check(true); } else if (a === 'sofort') { sofort = true; for (const k in fails) delete fails[k]; clearTimeout(autoT); auto(true); } else if (a === 'autoupd') { hub.autoUpd = !autoAn(); write(HUB, hub); push(); if (hub.autoUpd) check(); } else if (a === 'gu') { hub.gu = hub.gu === 'on' ? 'off' : 'on'; write(HUB, hub); old.guSet(hub.gu === 'on'); push(); }
   else if (a === 'theme') setTheme(x, y); else if (a === 'page') shell.openExternal(PAGE);
   else if (a === 'autostart') { hub.autostart = !hub.autostart; write(HUB, hub); old.autostart(hub.autostart, DATA); push(); }
 });
