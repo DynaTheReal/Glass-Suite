@@ -1,0 +1,32 @@
+{
+ "id": "mail",
+ "name": "DynaMail",
+ "version": "0.3.0",
+ "order": 5,
+ "window": "DynaMail",
+ "main": "src/start.js",
+ "icon": "src/icon.png",
+ "dataName": "DynaMail",
+ "desc": "GMX, Gmail und Outlook in einem Posteingang",
+ "twice": "",
+ "keep": [
+  "konten.json",
+  "liste.bin"
+ ],
+ "bothCopy": [],
+ "old": {
+  "name": "DynaMail",
+  "uninstaller": "gibt-es-nicht.exe"
+ },
+ "neu": [
+  {
+   "v": "0.3.0",
+   "l": [
+    "Erste Beta: GMX, Gmail und Outlook in einem Posteingang",
+    "Sag Jarvis „Paste den Code rein“, und er fügt den Anmelde-Code aus deiner neuesten Mail ein"
+   ]
+  }
+ ],
+ "beta": true,
+ "does": "Alle Mails an einem Ort"
+}

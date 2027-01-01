@@ -1,12 +1,18 @@
 {
  "apps": {
   "core": {
-   "version": "1.9.5",
-   "file": "core-1.9.5.dyna",
-   "size": 342542,
-   "sha256": "e7c1018d338e5c5de34f305108ff144ed927d6e5b12af721859318e5c8bb4859",
+   "version": "1.9.6",
+   "file": "core-1.9.6.dyna",
+   "size": 343578,
+   "sha256": "779f81a383c3f6fac5cb161ca90c3f97a2c4bfb9d332c3ac6eae2964f02cbfa0",
    "needs": 1,
    "neu": [
+    {
+     "v": "1.9.6",
+     "l": [
+      "Neue App zum Ausprobieren: DynaMail (Beta). Einschalten kannst du sie in den Einstellungen"
+     ]
+    },
     {
      "v": "1.9.5",
      "l": [
@@ -37,14 +43,6 @@
      "l": [
       "Keine Frage mehr beim Öffnen. Gezählt wird nur anonym, abschaltbar in den Einstellungen",
       "Das Update-Fenster ist kleiner und springt nicht mehr"
-     ]
-    },
-    {
-     "v": "1.8.0",
-     "l": [
-      "Updates melden sich mit einem kleinen Fenster und zeigen, was neu ist",
-      "Beim Öffnen lädt DynaTools ein wartendes Update sofort",
-      "Braucht es eine neue App, installiert sie sich selbst"
      ]
     }
    ]
@@ -127,12 +125,21 @@
    ]
   },
   "jarvis": {
-   "version": "1.37.0",
-   "file": "jarvis-1.37.0.dyna",
-   "size": 6332126,
-   "sha256": "cada279b7411fdf2ba3f37985811880fd3a3c0984078f1c83a1cece798dbb62e",
+   "version": "1.38.0",
+   "file": "jarvis-1.38.0.dyna",
+   "size": 6338953,
+   "sha256": "5f080c94af43b20230dab254e681af4f93797b0c1836232c030cd8342218a43f",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.38.0",
+     "l": [
+      "Jarvis baut nie mehr heimlich etwas anderes und reißt nichts ab, was du behalten willst",
+      "„Stopp“ stoppt jetzt immer, auch „STOOPPP was machst du da“",
+      "Mit DynaMail (Beta): „Paste den Code rein“ fügt den Code aus deiner neuesten Mail ein",
+      "Mit DynaMail (Beta): Mails ansagen, vorlesen und schreiben. Abgeschickt wird erst nach deinem Ja"
+     ]
+    },
     {
      "v": "1.37.0",
      "l": [
@@ -172,12 +179,6 @@
       "Minecraft: Über 60 Befehle gehen sofort ohne KI, zum Beispiel „TP mich in den Nether“, „Ab ins End“, „Oberwelt“, „Mach Tag“, „Gib mir 64 Diamanten“",
       "Antworten sind viel kürzer, das Wichtigste ist blau"
      ]
-    },
-    {
-     "v": "1.33.1",
-     "l": [
-      "Redest du dazwischen, vergisst Jarvis den Auftrag nicht mehr und macht genau dort weiter"
-     ]
     }
    ]
   }
@@ -186,5 +187,23 @@
   "nr": 2,
   "v": "1.3.0",
   "neu": []
+ },
+ "beta": {
+  "mail": {
+   "version": "0.3.0",
+   "file": "mail-0.3.0.dyna",
+   "size": 1049238,
+   "sha256": "4badef38f0d5cb1ca008d9f9cabcbcd7af8670efe2f01fafd3564abcca697c79",
+   "needs": 1,
+   "neu": [
+    {
+     "v": "0.3.0",
+     "l": [
+      "Erste Beta: GMX, Gmail und Outlook in einem Posteingang",
+      "Sag Jarvis „Paste den Code rein“, und er fügt den Anmelde-Code aus deiner neuesten Mail ein"
+     ]
+    }
+   ]
+  }
  }
 }

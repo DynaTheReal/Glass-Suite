@@ -109,11 +109,11 @@ function createWin() {
   win.on('hide', () => { popWeg(); if (!win.isMaximized()) hub.bounds = win.getBounds(); write(HUB, hub); });
   for (const a of apps.values()) if (emb(a.id)) win.contentView.addChildView(emb(a.id).view);
 }
-function showWin() { const was = win.isVisible(); if (!was) offenSeit = Date.now(); if (win.isMinimized()) win.restore(); win.show(); win.focus(); if (!was) { if (basisF) setTimeout(() => basisRein(true), 400); else if (Object.keys(found).length || coreNew) auto(); if (Date.now() - lastTry > 3000) check(); } }
+function showWin() { const was = win.isVisible(); if (!was) offenSeit = Date.now(); if (win.isMinimized()) win.restore(); win.show(); win.focus(); if (!was) { if (basisF) setTimeout(() => basisRein(true), 400); else if (Object.keys(found).some(id => !leiseNeu(id)) || coreNew) auto(); if (Date.now() - lastTry > 3000) check(); } }
 function open(id) {
   if (opening) return; opening = true;
   try {
-    if (id && (apps.has(id) || id === 'settings')) cur = id; hub.last = cur;
+    if (id && (apps.has(id) || id === 'settings')) cur = id; hub.last = cur; if (cur === 'settings') { const n = list().filter(betaNeu).filter(x => !(hub.beta || {})[x.id]); if (n.length) { hub.beta = { ...hub.beta, ...Object.fromEntries(n.map(x => [x.id, 1])) }; write(HUB, hub); } }
     const a = apps.get(cur); showWin(); if (!hub.setup) return push();
     if (a && a.state === 'off' && L(cur).want && !need(a) && !a.busy) { L(cur).on = true; delete L(cur).want; saveLink(); start(cur); } // erst der Klick aufs Icon startet die Einrichtung dieser App
     if (a && a.state === 'on') { if (!emb(cur)) { const m = a.m, go = () => { if (a.m === m && !m.embedded) { m.byHost = true; m.app.emit('second-instance', {}, []); } }; if (m.starting) setTimeout(go, 200); else go(); } else a.m.app.emit('hub-open'); }
@@ -144,7 +144,7 @@ shim.setHost({
 function trayMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([{ label: 'DynaTools öffnen', click: () => open() }, { type: 'separator' },
-    ...list().map(a => a.m && a.m.tray && a.m.tray.menu ? { label: a.info.name, submenu: a.m.tray.menu } : { label: a.info.name + (a.state === 'on' ? '' : ' (aus)'), click: () => open(a.id) }),
+    ...list().filter(a => !still(a)).map(a => a.m && a.m.tray && a.m.tray.menu ? { label: a.info.name, submenu: a.m.tray.menu } : { label: a.info.name + (a.state === 'on' ? '' : ' (aus)'), click: () => open(a.id) }),
     { type: 'separator' }, { label: 'Beenden', click: () => quit() }]));
 }
 function quit(neu) { quitting = true; const ab = neu === true ? null : NU.tschuess(); for (const id of apps.keys()) stop(id); if (win && !win.isMaximized()) hub.bounds = win.getBounds(); write(HUB, hub); setTimeout(() => ab ? ab.then(() => app.exit(0)) : app.exit(0), 500); }
@@ -162,7 +162,7 @@ async function check(loud) {
     const m = await upd.manifest(); checkErr = ''; if (m) geprueft = Date.now();
     if (m) {
       const f = {}, myBase = read(path.join(BASE, 'package.json'), {}).base || 1, t = read(path.join(DATA, 'core-try.json'), {}); needBase = false;
-      for (const [id, p] of Object.entries(m.apps || {})) {
+      for (const [id, p] of Object.entries({ ...m.apps, ...m.beta })) {
         const have = id === 'core' ? (coreNew || global.DT.coreVersion) : apps.has(id) ? apps.get(id).info.version : '0.0.0';
         if (cmp(p.version, have) <= 0 || read(BAD, {})[id] === p.version || (id === 'core' && t.version === p.version && t.fails >= 2)) continue;
         if ((p.needs || 1) > myBase) { needBase = true; continue; }
@@ -171,8 +171,11 @@ async function check(loud) {
       last = m; found = f; basis = m.basis && m.basis.nr > myBase ? m.basis : null; if (basis && autoAn()) basisHolen();
     }
   } catch (e) { checkErr = e.message; console.log('[update]', e.message); } finally { checking = false; if (loud || JSON.stringify([found, needBase, checkErr]) !== before) push(); }
-  if (loud || autoAn()) auto(loud);
+  if (loud || autoAn()) { await leise(); auto(loud); }
 }
+// Beta-Apps drängen sich nicht auf: Sie liegen still bereit, in den Einstellungen leuchtet ein Punkt, und erst der Schalter dort bringt sie in die Leiste
+const still = a => !!(a && a.info.beta && a.state !== 'on' && !L(a.id).on), betaNeu = a => !!(a.info.beta && L(a.id).on === undefined), leiseNeu = id => !!(last && last.beta && last.beta[id]) && (!apps.has(id) || still(apps.get(id)));
+async function leise() { for (const id of Object.keys(found)) if (leiseNeu(id) && !((fails[id] || { t: 0 }).t > Date.now())) await applyUpd(id); }
 // Gerade gebraucht? (Fortnite, Clip speichern, Editor offen, Datei unterwegs, Freund verbunden, Text wird getippt)
 // Antwortet eine App nicht, zählt sie nach 4 Sekunden als frei. Sonst würde ein Update für immer hängen.
 const busy = a => Promise.race([busy0(a), new Promise(r => setTimeout(() => r(false), 4000))]);
@@ -201,7 +204,7 @@ async function basisHolen() {
 const PW = 336; let popMiss = false, pop = null, popV = null,   // popMiss: erst zeigen, wenn die Größe feststeht
    popH = 0, spaeter = '', offenSeit = 0, popFehler = false; const geradeOffen = () => sichtbar() && Date.now() - offenSeit < 12000;
 const habe = id => id === 'core' ? global.DT.coreVersion : apps.has(id) ? apps.get(id).info.version : '0.0.0', neues = (id, p) => ({ id, n: id === 'core' ? 'DynaTools' : apps.has(id) ? apps.get(id).info.name : id, v: p.version, l: (p.neu || []).filter(x => cmp(x.v, habe(id)) > 0).flatMap(x => x.l).slice(0, 7) });
-function popListe() { const l = Object.entries(found).filter(([id]) => id === 'core' || apps.has(id)).map(([id, p]) => neues(id, p)); if (coreNew && !found.core && last && last.apps && last.apps.core) l.push(neues('core', last.apps.core)); if (basisF && basis) l.unshift({ id: 'basis', n: 'DynaTools', v: basis.v || '', l: basis.neu || [] }); return l; }
+function popListe() { const l = Object.entries(found).filter(([id]) => id === 'core' || apps.has(id) && !leiseNeu(id)).map(([id, p]) => neues(id, p)); if (coreNew && !found.core && last && last.apps && last.apps.core) l.push(neues('core', last.apps.core)); if (basisF && basis) l.unshift({ id: 'basis', n: 'DynaTools', v: basis.v || '', l: basis.neu || [] }); return l; }
 function popZeig(immer) {
   const l = popListe(), k = l.map(x => x.id + x.v).join(); if (!l.length || !hub.setup || !sichtbar() || !immer && (k === spaeter || !autoAn())) return popWeg(); if (!pop || pop.k !== k) popMiss = true; pop = { l, gross: l.some(x => x.id === 'basis'), laeuft: !!(sofort || working), fehler: popFehler, k };
   popBau();
@@ -223,7 +226,7 @@ async function applyUpd(id) {
     await upd.fetchApp(id, p); delete found[id]; delete fails[id];
     if (id === 'core') coreNew = p.version;
     else { const a = apps.get(id); if (a && a.state === 'on') { stop(id); start(id); if (cur === id && win.isVisible()) open(id); } scan(); }
-    hub.upd = [{ id, v: p.version, t: Date.now() }, ...(hub.upd || []).filter(x => x.id !== id)].slice(0, 6); write(HUB, hub);
+    if (!leiseNeu(id)) hub.upd = [{ id, v: p.version, t: Date.now() }, ...(hub.upd || []).filter(x => x.id !== id)].slice(0, 6); write(HUB, hub);
     clean(id); console.log('[update] fertig', id, p.version);
   } catch (e) { const n = ((fails[id] || {}).n || 0) + 1; fails[id] = { n, t: Date.now() + Math.min(30, 2 ** n) * 60000 }; checkErr = e.message; console.log('[update]', id, e.message); } finally { working = null; push(); }
 }
@@ -247,8 +250,8 @@ setInterval(lokal, 4000);
 
 // ---------- Oberfläche ----------
 const icons = new Map(), icon = a => { const f = path.join(a.dir, a.info.icon); if (!icons.has(f)) icons.set(f, pathToFileURL(f).href); return icons.get(f); };
-const state = () => ({ setup: !hub.setup, from: hub.from || null, cur, theme: theme(), extra: read(path.join(__dirname, 'designs.json'), []), light: !!hub.light, focus: win.isFocused(), max: win.isMaximized(), version: global.DT.coreVersion, autostart: hub.autostart, checking, working, checkErr, needBase, waiting, geprueft, neustart: coreNew, pop, post: FB.post(), admin: NU.liste(), melden: hub.da || { ja: true, name: '' }, autoUpd: autoAn(), da: Object.entries(found).map(([id, p]) => (apps.has(id) ? apps.get(id).info.name : 'DynaTools') + ' ' + p.version), upd: (hub.upd || []).slice(0, 1).map(x => ({ n: apps.has(x.id) ? apps.get(x.id).info.name : 'DynaTools', v: x.v, t: x.t }))[0] || null, gu: old.gu() ? (hub.gu === 'on' ? 'on' : 'off') : null,
-  apps: list().map(a => ({ id: a.id, name: a.info.name, desc: a.info.desc, does: a.info.does, twice: a.info.twice, icon: icon(a), version: a.info.version, on: a.state === 'on', ready: !!(emb(a.id) && emb(a.id).ready), need: need(a), choice: L(a.id).choice || null, old: old.installed(a.info), busy: a.busy || null, error: a.error || '' })) });
+const state = () => ({ setup: !hub.setup, from: hub.from || null, cur, theme: theme(), extra: read(path.join(__dirname, 'designs.json'), []), light: !!hub.light, focus: win.isFocused(), max: win.isMaximized(), version: global.DT.coreVersion, autostart: hub.autostart, checking, working, checkErr, needBase, waiting, geprueft, neustart: coreNew, pop, post: FB.post(), admin: NU.liste(), melden: hub.da || { ja: true, name: '' }, autoUpd: autoAn(), punkt: hub.setup && list().some(a => betaNeu(a) && !(hub.beta || {})[a.id]), da: Object.entries(found).filter(([id]) => !leiseNeu(id)).map(([id, p]) => (apps.has(id) ? apps.get(id).info.name : 'DynaTools') + ' ' + p.version), upd: (hub.upd || []).slice(0, 1).map(x => ({ n: apps.has(x.id) ? apps.get(x.id).info.name : 'DynaTools', v: x.v, t: x.t }))[0] || null, gu: old.gu() ? (hub.gu === 'on' ? 'on' : 'off') : null,
+  apps: list().map(a => ({ id: a.id, name: a.info.name, desc: a.info.desc, does: a.info.does, twice: a.info.twice, icon: icon(a), version: a.info.version, beta: !!a.info.beta, still: still(a), frisch: betaNeu(a), on: a.state === 'on', ready: !!(emb(a.id) && emb(a.id).ready), need: need(a), choice: L(a.id).choice || null, old: old.installed(a.info), busy: a.busy || null, error: a.error || '' })) });
 let pt = null; function push() { layout(); if (pt) return; pt = setTimeout(() => { pt = null; if (win && !win.isDestroyed()) { const s = state(); win.webContents.send('hub:state', s); if (popV && pop) popV.webContents.send('hub:state', s); } }, 30); }
 const FB = require('./feedback'), NU = require('./nutzer');
 const mine = e => win && (e.sender === win.webContents || popV && e.sender === popV.webContents);
@@ -274,7 +277,7 @@ app.commandLine.appendSwitch('disable-direct-composition-video-overlays');
 process.on('uncaughtException', e => console.log('[fehler]', e.stack)); process.on('unhandledRejection', e => console.log('[fehler]', e && e.stack || e));
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null); scan(); saveLink();
-  const a = process.argv.find(x => x.startsWith('--app=')); cur = a ? a.slice(6) : hub.last || list()[0].id; if (!apps.has(cur) && cur !== 'settings') cur = list()[0].id;
+  const a = process.argv.find(x => x.startsWith('--app=')); cur = a ? a.slice(6) : hub.last || list()[0].id; if ((!apps.has(cur) || still(apps.get(cur))) && cur !== 'settings') cur = list()[0].id;
   createWin();
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'img', 'tray.png'))); tray.setToolTip('DynaTools'); tray.on('click', () => open()); trayMenu();
   // Beim PC-Start zuerst Jarvis, damit Mouse 4 sofort geht, die anderen gleich danach

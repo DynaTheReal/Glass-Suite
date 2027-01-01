@@ -97,6 +97,7 @@ const kernSatz = t => { const o = String(t || ''); let x = o.replace(/(?<![\wä�
 const Fort = require('./fort'), Bau = require('./bau'), Plan3 = require('./bauplan'); let umT = false;
 const liveSage = (kurz, gut, text) => { if (gut) { S.log('Live geändert: ' + kurz); return Au.live(kurz, true); } S.log('Live ging nicht: ' + kurz); if (text && C.laeuft()) { Au.merke(text); return Au.live('Jarvis baut es gleich ein', true); } Au.live(kurz, false); };
 function liveTu(t) {
+  if (schluss(t)) { S.log('Bau beendet: ' + t); quiet(); stopAll(); return Au.live('Gestoppt', true); } // „STOOPPP was machst du da“ in der Leiste ist keine Änderung
   const haus = Au.hatHaus() && Bau.plan(); if (haus) { Au.live('Plane um', null); if (!Bau.live(t, liveSage)) return liveSage('Das Haus ist zu lange her', false); if (!Bau.baut()) umbau(); return; }
   if (C.laeuft() || Au.art() === 'keys' && Au.da()) { Au.merke(t); return Au.live('Kommt gleich dran', true); } if (baustelle()) { Au.merke(t); return Au.live('Kommt gleich dran', true); } command(t, 'voice').catch(e => S.log('Live: ' + e.message));
 }
@@ -107,7 +108,7 @@ async function umbau() {
 // Solange er baut (oder das Haus noch plant), ist alles, was er reinredet, eine Live-Änderung. Ausnahmen: Stopp, Nebenbei-Sachen wie „leiser“, echte Fragen
 const baustelle = () => Bau.baut() || [...jobs.values()].some(j => j.bau && !j.ac.signal.aborted) || Au.da() && !Au.fertig() && Au.art() === 'minecraft';
 const SCHLUSS = /^(?:(?:okay|ok|hallo|hey|ey|nein|nee|ne|digga|bro|jarvis|bitte|so|alter|jetzt|warte) )*(?:stopp?e?n?|halt|cancel|ende|fertig jetzt|schluss(?: (?:jetzt|damit))?|feierabend|beende\w*|abbrechen|abbruch|abbrich|brich (?:\w+ ){0,4}ab|(?:hör|höre?) (?:\w+ ){0,4}auf|aufhören|lass (?:es|das|gut sein|sein)(?: sein)?|nicht (?:mehr )?(?:weiter ?)?(?:bauen|machen)|(?:bau|mach) (?:\w+ )?nicht (?:mehr )?weiter|vergiss (?:es|das))(?: |$)/i;
-const sauber = t => String(t).toLowerCase().replace(/[.,!?;:]+/g, ' ').replace(/\s+/g, ' ').trim();
+const sauber = t => String(t).toLowerCase().replace(/(?<![\wäöüß])st+o+p+(?![\wäöüß])/g, 'stopp').replace(/(?<![\wäöüß])ha+l+t+(?![\wäöüß])/g, 'halt').replace(/[.,!?;:]+/g, ' ').replace(/\s+/g, ' ').trim();
 // „Stopp“ beendet. „Stopp, lieber ein Birkendach“ ist aber eine Änderung
 const schluss = t => { const k = sauber(t); if (!SCHLUSS.test(k)) return /(?<![\wäöüß])(?:das |den |die )?(?:haus|bau|bauen|auftrag)?(?: bitte)? ?(?:beenden|abbrechen|stoppen|aufhören)$/.test(k) && k.split(' ').length < 9 && !/nicht (?:beenden|abbrechen|stoppen|aufhören)$/.test(k); return !(Plan3.rolleVon(k) && /(?<![\wäöüß])(?:lieber|statt\w*|anstatt|sondern|aus|mach|größer|kleiner|höher|ändere?|doch)(?![\wäöüß])/.test(k.replace(SCHLUSS, ' '))); };
 const istFrage = t => /^(?:und |okay |ok |jarvis |sag mal |sag )*(?:wie (?!wär)|was (?!hältst)|wo |wer |wann |warum |wieso |weshalb |welche\w* |bist du |hast du |ist (?:das|es) )/i.test(sauber(t) + ' ') && !Plan3.rolleVon(t);
@@ -156,7 +157,7 @@ async function heard(text, auto) {
   if (!t) { if (nochmal < 1) { nochmal++; island({ text: 'Ja?', kind: 'info', ms: 5000 }); return geweckt(true); } nochmal = 0; return islandOff(); } nochmal = 0; const k = t.toLowerCase().replace(/[.,!?]+/g, '').trim();
   if (pending) { if (YES.test(k)) return answer(true); if (NO.test(k)) return answer(false); }
   if (baustelle() && !C.istWeiter(t) && (Plan3.rolleVon(t) || schluss(t))) return command(t, 'voice');
-  if (/^(?:(?:okay|ok|hallo|hey|ey|nein|digga|bro) )*(?:stopp?|halt|abbrechen|abbruch|sei (?:still|leise|ruhig)|ruhe|vergiss es|halts? maul|klappe)(?: (?:jarvis|jetzt|bitte|digga|bro|stopp?))*$/.test(k) || /^(?:okay |ok |nein )?stopp?\b/.test(k) && k.split(' ').length < 4) { quiet(); const n = stopAll(), p = S.timers.filter(x => x.power).length; S.timers = S.timers.filter(x => !x.power); timers(); return island({ text: p ? 'Abgebrochen, der PC bleibt an' : n ? 'Gestoppt' : 'Okay', kind: 'info', ms: 1600 }); }
+  if (/^(?:(?:okay|ok|hallo|hey|ey|nein|digga|bro) )*(?:stopp?|halt|abbrechen|abbruch|sei (?:still|leise|ruhig)|ruhe|vergiss es|halts? maul|klappe)(?: (?:jarvis|jetzt|bitte|digga|bro|stopp?))*$/.test(k) || /^(?:okay |ok |nein )?st+o+p+(?![\wäöüß])/.test(k) && (k.split(' ').length < 4 || macht() && /(?<![\wäöüß])(?:was|wieso|warum|falsch|nicht|kein\w*)(?![\wäöüß])/.test(k))) { quiet(); const n = stopAll(), p = S.timers.filter(x => x.power).length; S.timers = S.timers.filter(x => !x.power); timers(); return island({ text: p ? 'Abgebrochen, der PC bleibt an' : n ? 'Gestoppt' : 'Okay', kind: 'info', ms: 1600 }); }
   if (C.istWeiter(t)) { S.log('Weiter: ' + t); C.weiter(t); return; }
   if (C.laeuft() && k.split(' ').length < 9 && C.TEMPO.test(k)) { C.gas(); return island({ text: 'Okay, ich gebe Gas', kind: 'think', ms: 1600 }); }
   if (diktatBis > Date.now()) { diktatBis = 0; if (/^(?:nichts|doch nicht|egal|nein|lass)(?: |$)/.test(k)) return island({ text: 'Okay', kind: 'info', ms: 1400 }); return command(require('./diktat').plan(t) ? t : 'Gib ein: ' + t, 'voice'); }
