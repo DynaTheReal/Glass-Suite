@@ -1,8 +1,14 @@
 {
- "version": "1.9.9",
+ "version": "1.10.0",
  "name": "DynaTools",
  "needs": 1,
  "neu": [
+  {
+   "v": "1.10.0",
+   "l": [
+    "Jarvis 1.41.0: ChatGPT geht wieder, Programme landen auf dem richtigen Bildschirm"
+   ]
+  },
   {
    "v": "1.9.9",
    "l": [

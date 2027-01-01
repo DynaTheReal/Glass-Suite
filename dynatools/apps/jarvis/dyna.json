@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.40.1",
+ "version": "1.41.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,13 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.41.0",
+   "l": [
+    "Programme öffnen sich zuverlässig auf dem Bildschirm, den du sagst, auch bei „Zweitbildschirm“ oder „Monitor 2“",
+    "Springt ein Fenster wie Spotify zurück, schiebt Jarvis es sofort wieder hin"
+   ]
+  },
   {
    "v": "1.40.1",
    "l": [

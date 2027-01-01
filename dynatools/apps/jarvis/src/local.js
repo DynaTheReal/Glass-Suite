@@ -1,5 +1,5 @@
 // Sofort-Befehle: gehen ohne KI, ohne Limit und ohne Wartezeit
-const Se = require('./seite'), M = require('./gedaechtnis'), Mc = require('./minecraft'), Sp = require('./spiel'), Wi = require('./widgets'), Au = require('./auftrag'), Wae = require('./waechter'), Rz = require('./rezepte'), S = require('./store');
+const Mon = require('./monitor'), Se = require('./seite'), M = require('./gedaechtnis'), Mc = require('./minecraft'), Sp = require('./spiel'), Wi = require('./widgets'), Au = require('./auftrag'), Wae = require('./waechter'), Rz = require('./rezepte'), S = require('./store');
 let fotoT = 0;
 const Re = require('./rechnen'), T = require('./tools'), Apps = require('./apps'), W = require('./win32');
 const N = { null: 0, ein: 1, eins: 1, eine: 1, einen: 1, einer: 1, einem: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, fünfzehn: 15, zwanzig: 20, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90, hundert: 100, 'halbe': .5, 'anderthalb': 1.5 };
@@ -137,6 +137,8 @@ function plan(text, ai = true) {
   // „Öffne Horizon, das ist in meiner Taskleiste“
   { const m = String(text).trim().match(/^(?:(?:bitte|kannst du|mal|jarvis)[ ,]+)*(?:öffne|öffnen|starte?|launch\w*|mach)(?: mir| mal| bitte)* (?:das |die |den )?(.{2,30}?)(?: mal| auf| an)?(?:[ ,]+(?:das|die|der|den|es|er|sie)? ?(?:ist|sind|liegt|steht|hab\w* ich)?)? ?(?:in|aus|von|unten in) (?:der|meiner|deiner|die) (?:taskleiste|task ?bar|leiste)(?: (?:auf|an|ist|starten|öffnen))*[.!]*$/i); if (m && require('./apps').leiste(m[1])) return [{ tool: 'open', args: { name: m[1] } }]; }
   { const sp = require('./spaeter').plan(text); if (sp) return [{ tool: 'spaeter', args: sp }]; }
+  // „Öffne Spotify auf meinem Zweitbildschirm“: erst den Monitor herauslesen, dann der Befehl ohne ihn
+  { const m = Mon.von(clean(text)); if (m) { const z = m.rest.replace(/[.!]+$/, '').match(/^(?:zeig|pack|leg|hol|schieb|verschieb|bring|zieh|mach|tu)\w*(?: mir| mal| bitte)* (?:das |die |den )?(.+?)(?: rüber| drauf| auf| hin)?$/i), h = z && !/^(?:öffne|starte)/i.test(m.rest) && appHit(z[1]); const r = h ? [{ tool: 'open', args: { name: h.name } }] : /(?<![\wäöüß])(?:öffne\w*|start\w*|launch\w*|aufmachen)(?![\wäöüß])/i.test(m.rest) ? plan(m.rest, ai) : null; if (r && r.length && r.every(x => x.tool === 'open')) return r.map(x => ({ ...x, show: undefined, args: { ...x.args, monitor: m.monitor } })); } }
   // Musik zuerst: Sonst schnappt sich Claude oder die KI den Satz und öffnet Spotify
   if (!/(?<![\wäöüß])und (?:dann |danach )?(?:öffne|starte|mach|schließ|stell|schalt|sag|zeig|fahr|minimier)/i.test(text) && !/claude/i.test(text) && !require('./spiel').plan(text)) { const mu = musik(text); if (mu && !(mu.tu === 'spiel' && /(?<![\wäöüß])(?:charts?|hits)(?![\wäöüß])/i.test(text))) return [{ tool: 'spotify', args: mu }]; }
   { const C = require('./claude'); if ((C.irgendwer() || C.keysAn()) && (C.ausdruecklich(text) || C.art(text) === 'pc')) return null; }   // er will, dass Claude es mit der Maus macht

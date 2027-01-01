@@ -1,12 +1,18 @@
 {
  "apps": {
   "core": {
-   "version": "1.9.9",
-   "file": "core-1.9.9.dyna",
-   "size": 343688,
-   "sha256": "fa0141e9b003d275fc7a37a8d0a45628b547c4c86d2a2556328458d1a6c198e1",
+   "version": "1.10.0",
+   "file": "core-1.10.0.dyna",
+   "size": 343719,
+   "sha256": "2869b2ea65230aac7915fbdb4604ca8b4645c8db08bbe9638e45900bf40102b0",
    "needs": 1,
    "neu": [
+    {
+     "v": "1.10.0",
+     "l": [
+      "Jarvis 1.41.0: ChatGPT geht wieder, Programme landen auf dem richtigen Bildschirm"
+     ]
+    },
     {
      "v": "1.9.9",
      "l": [
@@ -35,13 +41,6 @@
      "v": "1.9.5",
      "l": [
       "Apps können im Hintergrund vorladen"
-     ]
-    },
-    {
-     "v": "1.9.4",
-     "l": [
-      "Neue Versionen von Apps laufen sofort, ohne Neustart",
-      "Startet eine App nicht, hängt DynaTools nicht mehr"
      ]
     }
    ]
@@ -124,12 +123,19 @@
    ]
   },
   "jarvis": {
-   "version": "1.40.1",
-   "file": "jarvis-1.40.1.dyna",
-   "size": 6357321,
-   "sha256": "907ef0a8463a92cf7151af7dd79ab178807fd287838187b65364d2824cf40b52",
+   "version": "1.41.0",
+   "file": "jarvis-1.41.0.dyna",
+   "size": 6359430,
+   "sha256": "ab748a4aa4febec172b01b3d11cb1ad9e43f683f996f695726551ed3b76655e7",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.41.0",
+     "l": [
+      "Programme öffnen sich zuverlässig auf dem Bildschirm, den du sagst, auch bei „Zweitbildschirm“ oder „Monitor 2“",
+      "Springt ein Fenster wie Spotify zurück, schiebt Jarvis es sofort wieder hin"
+     ]
+    },
     {
      "v": "1.40.1",
      "l": [
@@ -165,12 +171,6 @@
       "„Stopp“ stoppt jetzt immer, auch „STOOPPP was machst du da“",
       "Mit DynaMail (Beta): „Paste den Code rein“ fügt den Code aus deiner neuesten Mail ein",
       "Mit DynaMail (Beta): Mails ansagen, vorlesen und schreiben. Abgeschickt wird erst nach deinem Ja"
-     ]
-    },
-    {
-     "v": "1.37.0",
-     "l": [
-      "Vorbereitung für neue Apps in DynaTools"
      ]
     }
    ]
