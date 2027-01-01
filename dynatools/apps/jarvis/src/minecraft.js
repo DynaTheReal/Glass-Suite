@@ -2,11 +2,10 @@
 const fs = require('fs'), path = require('path'), W = require('./win32'); let last = 0;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // Namen und Schreibweise für die neueste Version (Spielregeln heißen seit 1.21.11 z.B. keep_inventory).
-// spreadplayers sucht festen Boden, so landet er nicht im Leeren, in Lava oder auf dem Nether-Dach.
 const LIST = [
-  [/(?<![\wäöüß])(?:ins?|zum|im) (?:das )?end\b|\bend[- ]?dimension\b/, '/execute in minecraft:the_end run spreadplayers 20 0 0 8 false @s', 'Ab ins End'],
-  [/(?<![\wäöüß])(?:in den|in die|innen|ins|in|zum|zur|im) (?:nether|netter|nether\w*|hölle)(?![\wäöüß])|\bnether(?<![\wäöüß])(?=.*(?<![\wäöüß])(?:bring|teleport|tp)(?![\wäöüß]))/, '/execute in minecraft:the_nether run spreadplayers 0 0 0 30 under 120 false @s', 'Ab in den Nether'],
-  [/(?<![\wäöüß])(?:oberwelt|overworld|normale welt)(?![\wäöüß])/, '/execute in minecraft:overworld run spreadplayers ~ ~ 0 8 false @s', 'Zurück in die Oberwelt'],
+  [/(?<![\wäöüß])(?:ins?|zum|im) (?:das )?end\b|\bend[- ]?dimension\b/, '/execute in minecraft:the_end run tp @s 20 68 0', 'Ab ins End'],
+  [/(?<![\wäöüß])(?:in den|in die|innen|ins|in|zum|zur|im) (?:nether|netter|nether\w*|hölle)(?![\wäöüß])|\bnether(?<![\wäöüß])(?=.*(?<![\wäöüß])(?:bring|teleport|tp)(?![\wäöüß]))/, '/execute in minecraft:the_nether run tp @s ~ 70 ~', 'Ab in den Nether'],
+  [/(?<![\wäöüß])(?:oberwelt|overworld|normale welt)(?![\wäöüß])/, '/execute in minecraft:overworld run tp @s ~ ~ ~', 'Zurück in die Oberwelt'],
   [/(?<![\wäöüß])(?:kreativ|creativ|creative)\w*\b/, '/gamemode creative', 'Kreativmodus'], [/(?<![\wäöüß])(?:überleben\w*|survival)(?![\wäöüß])/, '/gamemode survival', 'Überlebensmodus'], [/(?<![\wäöüß])(?:zuschauer\w*|spectator|spektator)(?![\wäöüß])/, '/gamemode spectator', 'Zuschauermodus'],
   [/(?<![\wäöüß])(?:inventar behalten|keep ?inventory|inventar nicht verlier\w*)(?![\wäöüß])/, t => '/gamerule keep_inventory ' + (/(?<![\wäöüß])(?:aus|off|ausmach\w*|deaktivier\w*)(?![\wäöüß])/.test(t) ? 'false' : 'true'), 'Inventar behalten'],
   [/\bnachtsicht\b/, '/effect give @s minecraft:night_vision infinite 0 true', 'Nachtsicht'], [/\bheil\w* mich\b|\bmich (?:voll )?heil\w*|\bvolle herzen\b/, '/effect give @s minecraft:instant_health 1 10 true', 'Geheilt'],
@@ -26,7 +25,7 @@ function plan(text) {
   const t = String(text).toLowerCase(), w = find(), said = /\bminecraft\b/.test(t); if (!w && !said) return null;
   if (w && Date.now() - last < 180e3 && /^(?:(?:und|jetzt|okay|ok|dann|jarvis)[ ,]+)*(?:schick\w*|sende?\w*|enter|drück enter|abschicken|absenden|ausführen)(?: (?:es|ihn|den|das|befehl|command|jetzt|mal|bitte|ab|drücken))*[.!]*$/.test(t)) return { enter: true, show: 'Abgeschickt' };
   // Die vielen Sofort-Befehle: vorne im Spiel reicht der Satz, sonst muss er eindeutig sein
-  { const l = require('./mcsofort').sofort(text); if (l && !/(?<![\wäöüß])(?:bau\w*|erkl[äa]r\w*|erz[äa]hl\w*|sag\w*|schreib\w*|frag\w*|merk\w*|erinner\w*|öffne\w*|starte?|spiel\w*|discord|craft\w*|youtube|spotify|musik|timer|video)(?![\wäöüß])/.test(t) && (w && w.front || said || w && l.every(x => x.klar))) { const a = wish(text); return { command: l[0].c, ...(l.length > 1 ? { mehr: l.slice(1).map(x => x.c) } : {}), ...a, show: a.send ? l.map(x => x.show).join(', ') : 'Steht im Chat' }; } }
+  { const l = require('./mcsofort').sofort(text); if (l && !/(?<![\wäöüß])(?:bau\w*|erkl[äa]r\w*|erz[äa]hl\w*|sag\w*|schreib\w*|frag\w*|merk\w*|erinner\w*|öffne\w*|starte?|spiel\w*|discord|craft\w*|youtube|spotify|musik|timer|video)(?![\wäöüß])/.test(t) && (w && w.front || said || w && l.every(x => x.klar))) { const a = wish(text); return { command: l[0].c, ...((m => m.length ? { mehr: m } : {})(l.flatMap(x => [x.c, ...(x.danach || [])]).slice(1))), ...a, show: a.send ? l.map(x => x.show).join(', ') : 'Steht im Chat' }; } }
   const go = /(?<![\wäöüß])(?:bring|teleport\w*|tp|port|beam|schick|mach\w*|stell\w*|setz\w*|gib|geb\w*|änder\w*|wechsel\w*|heil\w*|command|befehl|will)(?![\wäöüß])/.test(t) || PASTE.test(t); if (!go || t.split(' ').length > 45) return null;
   if (/^(?:(?:ey|hey|und|jarvis|digga|bro)[ ,]+)*(?:wie|was|warum|wieso|wo|wann|wer)(?![\wäöüß])/.test(t) && !PASTE.test(t)) return null;
   if (!w || !w.front) if (!said) return null;   // „Mach es hell“ zählt nur, wenn Minecraft vorne ist
@@ -41,23 +40,42 @@ async function pasteText(text) {
   try { if (clipboard.readImage) { const tx = clipboard.readText(), im = tx ? null : clipboard.readImage(); back = tx ? () => clipboard.writeText(tx) : im && !im.isEmpty() ? () => clipboard.writeImage(im) : null; } else { const l = await clipboard.read(), { ClipboardItem } = require('electron'), it = l[0], ty = it && it.types.filter(x => /^(text\/plain|text\/html|image\/png)$/.test(x)); if (ty && ty.length) { const o = {}; for (const x of ty) o[x] = await it.getType(x); back = () => clipboard.write([new ClipboardItem(o)]); } } } catch {}
   await clipboard.writeText(text); await press('ctrl+a', 25); await wait(25); await press('ctrl+v', 30); await wait(60); if (back) setTimeout(() => { try { Promise.resolve(back()).catch(() => {}); } catch {} }, 500);
 }
-async function run(a, cx, busy) {
+// ---------- Spiel-Protokoll ----------
+const logVon = w => { const f = w.horizon ? path.join(process.env.JARVIS_HORIZON || path.join(process.env.APPDATA || '', 'horizon'), 'logs', 'latest.log') : path.join(process.env.APPDATA || '', '.minecraft', 'logs', 'latest.log'); try { return Date.now() - fs.statSync(f).mtimeMs < 20 * 60e3 ? f : ''; } catch { return ''; } }, laenge = f => { try { return fs.statSync(f).size; } catch { return 0; } };
+const neues = (f, ab) => { try { const n = laenge(f); if (n <= ab) return ''; const h = fs.openSync(f, 'r'), b = Buffer.alloc(Math.min(n - ab, 20000)); fs.readSync(h, b, 0, b.length, ab); fs.closeSync(h); const l = b.toString('utf8').split('\n').filter(x => /\[CHAT\]/.test(x)).map(x => x.replace(/^.*\[CHAT\]\s*/, '').trim()).filter(x => x && !/^<[^>]+>/.test(x)); return l.find(x => FEHL.test(x)) || l[0] || ''; } catch { return ''; } };
+const FEHL = /^(?:could not|unknown|incorrect|an unexpected|no entity|expected|invalid|unable|that position|can't|you do not|konnte|unbekannt|falsch|ungültig)|not loaded|too many entities|permission|<--\[HERE\]/i;
+const fest = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms;) { if (f()) { await wait(35); if (f()) return true; } await wait(15); } return f(); };
+// ---------- Tasten-Schloss: nur während des Eintippens ----------
+let SB = null, helf = null, tid = 0, ruheT = null, stopp = false; const schlossWeg = () => { clearTimeout(ruheT); const p = helf; helf = null; tid = 0; if (p) try { p.kill(); } catch {} };
+// Schon beim Zuhören bereitstellen, damit es beim Befehl nicht bremst. Fünf Minuten nach dem letzten Mal ist der Helfer wieder weg
+function schlossBereit() { clearTimeout(ruheT); ruheT = setTimeout(schlossWeg, 5 * 60e3); if (helf || !W.WIN) return; const p = helf = require('child_process').spawn(process.execPath, [path.join(__dirname, 'sperre.js'), String(process.pid)], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }); p.stdout.setEncoding('utf8'); p.stdout.on('data', d => { for (const x of d.split('\n')) { const m = x.match(/^DA (\d+)/); if (m && helf === p) tid = +m[1]; if (/^STOPP/.test(x)) { stopp = true; schloss(false); } } }); p.on('error', () => {}); p.on('exit', () => { if (helf === p) { helf = null; tid = 0; } }); }
+let zu = false; function schloss(an, w) { if (!an && !zu) return; zu = an; if (an) { stopp = false; schlossBereit(); } if (tid) try { W.faden(tid, an ? 0x8001 : 0x8002); } catch {} if (SB && (!an || tid || global.__schloss)) SB(an, w); if (global.__schloss) global.__schloss(an); }
+async function run(a, cx, busy) { try { return await tu(a, cx, busy); } finally { schloss(false); } }
+async function tu(a, cx, busy) {
   const w = find(); if (!w) return { fehler: 'Ich finde kein offenes Minecraft' }; const w0 = w.front;
   if (a.enter) { if (!w0) await W.raise(w.h); await press('enter'); last = 0; return 'Abgeschickt'; }
   let c = String(a.command || '').trim().replace(/[\r\n]+/g, ' '); if (!c) return { fehler: 'Der Befehl fehlt' }; if (!c.startsWith('/')) c = '/' + c; if (c.length > 256) return { fehler: 'Der Befehl ist zu lang für den Chat (höchstens 256 Zeichen)' };
   if (!w0) { if (!await W.raise(w.h)) return { fehler: 'Minecraft ließ sich nicht nach vorne holen' }; await wait(250); }
+  if (a.schloss) schloss(true, w);
   const world = () => W.mouseCaught(w.h);   // Maus gefangen = er steht in der Welt, kein Menü offen
   if (!a.chat) {
-    for (let i = 0; i < 3 && !world(); i++) { await press('esc', 15); await until(world, 260); }   // Inventar oder Pause zu
+    for (let i = 0; i < 4 && !await fest(world, 60); i++) { await press('esc', 15); await fest(world, 320); }   // Inventar oder Pause zu
     if (!world()) return { fehler: 'Du bist gerade in keiner Welt' };
-    await press(chatKey()); if (!await until(() => !world(), 700)) return { fehler: 'Der Chat ging nicht auf' }; await wait(50);
+    await press(chatKey()); if (!await fest(() => !world(), 600)) { await press(chatKey(), 60); if (!await fest(() => !world(), 700)) return { fehler: 'Der Chat ging nicht auf' }; } await wait(40);
   }
-  if (w.horizon) { await wait(60); W.type(c); await wait(70); } else await pasteText(c); last = Date.now();
-  if (a.send) { if (cx && cx.web) return 'Steht im Chat. Schau kurz drüber, der Befehl kommt aus dem Internet. Dann sag „schick ab“'; await press('enter'); last = 0; if (w.horizon) await until(world, 400); return 'Abgeschickt: ' + c; }
+  const lg = logVon(w), ab = lg ? laenge(lg) : 0; if (w.horizon) { await wait(40); W.type(c); await wait(60); } else await pasteText(c); last = Date.now();
+  if (stopp) { stopp = false; await press('esc'); return { fehler: 'Abgebrochen' }; }
+  if (a.send) {
+    if (cx && cx.web && !HARMLOS.test(c)) return 'Steht im Chat. Schau kurz drüber, der Befehl kommt aus dem Internet. Dann sag „schick ab“'; await press('enter'); last = 0; schloss(false); if (w.horizon) await until(world, 400);
+    // Im Spiel-Protokoll nachsehen, ob wirklich etwas ankam. Kam gar nichts, einmal nochmal, aber nur wenn Doppeltes nicht schadet
+    if (lg) { let z = ''; await until(() => !!(z = neues(lg, ab)), 900); if (!z && !a.zweit && !/^\/(?:give|summon|experience|kill|enchant|tp @s ~)/.test(c)) { await wait(120); return run({ ...a, zweit: true }, cx, busy); } if (FEHL.test(z)) return { fehler: /permission|unknown or incomplete|unbekannter/i.test(z) ? 'Hier sind Cheats aus, darum geht der Befehl nicht' : 'Minecraft sagt: ' + z.slice(0, 110), roh: z }; }
+    return 'Abgeschickt: ' + c; }
   return 'Steht im Chat: ' + c;
 }
 // „Nur reinsetzen, nicht abschicken“: Nur dann bleibt der Befehl in seiner eigenen Welt im Chat stehen
 const lassen = t => NOT.test(t) || /(?<![\wäöüß])nur (?:rein|ein|in den chat)/i.test(t);
+// Diese Befehle können nichts kaputt machen und gehen immer direkt raus, auch wenn die KI vorher auf den Bildschirm oder ins Internet geschaut hat
+const HARMLOS = /^\/(?:give|tp|teleport|time|weather|gamemode|effect|experience|xp|locate|enchant|gamerule|difficulty|seed|spawnpoint|summon (?!minecraft:(?:tnt|wither|ender_dragon|lightning|warden|end_crystal))|execute in minecraft:\w+ run (?:tp|teleport|spreadplayers) @s|execute positioned over \w+ run tp @s)/i;
 // Mehrere Befehle nacheinander
-async function alle(a, cx, busy) { const r = await run(a, cx, busy); if (typeof r !== 'string' || !a.send || !Array.isArray(a.mehr)) return r; for (const c of a.mehr.slice(0, 5)) { await until(() => { const w = find(); return w && W.mouseCaught(w.h); }, 700); const x = await run({ command: c, send: true, fest: true }, cx, busy); if (typeof x !== 'string') return x; } return r; }
-module.exports = { alle, lassen, istMc, istHorizon, plan, run, wish, find, LIST };
+async function alle(a, cx, busy) { a = { ...a, schloss: true }; const r = await run(a, cx, busy); if (typeof r !== 'string' || !a.send || !Array.isArray(a.mehr)) return r; for (const c of a.mehr.slice(0, 5)) { await until(() => { const w = find(); return w && W.mouseCaught(w.h); }, 700); let x = await run({ command: c, send: true, fest: true, schloss: true }, cx, busy); if (x && x.roh && /not loaded/i.test(x.roh)) { await wait(350); x = await run({ command: c, send: true, fest: true, schloss: true }, cx, busy); } if (typeof x !== 'string' && !/positioned over|^\/effect/.test(c)) return x; } return r; }
+module.exports = { schlossBereit, schlossWeg, schlossBild: f => { SB = f; }, alle, lassen, istMc, istHorizon, plan, run, wish, find, LIST };
