@@ -1,12 +1,18 @@
 {
  "apps": {
   "core": {
-   "version": "1.9.7",
-   "file": "core-1.9.7.dyna",
-   "size": 343602,
-   "sha256": "c210585eebd331afc5e3e940615de96bc1ed3669aee0596e5cf58c3ef8dcb6d8",
+   "version": "1.9.8",
+   "file": "core-1.9.8.dyna",
+   "size": 343621,
+   "sha256": "473c23e543e8a7ef4f5e2b0341653440c94e790578a19b51b1c5c5c8f3d40221",
    "needs": 1,
    "neu": [
+    {
+     "v": "1.9.8",
+     "l": [
+      "Jarvis 1.39.1 mit neuer Adresse für die Handy-App"
+     ]
+    },
     {
      "v": "1.9.7",
      "l": [
@@ -36,12 +42,6 @@
      "v": "1.9.3",
      "l": [
       "Jarvis und GlassLink arbeiten jetzt zusammen"
-     ]
-    },
-    {
-     "v": "1.9.2",
-     "l": [
-      "Jarvis kann Dateien direkt an Freunde schicken"
      ]
     }
    ]
@@ -124,12 +124,18 @@
    ]
   },
   "jarvis": {
-   "version": "1.39.0",
-   "file": "jarvis-1.39.0.dyna",
-   "size": 6350048,
-   "sha256": "645237517d0eb346deac5d786405cadbb34e3e18f7ac915dadef340333606248",
+   "version": "1.39.1",
+   "file": "jarvis-1.39.1.dyna",
+   "size": 6350299,
+   "sha256": "52df55ba3f6cec2c41246649da91cebf5c29672a232e4c9da8c58f8ccc2d9e4a",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.39.1",
+     "l": [
+      "Die Handy-App hat eine neue, kurze Adresse. Schon verbundene Handys bleiben verbunden"
+     ]
+    },
     {
      "v": "1.39.0",
      "l": [
@@ -169,14 +175,6 @@
       "Minecraft: Dein Haus siehst du schon beim Planen in 3D, drehbar mit der Maus",
       "Live ändern: Schreib unten in die Leiste oder sag es, zum Beispiel „lieber ein Birkendach“. Nichts wird abgebrochen",
       "Die Leiste ist bei jedem großen Auftrag da. Beim Bauen öffnet F10 sie direkt aus dem Spiel"
-     ]
-    },
-    {
-     "v": "1.34.1",
-     "l": [
-      "Minecraft: einfacher, schneller Teleport in alle Dimensionen und „Gib mir 64 Sand“ geht direkt raus",
-      "Kurzes Tasten-Schloss oben rechts, nur während Jarvis tippt. Strg + Leertaste hebt es auf",
-      "Schaut nach, ob der Befehl ankam, und versucht es sonst nochmal"
      ]
     }
    ]
