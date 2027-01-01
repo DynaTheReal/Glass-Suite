@@ -1,12 +1,18 @@
 {
  "apps": {
   "core": {
-   "version": "1.9.4",
-   "file": "core-1.9.4.dyna",
-   "size": 342467,
-   "sha256": "9ce3fffa9854a8661a1c6269c80ce6092d59bfcceedcc1499e96cc5a0b854e03",
+   "version": "1.9.5",
+   "file": "core-1.9.5.dyna",
+   "size": 342542,
+   "sha256": "e7c1018d338e5c5de34f305108ff144ed927d6e5b12af721859318e5c8bb4859",
    "needs": 1,
    "neu": [
+    {
+     "v": "1.9.5",
+     "l": [
+      "Apps können im Hintergrund vorladen"
+     ]
+    },
     {
      "v": "1.9.4",
      "l": [
@@ -121,12 +127,18 @@
    ]
   },
   "jarvis": {
-   "version": "1.36.0",
-   "file": "jarvis-1.36.0.dyna",
-   "size": 6330471,
-   "sha256": "b71a3f3b9763043f98b8238ca9e8e4abd986691d8f30fa13b102d24af656a2e0",
+   "version": "1.37.0",
+   "file": "jarvis-1.37.0.dyna",
+   "size": 6332126,
+   "sha256": "cada279b7411fdf2ba3f37985811880fd3a3c0984078f1c83a1cece798dbb62e",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.37.0",
+     "l": [
+      "Vorbereitung für neue Apps in DynaTools"
+     ]
+    },
     {
      "v": "1.36.0",
      "l": [
@@ -165,14 +177,6 @@
      "v": "1.33.1",
      "l": [
       "Redest du dazwischen, vergisst Jarvis den Auftrag nicht mehr und macht genau dort weiter"
-     ]
-    },
-    {
-     "v": "1.33.0",
-     "l": [
-      "Neu: Vormachen. Mach etwas einmal vor, danach macht Jarvis es auf Zuruf selbst",
-      "Jarvis bleibt beim Thema und versteht kurze Sätze dazu, auch wenn ein Wort falsch gehört wurde",
-      "Fragt nicht mehr nach Feedback, wenn du „DynaTheReal“ sagst"
      ]
     }
    ]

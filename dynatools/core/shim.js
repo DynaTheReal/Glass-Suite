@@ -56,7 +56,7 @@ function build(m) {
   };
   over.BrowserWindow = function (o = {}) {
     if (o.title === m.info.window && !o.transparent) return new Embedded(m, o);
-    const w = new E.BrowserWindow({ ...o, webPreferences: { ...o.webPreferences, session: m.session } });
+    const wp = o.webPreferences || {}, w = new E.BrowserWindow({ ...o, webPreferences: { ...wp, partition: undefined, session: wp.partition ? E.session.fromPartition(wp.partition) : m.session } });
     const id = w.webContents.id; owner.set(id, m); m.windows.add(w); w.once('closed', () => { owner.delete(id); m.windows.delete(w); });
     return w;
   };

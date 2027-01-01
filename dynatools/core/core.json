@@ -1,8 +1,14 @@
 {
- "version": "1.9.4",
+ "version": "1.9.5",
  "name": "DynaTools",
  "needs": 1,
  "neu": [
+  {
+   "v": "1.9.5",
+   "l": [
+    "Apps können im Hintergrund vorladen"
+   ]
+  },
   {
    "v": "1.9.4",
    "l": [
