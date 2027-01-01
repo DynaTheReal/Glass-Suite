@@ -1,12 +1,19 @@
 {
  "apps": {
   "core": {
-   "version": "1.10.0",
-   "file": "core-1.10.0.dyna",
-   "size": 343719,
-   "sha256": "2869b2ea65230aac7915fbdb4604ca8b4645c8db08bbe9638e45900bf40102b0",
+   "version": "1.11.0",
+   "file": "core-1.11.0.dyna",
+   "size": 344723,
+   "sha256": "62caaafec6ef2b1442b3c2196a6cce73be18ed34993828f77fd885c0248761d1",
    "needs": 1,
    "neu": [
+    {
+     "v": "1.11.0",
+     "l": [
+      "Gold ist jetzt eine Farbe vom schwarzen Standard-Design",
+      "DynaMail 0.4.0: sofort neue Mails, Mitteilungen und automatisch kopierte Codes"
+     ]
+    },
     {
      "v": "1.10.0",
      "l": [
@@ -35,12 +42,6 @@
      "v": "1.9.6",
      "l": [
       "Neue App zum Ausprobieren: DynaMail (Beta). Einschalten kannst du sie in den Einstellungen"
-     ]
-    },
-    {
-     "v": "1.9.5",
-     "l": [
-      "Apps können im Hintergrund vorladen"
      ]
     }
    ]
@@ -123,12 +124,18 @@
    ]
   },
   "jarvis": {
-   "version": "1.41.0",
-   "file": "jarvis-1.41.0.dyna",
-   "size": 6359430,
-   "sha256": "ab748a4aa4febec172b01b3d11cb1ad9e43f683f996f695726551ed3b76655e7",
+   "version": "1.41.1",
+   "file": "jarvis-1.41.1.dyna",
+   "size": 6359526,
+   "sha256": "703b94a965db9caff83b6d4143e644aca0f9a80ef6899d2b3523559718ecb75f",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.41.1",
+     "l": [
+      "Fügt Jarvis einen Code aus DynaMail ein, verschwindet er dort"
+     ]
+    },
     {
      "v": "1.41.0",
      "l": [
@@ -163,15 +170,6 @@
       "Schach gegen Bots: Jarvis liest das Brett selbst, rechnet jeden Zug aus und wartet, bis er dran ist",
       "„Spiel weiter“ macht die Partie weiter und nicht mehr die Musik"
      ]
-    },
-    {
-     "v": "1.38.0",
-     "l": [
-      "Jarvis baut nie mehr heimlich etwas anderes und reißt nichts ab, was du behalten willst",
-      "„Stopp“ stoppt jetzt immer, auch „STOOPPP was machst du da“",
-      "Mit DynaMail (Beta): „Paste den Code rein“ fügt den Code aus deiner neuesten Mail ein",
-      "Mit DynaMail (Beta): Mails ansagen, vorlesen und schreiben. Abgeschickt wird erst nach deinem Ja"
-     ]
     }
    ]
   }
@@ -183,12 +181,21 @@
  },
  "beta": {
   "mail": {
-   "version": "0.3.0",
-   "file": "mail-0.3.0.dyna",
-   "size": 1049238,
-   "sha256": "4badef38f0d5cb1ca008d9f9cabcbcd7af8670efe2f01fafd3564abcca697c79",
+   "version": "0.4.0",
+   "file": "mail-0.4.0.dyna",
+   "size": 1054532,
+   "sha256": "8bc432e4b45aeedbd239ca329e0900dc26e05feeea13ebeb962bae9fe2df9b35",
    "needs": 1,
    "neu": [
+    {
+     "v": "0.4.0",
+     "l": [
+      "Neue Mails erscheinen sofort, statt alle paar Sekunden",
+      "Windows-Mitteilung, wenn eine Mail kommt oder rausgeht",
+      "Codes werden sofort kopiert und verschwinden, sobald du sie einfügst",
+      "Mails blitzen nicht mehr kurz weg und wieder da"
+     ]
+    },
     {
      "v": "0.3.0",
      "l": [

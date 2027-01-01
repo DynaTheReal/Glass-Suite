@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.41.0",
+ "version": "1.41.1",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,12 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.41.1",
+   "l": [
+    "Fügt Jarvis einen Code aus DynaMail ein, verschwindet er dort"
+   ]
+  },
   {
    "v": "1.41.0",
    "l": [

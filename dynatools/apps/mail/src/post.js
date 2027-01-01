@@ -49,20 +49,24 @@ class Post {
   async verbinde1() {
     const c = this.c = this.neuC(); c.on('error', () => {}); c.on('close', () => { if (this.c === c && this.zu) this.zu(); }); await c.connect(); const l = await c.list(); this.b = { ein: 'INBOX' };
     for (const q of ['spam', 'weg', 'raus']) { const f = l.find(m => m.specialUse === USE[q]) || l.find(m => NAME[q].test(m.path)); if (f) this.b[q] = f.path; }
-    const merk = e => { if (e && e.path && e.path !== 'INBOX') return; clearTimeout(this.t); this.t = setTimeout(() => this.hole('ein').catch(() => {}), 400); }; c.on('exists', merk); c.on('expunge', merk); c.on('flags', merk);
+    const merk = e => { if (e && e.path && e.path !== 'INBOX') return; clearTimeout(this.t); this.t = setTimeout(() => this.hole('ein').catch(() => {}), 1200); }; c.on('exists', e => { if (e && e.path && e.path !== 'INBOX') return; if (!e || !(e.count <= e.prevCount)) this.hole('ein', 4).catch(() => {}); merk(e); }); c.on('expunge', merk); c.on('flags', merk);
+    clearInterval(this.tP); this.tP = setInterval(() => { if (this.sicht && this.status === 'an' && !this.zuTun) this.hole('ein', 4).catch(() => {}); }, 15000);   // falls der Anbieter sich nicht von selbst meldet
   }
   // Immer nur eine Sache gleichzeitig, danach zurück in den Posteingang, damit neue Mails sofort kommen
-  tu(f) { const r = this.reihe.then(async () => { if (!this.c || !this.c.usable) throw Error('Gerade keine Verbindung'); try { return await f(this.c); } finally { if (this.c && this.c.usable && (!this.c.mailbox || this.c.mailbox.path !== 'INBOX')) await this.c.mailboxOpen('INBOX').catch(() => {}); } }); this.reihe = r.catch(() => {}); return r; }
+  // Ist nichts mehr zu tun, sofort wieder lauschen: Der Server meldet neue Mails dann in dem Moment, in dem sie ankommen
+  lausch() { const c = this.c; if (!this.zuTun && c && c.usable && !c.idling) c.idle().catch(() => {}); }
+  tu(f) { this.zuTun = (this.zuTun || 0) + 1; const r = this.reihe.then(async () => { if (!this.c || !this.c.usable) throw Error('Gerade keine Verbindung'); try { return await f(this.c); } finally { if (this.c && this.c.usable && (!this.c.mailbox || this.c.mailbox.path !== 'INBOX')) await this.c.mailboxOpen('INBOX').catch(() => {}); } }); this.reihe = r.catch(() => {}); this.reihe.then(() => { this.zuTun--; setTimeout(() => this.lausch(), 30); }); return r; }
   async alle() { await this.hole('ein'); for (const q of ['spam', 'weg']) await this.hole(q).catch(e => this.x.log(this.k.art + ' ' + q + ': ' + e.message)); }
-  hole(q) {
+  // n: nur die neuesten n Mails, das geht in einem Augenblick
+  hole(q, n) {
     if (!this.b[q]) return Promise.resolve(); return this.tu(async c => {
       const m = await c.mailboxOpen(this.b[q]), v = String(m.uidValidity), alt = new Map(this.v[q] === v ? this.l[q].map(x => [x.uid, x]) : []); this.v[q] = v; const o = [], frag = new Map();
-      if (m.exists) for await (const s of c.fetch(`${Math.max(1, m.exists - N + 1)}:*`, { uid: true, flags: true, envelope: true, internalDate: true, bodyStructure: true, headers: ['return-path', 'delivered-to', 'x-forwarded-to', 'x-original-to', 'resent-from', 'resent-to'] })) {
+      if (m.exists) for await (const s of c.fetch(`${Math.max(1, m.exists - (n || N) + 1)}:*`, { uid: true, flags: true, envelope: true, internalDate: true, bodyStructure: true, headers: ['return-path', 'delivered-to', 'x-forwarded-to', 'x-original-to', 'resent-from', 'resent-to'] })) {
         const e = s.envelope || {}, a = alt.get(s.uid), x = { uid: s.uid, neu: !s.flags.has('\\Seen'), t: +new Date(s.internalDate || e.date || Date.now()), von: adr(e.from), an: [...(e.to || []), ...(e.cc || [])].map(z => String(z.address || '').toLowerCase()).slice(0, 12), betr: e.subject || '', mid: e.messageId || '', kopf: s.headers ? s.headers.toString('utf8').toLowerCase().slice(0, 1200) : '', anh: anhang(s.bodyStructure), vor: a ? a.vor : '' };
         if (!a || a.vor === undefined) { const t = textTeil(s.bodyStructure); if (t) { if (!frag.has(t.key)) frag.set(t.key, []); frag.get(t.key).push([x, t]); } } o.push(x);
       }
-      this.l[q] = o.reverse(); this.x.neu();
-      for (const [key, l] of frag) { const by = new Map(l.map(y => [y[0].uid, y])); try { for await (const s of c.fetch([...by.keys()].join(','), { uid: true, bodyParts: [{ key, start: 0, maxLength: 1400 }] }, { uid: true })) { const y = by.get(s.uid), b = s.bodyParts && (s.bodyParts.get(key) || [...s.bodyParts.values()][0]); if (y && b) y[0].vor = lesbar(b, y[1]); } } catch (e) { this.x.log('Vorschau: ' + e.message); } } if (frag.size) this.x.neu();
+      o.reverse(); if (n && alt.size) { const da = new Set(o.map(x => x.uid)), vor = this.l[q]; if (o.every(x => { const a = alt.get(x.uid); return a && a.neu === x.neu; }) && !frag.size) return; this.l[q] = [...o, ...vor.filter(x => !da.has(x.uid))].slice(0, N); } else this.l[q] = o; this.x.neu();
+      for (const [key, l] of frag) { const by = new Map(l.map(y => [y[0].uid, y])); try { for await (const s of c.fetch([...by.keys()].join(','), { uid: true, bodyParts: [{ key, start: 0, maxLength: 1400 }] }, { uid: true })) { const y = by.get(s.uid), b = s.bodyParts && (s.bodyParts.get(key) || [...s.bodyParts.values()][0]); if (y && b) y[0].vor = lesbar(b, y[1]); } } catch (e) { this.x.log('Vorschau: ' + e.message); } } if (frag.size) this.x.neu(); if (q === 'ein' && alt.size && this.beiNeu) for (const x of o) if (!alt.has(x.uid)) this.beiNeu(x);
     });
   }
   finde(q, uid) { return this.l[q].find(x => x.uid === uid); }
@@ -80,7 +84,7 @@ class Post {
     const s = SERVER(this.k.art, this.k.mail), t = nodemailer.createTransport({ host: s.smtp, port: s.smtpPort || 465, secure: !s.klar, ...(s.klar ? { ignoreTLS: true } : { tls: { ca: V.liste() } }), auth: { user: this.k.mail, pass: this.k.pass }, ...(this.k.weg ? { authMethod: 'LOGIN' } : {}), connectionTimeout: 20000 }), o = { from: this.k.name ? { name: this.k.name, address: this.k.mail } : this.k.mail, to: m.an, subject: m.betr, text: m.text, inReplyTo: m.auf || undefined, references: m.ref || undefined };
     const roh = await new Promise((r, x) => new MailComposer(o).compile().build((e, b) => e ? x(e) : r(b))); await t.sendMail({ envelope: { from: this.k.mail, to: m.an.split(',').map(a => (a.match(/[^\s<>",;]+@[^\s<>",;]+/) || [''])[0]).filter(Boolean) }, raw: roh }); if (this.k.art !== 'gmail' && this.b.raus) await this.tu(c => c.append(this.b.raus, roh, ['\\Seen'])).catch(e => this.x.log('Gesendet ablegen: ' + e.message));
   }
-  stopp() { this.aus = true; clearTimeout(this.t); try { this.c && this.c.close(); } catch {} if (this.zu) this.zu(); }
+  stopp() { this.aus = true; clearTimeout(this.t); clearInterval(this.tP); try { this.c && this.c.close(); } catch {} if (this.zu) this.zu(); }
 }
 // Google sagt selbst, woran es liegt. Das zeigen wir, statt zu raten.
 function gmail(t) {

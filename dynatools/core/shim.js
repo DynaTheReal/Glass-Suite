@@ -29,7 +29,7 @@ class Embedded extends EventEmitter {
     host.attach(this);
   }
   // gemeinsames Design für alle Apps (Einstellungen von DynaTools)
-  theme() { if (!this.dead) this.webContents.executeJavaScript(`(()=>{const d=document.documentElement,t=window.dtTheme=${JSON.stringify(host.theme())};d.dataset.dt=['black','claude'].includes(t.design)||(t.design==='glass'&&t.light)?t.design:'dglass';if(['black','claude','glass'].includes(t.design))delete d.dataset.ds;else d.dataset.ds=t.design;d.dataset.dtint=t.tint;dispatchEvent(new Event('dt-theme'))})()`).catch(() => {}); }
+  theme() { if (!this.dead) this.webContents.executeJavaScript(`(()=>{const d=document.documentElement,t=window.dtTheme=${JSON.stringify(host.theme())};const gold=t.design==='gold';d.dataset.dt=gold?'black':['black','claude'].includes(t.design)||(t.design==='glass'&&t.light)?t.design:'dglass';if(gold||['black','claude','glass'].includes(t.design))delete d.dataset.ds;else d.dataset.ds=t.design;if(gold)d.dataset.dc='gold';else delete d.dataset.dc;d.dataset.dtint=t.tint;dispatchEvent(new Event('dt-theme'))})()`).catch(() => {}); }
   loadFile(f, o) { return this.webContents.loadFile(f, o); }
   show() { host.open(this.m.id, this.auto); } showInactive() { this.show(); } focus() { this.webContents.focus(); }
   hide() { host.hide(); } close() { this.emit('close', { preventDefault() {} }); }

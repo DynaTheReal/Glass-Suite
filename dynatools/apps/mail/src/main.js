@@ -1,5 +1,5 @@
 // DynaMail: GMX, Gmail und Outlook in einem Posteingang. Beta.
-const E = require('electron'), { app, BrowserWindow, ipcMain, safeStorage, shell, dialog } = E, fs = require('fs'), path = require('path'), { Post, teste } = require('./post'), { Netz, LISTE: N_LISTE, KLICK: N_KLICK, NQ } = require('./netz'), { findeCode, riecht } = require('./codes');
+const E = require('electron'), { app, BrowserWindow, ipcMain, safeStorage, shell, dialog } = E, fs = require('fs'), path = require('path'), { Post, teste } = require('./post'), { Netz, LISTE: N_LISTE, KLICK: N_KLICK, NQ } = require('./netz'), { findeCode, riecht } = require('./codes'), EF = require('./einfuegen');
 const UD = app.getPath('userData'), DATEI = path.join(UD, 'konten.json'), LISTE = path.join(UD, 'liste.bin'), LOGOS = path.join(UD, 'logos'); let win = null, K = [], P = new Map(), zT = null, sT = null;
 const log = t => console.log('[mail]', t), zu = s => safeStorage.encryptString(s).toString('base64'), auf = s => safeStorage.decryptString(Buffer.from(s, 'base64'));
 const FARBE = { gmx: '#4f8cff', gmail: '#ff5b52', outlook: '#22c7e6' }, SEITE = { gmx: 'gmx.net', gmail: 'mail.google.com', outlook: 'outlook.live.com' }, ORDNER = ['ein', 'spam', 'weg'];
@@ -7,17 +7,41 @@ const laden = () => { try { K = JSON.parse(fs.readFileSync(DATEI, 'utf8')).map(k
 // Passwörter liegen nur verschlüsselt auf diesem PC (Windows-Schutz von deinem Benutzer)
 const speichern = () => { fs.mkdirSync(UD, { recursive: true }); fs.writeFileSync(DATEI + '.neu', JSON.stringify(K.map(({ pass, ...k }) => ({ ...k, p: pass ? zu(pass) : undefined })), null, 1)); fs.renameSync(DATEI + '.neu', DATEI); };
 const merken = () => { clearTimeout(sT); sT = setTimeout(() => { try { const o = {}; for (const [id, p] of P) o[id] = { l: p.l, v: p.v }; fs.writeFileSync(LISTE, safeStorage.encryptString(JSON.stringify(o))); } catch (e) { log('Liste: ' + e.message); } }, 4000); };
-const neu = () => { if (zT) return; zT = setTimeout(() => { zT = null; if (win && !win.isDestroyed()) win.webContents.send('stand', stand()); merken(); }, 60); };
+const neu = () => { if (zT) return; zT = setTimeout(() => { zT = null; if (win && !win.isDestroyed()) win.webContents.send('stand', stand()); merken(); }, 15); };
 // Kam die Mail über die Weiterleitung von Outlook? Dann gehört sie farblich zu Outlook
 function gehoert(k, x) { for (const o of K) { if (o.art !== 'outlook' || o.via !== k.id) continue; const [l, d] = o.mail.split('@'); if (x.an.includes(o.mail) || x.kopf.includes(o.mail) || x.kopf.includes(l + '+srs=') || new RegExp(`return-path:[^\\n]*${l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^\\n]*@${d.replace(/\./g, '\\.')}`).test(x.kopf)) return o.id; } return k.id; }
 // ---------- Outlook direkt: nur Seiten von Microsoft, alles andere geht in den normalen Browser ----------
 const WEBP = 'persist:dynamail-outlook', T = process.env.DYNAMAIL_TEST ? JSON.parse(process.env.DYNAMAIL_TEST).web : '', WEB = T || 'https://outlook.live.com/mail/0/?prompt=select_account';
 const MS = /(^|\.)(live\.com|microsoftonline\.com|microsoft\.com|office\.com|office365\.com|outlook\.com|msauth\.net|cloud\.microsoft)$/i, eigen = u => { try { const x = new URL(u); return !!T && x.origin === new URL(T).origin || x.protocol === 'https:' && MS.test(x.hostname); } catch { return false; } };
 // ---------- Einstellungen und Codes ----------
-const CF = path.join(UD, 'einstellungen.json'); let C = { hintergrund: true, codes: true, jarvis: true }; try { C = { ...C, ...JSON.parse(fs.readFileSync(CF, 'utf8')) }; } catch {}
+const CF = path.join(UD, 'einstellungen.json'); let C = { hintergrund: true, codes: true, jarvis: true, melden: true, sofort: true }; try { C = { ...C, ...JSON.parse(fs.readFileSync(CF, 'utf8')) }; } catch {}
 const WEBM = T ? T + 'mail/0/' : 'https://outlook.live.com/mail/0/', codeC = new Map(), benutzt = new Map();
 // Code aus Betreff und Vorschau, sonst aus dem schon geladenen Text
 function codeVon(p, m) { const voll = p.texte && p.texte.get(m.uid), key = `${m.uid}|${m.t}|${m.vor.length}|${voll ? 1 : 0}|${m.voll ? 1 : 0}`; if (codeC.has(key)) return codeC.get(key); const r = findeCode(`${m.betr}. ${m.lang || m.vor}`) || findeCode(`${m.betr}. ${s0(voll && voll.t === m.t ? voll.text : m.voll)}`); codeC.set(key, r); if (codeC.size > 400) codeC.delete(codeC.keys().next().value); return r; }
+// Eingefügte Codes verschwinden aus der Liste und bleiben auch nach einem Neustart weg
+const WF = path.join(UD, 'codes-weg.json'); let CW = new Set(); try { CW = new Set(JSON.parse(fs.readFileSync(WF, 'utf8'))); } catch {}
+const codeWeg = code => { let n = 0; for (const p of P.values()) for (const q of ORDNER) for (const m of p.l[q]) if (m.t > Date.now() - 20 * 60e3 && !CW.has(m.uid) && (codeVon(p, m) || {}).code === code) { CW.add(m.uid); n++; } if (n) { try { fs.writeFileSync(WF, JSON.stringify([...CW].slice(-200))); } catch {} neu(); } return n; };
+const codeKopiert = code => EF.warte(code, () => E.clipboard.readText(), () => codeWeg(code)), KO = new Set();
+// ---------- Mitteilungen von Windows: Mail da, Mail raus. Ein Code wird sofort kopiert ----------
+const gemeldet = new Set(), offenM = new Set(); let stoss = [], stossT = null;
+function zeigM(titel, text, id) {
+  const Nt = global.__Notification || E.Notification; if (C.melden === false || !Nt.isSupported()) return; try {
+    const n = new Nt({ title: titel.slice(0, 90), body: text.slice(0, 220), icon: path.join(__dirname, 'icon.png') }); offenM.add(n); setTimeout(() => offenM.delete(n), 10 * 60e3);
+    n.on('failed', (_e, f) => log('Mitteilung: ' + f)); n.on('click', () => { offenM.delete(n); try { DYNA.open('mail'); } catch {} fenster(); if (id) setTimeout(() => { if (win) win.webContents.executeJavaScript(`O='ein';F='';zeichne();oeffne(${JSON.stringify(id)});0`).catch(() => {}); }, 400); }); n.show();
+  } catch (e) { log('Mitteilung: ' + e.message); }
+}
+async function neueMail(p, m) {
+  const key = m.uid + '|' + Math.floor(m.t / 60e3); if (!m.neu || m.t < Date.now() - 10 * 60e3 || gemeldet.has(key) || K.some(k => k.mail && k.mail.toLowerCase() === m.von.a) || CW.has(m.uid)) return; gemeldet.add(key); const konto = (K.find(k => P.get(k.id) === p) || {}).id, id = `${konto}|ein|${m.uid}`; let c = null;
+  if (C.codes !== false && C.sofort !== false) {
+    c = codeVon(p, m); if (!c && riecht(`${m.betr} ${m.vor}`)) { try { await Promise.race([p.lies ? p.lies(m.uid) : p.oeffne('ein', m.uid).then(x => { m.voll = s0(x.text || String(x.html || '').replace(/<(style|script)[\s\S]*?<\/\1>|<[^>]+>/gi, ' ')); }), ruh(5000)]); } catch {} c = codeVon(p, m); }
+    if (c) { await E.clipboard.writeText(c.code); KO.clear(); KO.add(m.uid); codeKopiert(c.code); neu(); }
+  }
+  const wer = m.von.n || m.von.a || 'Unbekannt'; if (c) return zeigM(`DynaMail: ${wer}`, `Code ${c.code} wurde kopiert\n${m.betr}`, id);
+  // Kommen viele auf einmal, gibt es nach der dritten nur noch eine Mitteilung für den Rest
+  const j = Date.now(); stoss = stoss.filter(x => x > j - 8000); stoss.push(j); if (stoss.length > 3) { const n = stoss.length - 3; clearTimeout(stossT); stossT = setTimeout(() => zeigM('DynaMail', n === 1 ? 'Und noch eine neue Mail' : `Und noch ${n} neue Mails`), 1500); return; }
+  zeigM(`DynaMail: ${wer}`, `${m.betr || 'Ohne Betreff'}${m.vor ? '\n' + m.vor : ''}`, id);
+}
+const gesendetM = d => zeigM('DynaMail: Mail gesendet', `An ${d.an}${d.betr ? '\n' + d.betr : ''}`);
 let SI = [false, 'ein']; const s0 = x => String(x || '').slice(0, 6000), ruh = ms => new Promise(r => setTimeout(r, ms));
 // „Jarvis, paste den Code rein“: neueste Mail mit Code. Ist sie noch unterwegs, wird kurz gewartet
 async function code() {
@@ -45,12 +69,12 @@ const dienste = {
   senden: async d => {
     if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(d.an || '')) return { fehler: 'Die Adresse stimmt nicht' }; let p = null, auf = '', ref = ''; if (d.zu) try { const x = mail(d.zu); p = x.p; if (!(p instanceof Netz)) { const m = await p.oeffne(x.q, x.uid); auf = m.messageId || ''; ref = [].concat(m.references || [], auf).filter(Boolean); } } catch {}
     if (!p || p.status !== 'an') p = [...P.values()].find(p => !(p instanceof Netz) && p.status === 'an') || [...P.values()].find(p => p.status === 'an'); if (!p) return { fehler: 'In DynaMail ist gerade kein Konto verbunden' }; const m = { an: d.an, betr: String(d.betr || '').slice(0, 300), text: String(d.text || '').slice(0, 20000), auf, ref };
-    try { const r = await p.sende(m); return r && (r.fehler || r.ok) ? r : { ok: 'Mail abgeschickt' }; } catch (e) { return { fehler: 'Die Mail ging nicht raus: ' + e.message }; }
+    try { const r = await p.sende(m); if (!r || r.ok && !r.say) gesendetM(m); return r && (r.fehler || r.ok) ? r : { ok: 'Mail abgeschickt' }; } catch (e) { return { fehler: 'Die Mail ging nicht raus: ' + e.message }; }
   },
 };
-if (typeof DYNA !== 'undefined' && DYNA.dienst) { DYNA.dienst('code', code); for (const [n, f] of Object.entries(dienste)) DYNA.dienst(n, f); }
-const stand = () => ({ cfg: C, web: WEB, webp: WEBP, webm: WEBM, konten: K.map(k => { const p = P.get(k.id) || (k.via && P.get(k.via)); return { id: k.id, art: k.art, mail: k.mail, farbe: k.farbe, via: k.via || '', status: p ? p.status : 'aus', grund: k.via && k.via !== 'web' ? '' : p ? p.grund : '' }; }), mails: Object.fromEntries(ORDNER.map(q => [q, [...P].flatMap(([id, p]) => { const k = K.find(x => x.id === id); return k ? (p.ansicht ? p.ansicht(q) : p.l[q]).map(x => ({ code: x.t > Date.now() - 15 * 60e3 && C.codes !== false ? (codeVon(p, x) || {}).code || '' : '', id: `${id}|${q}|${x.uid}`, k: gehoert(k, x), von: x.von, betr: x.betr, vor: x.vor, t: x.t, neu: x.neu, anh: x.anh })) : []; }).sort((a, b) => b.t - a.t).slice(0, 240)])) });
-const starte = k => { if (k.via === 'web') { const p = new Netz(k, { neu, log, webp: WEBP, webm: WEBM, ud: UD, cfg: () => C, spiel: () => { try { return typeof DYNA !== 'undefined' && DYNA.frag('jarvis', 'spiel'); } catch { return false; } } }); P.set(k.id, p); p.zeig(...SI); return p; } if (k.via || !k.pass) return; const p = new Post(k, { neu, log }); P.set(k.id, p); return p; };
+if (typeof DYNA !== 'undefined' && DYNA.dienst) { DYNA.dienst('code', code); DYNA.dienst('eingesetzt', c => codeWeg(String(c))); DYNA.dienst('kopiert', c => codeKopiert(String(c))); for (const [n, f] of Object.entries(dienste)) DYNA.dienst(n, f); }
+const stand = () => ({ cfg: C, web: WEB, webp: WEBP, webm: WEBM, konten: K.map(k => { const p = P.get(k.id) || (k.via && P.get(k.via)); return { id: k.id, art: k.art, mail: k.mail, farbe: k.farbe, via: k.via || '', status: p ? p.status : 'aus', grund: k.via && k.via !== 'web' ? '' : p ? p.grund : '' }; }), mails: Object.fromEntries(ORDNER.map(q => [q, [...P].flatMap(([id, p]) => { const k = K.find(x => x.id === id); return k ? (p.ansicht ? p.ansicht(q) : p.l[q]).map(x => ({ code: x.t > Date.now() - 15 * 60e3 && C.codes !== false && !CW.has(x.uid) ? (codeVon(p, x) || {}).code || '' : '', kop: KO.has(x.uid), id: `${id}|${q}|${x.uid}`, k: gehoert(k, x), von: x.von, betr: x.betr, vor: x.vor, t: x.t, neu: x.neu, anh: x.anh })) : []; }).sort((a, b) => b.t - a.t).slice(0, 240)])) });
+const starte = k => { if (k.via === 'web') { const p = new Netz(k, { neu, log, webp: WEBP, webm: WEBM, ud: UD, cfg: () => C, spiel: () => { try { return typeof DYNA !== 'undefined' && DYNA.frag('jarvis', 'spiel'); } catch { return false; } } }); P.set(k.id, p); p.beiNeu = m => neueMail(p, m).catch(e => log('Neu: ' + e.message)); p.zeig(...SI); return p; } if (k.via || !k.pass) return; const p = new Post(k, { neu, log }); p.beiNeu = m => neueMail(p, m).catch(e => log('Neu: ' + e.message)); p.sicht = SI[0]; P.set(k.id, p); return p; };
 const mail = id => { const [k, q, u] = String(id).split('|'), p = P.get(k); if (!p || !ORDNER.includes(q)) throw Error('Die Mail ist nicht mehr da'); return { p, q, uid: +u, k: K.find(x => x.id === k) }; };
 const han = (n, f) => ipcMain.handle(n, async (_e, ...a) => { try { return await f(...a); } catch (e) { log(n + ': ' + e.message); return { fehler: e.message }; } });
 const raus = u => { try { const x = new URL(u); if (/^(https?|mailto):$/.test(x.protocol)) { if (process.env.DYNAMAIL_TEST) return log('LINK ' + x.href); shell.openExternal(x.href); } } catch {} };
@@ -76,13 +100,13 @@ han('anhang', async (id, i) => { const { p, q, uid } = mail(id), m = await p.oef
 han('gelesen', async (id, j) => { const { p, q, uid } = mail(id); await p.gelesen(q, uid, !!j); });
 han('schiebe', async (id, z) => { const { p, q, uid, k } = mail(id); if (!ORDNER.includes(z) || z === q) return {}; const u = await p.schiebe(q, uid, z); return { ok: true, neu: u ? `${k.id}|${z}|${u}` : '' }; });
 han('loesche', async id => { const { p, q, uid } = mail(id); if (q !== 'weg') return {}; await p.loesche(uid); return { ok: true }; });
-han('sende', async d => { let p, k, auf = '', ref = ''; if (d.zu) { const x = mail(d.zu); p = x.p; k = x.k; const m = await p.oeffne(x.q, x.uid); auf = m.messageId || ''; ref = [].concat(m.references || [], auf).filter(Boolean); } else { k = K.find(x => x.id === d.konto); p = k && P.get(k.via || k.id); } if (!p) return { fehler: 'Such dir ein Konto aus' }; if (!/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(d.an || '')) return { fehler: 'An wen? Die Adresse fehlt' }; if (!String(d.text || '').trim()) return { fehler: 'Die Mail ist noch leer' }; await p.sende({ an: String(d.an), betr: String(d.betr || '').slice(0, 300), text: String(d.text), auf, ref }); return { ok: 'Gesendet' }; });
+han('sende', async d => { let p, k, auf = '', ref = ''; if (d.zu) { const x = mail(d.zu); p = x.p; k = x.k; const m = await p.oeffne(x.q, x.uid); auf = m.messageId || ''; ref = [].concat(m.references || [], auf).filter(Boolean); } else { k = K.find(x => x.id === d.konto); p = k && P.get(k.via || k.id); } if (!p) return { fehler: 'Such dir ein Konto aus' }; if (!/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(d.an || '')) return { fehler: 'An wen? Die Adresse fehlt' }; if (!String(d.text || '').trim()) return { fehler: 'Die Mail ist noch leer' }; await p.sende({ an: String(d.an), betr: String(d.betr || '').slice(0, 300), text: String(d.text), auf, ref }); gesendetM({ an: String(d.an), betr: String(d.betr || '') }); return { ok: 'Gesendet' }; });
 const netz = id => { const p = P.get(id); if (!(p instanceof Netz)) throw Error('Kein Outlook'); return p; };
 han('netz-stand', (id, st, g) => { const p = netz(id); if (st === 'anmelden') p.zu(); p.setz(st, g); }); han('netz-neu', id => netz(id).neuLaden()); han('netz-skripte', () => ({ LISTE: N_LISTE, KLICK: N_KLICK, NQ }));
 han('netz-key', id => { const { p, uid } = mail(id), r = p.such(uid); return r ? { q: r.q, key: r.m.key } : { fehler: 'Die Mail ist nicht mehr da' }; });
-han('sicht', (an, o) => { SI = [!!an, o]; for (const p of P.values()) if (p.zeig) p.zeig(!!an, o); });
-han('cfg', d => { for (const k of ['hintergrund', 'codes', 'jarvis']) if (k in d) C[k] = !!d[k]; fs.writeFileSync(CF, JSON.stringify(C)); for (const p of P.values()) if (p.zeig && C.hintergrund && p.status !== 'anmelden') p.auf(); neu(); return C; });
-han('kopier', t => { E.clipboard.writeText(String(t).slice(0, 40)); return { ok: 'Code kopiert' }; });
+han('sicht', (an, o) => { SI = [!!an, o]; for (const p of P.values()) if (p.zeig) p.zeig(!!an, o); else p.sicht = !!an; });
+han('cfg', d => { for (const k of ['hintergrund', 'codes', 'jarvis', 'melden', 'sofort']) if (k in d) C[k] = !!d[k]; fs.writeFileSync(CF, JSON.stringify(C)); for (const p of P.values()) if (p.zeig && C.hintergrund && p.status !== 'anmelden') p.auf(); neu(); return C; });
+han('kopier', async t => { const c = String(t).slice(0, 40); await E.clipboard.writeText(c); codeKopiert(c); return { ok: 'Code kopiert' }; });
 han('holen', async () => { await Promise.all([...P.values()].map(p => p.status === 'an' ? p.alle().catch(() => {}) : null)); return { ok: true }; });
 ipcMain.on('link', (_e, u) => raus(u));
 
@@ -100,9 +124,10 @@ function fenster() {
 app.whenReady().then(() => {
   try { laden(); let alt = {}; try { alt = JSON.parse(safeStorage.decryptString(fs.readFileSync(LISTE))); } catch {} for (const k of K) { const p = starte(k); if (!p) continue; const a = alt[k.id]; if (a && a.l && a.v) { for (const q of ORDNER) if (Array.isArray(a.l[q])) p.l[q] = a.l[q]; p.v = a.v; } p.start(); } } catch (e) { log('Start: ' + e.stack); }
   fenster(); setInterval(() => { for (const p of P.values()) if (p.status === 'an') p.alle().catch(() => {}); }, 4 * 60e3);
+  setInterval(() => { if ([...P.values()].some(p => p.l.ein.some(m => m.t > Date.now() - 17 * 60e3))) neu(); }, 60e3);
   setInterval(() => { for (const p of P.values()) if (p.status === 'fehler' && /Keine Verbindung/.test(p.grund)) neu(); }, 60e3);
 });
-app.on('activate', fenster); app.on('before-quit', () => { clearTimeout(sT); for (const p of P.values()) p.stopp(); });
+app.on('activate', fenster); app.on('before-quit', () => { clearTimeout(sT); EF.aus(); for (const p of P.values()) p.stopp(); });
 // Mitten im Schreiben oder Einrichten kein Update einspielen
 if (typeof DYNA !== 'undefined' && DYNA.busy) DYNA.busy(async () => !!win && !win.isDestroyed() && await win.webContents.executeJavaScript("!!document.querySelector('.dia')"));
 if (process.env.DYNAMAIL_TEST) global.__mail = { K: () => K, P, stand };

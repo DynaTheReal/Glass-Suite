@@ -1,8 +1,15 @@
 {
- "version": "1.10.0",
+ "version": "1.11.0",
  "name": "DynaTools",
  "needs": 1,
  "neu": [
+  {
+   "v": "1.11.0",
+   "l": [
+    "Gold ist jetzt eine Farbe vom schwarzen Standard-Design",
+    "DynaMail 0.4.0: sofort neue Mails, Mitteilungen und automatisch kopierte Codes"
+   ]
+  },
   {
    "v": "1.10.0",
    "l": [

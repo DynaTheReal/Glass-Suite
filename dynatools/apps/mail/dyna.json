@@ -1,7 +1,7 @@
 {
  "id": "mail",
  "name": "DynaMail",
- "version": "0.3.0",
+ "version": "0.4.0",
  "order": 5,
  "window": "DynaMail",
  "main": "src/start.js",
@@ -19,6 +19,15 @@
   "uninstaller": "gibt-es-nicht.exe"
  },
  "neu": [
+  {
+   "v": "0.4.0",
+   "l": [
+    "Neue Mails erscheinen sofort, statt alle paar Sekunden",
+    "Windows-Mitteilung, wenn eine Mail kommt oder rausgeht",
+    "Codes werden sofort kopiert und verschwinden, sobald du sie einfügst",
+    "Mails blitzen nicht mehr kurz weg und wieder da"
+   ]
+  },
   {
    "v": "0.3.0",
    "l": [

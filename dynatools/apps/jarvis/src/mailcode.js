@@ -11,8 +11,8 @@ function los(x) {
   if (!da() || laeuft) return laeuft; const p = DYNA.frag('mail', 'code'); if (!p) return false; laeuft = true; const a = Date.now(), v0 = x.W.foreground(), h0 = v0 && v0.h; const t = setTimeout(() => x.island({ text: 'Warte auf die Mail mit dem Code', kind: 'think', ms: 46000 }), 500);
   Promise.resolve(p).then(async r => {
     clearTimeout(t); if (!r || !r.code) return x.island({ text: r && r.fehler || 'Ich habe keinen Code gefunden', kind: 'info', ms: 4200 }); const n = x.noCheat(); if (n) return x.island({ text: 'In diesem Spiel tippe ich nichts', kind: 'info', ms: 3000 });
-    const v = x.W.foreground(); if (Date.now() - a > 1500 && h0 && v && v.h !== h0) { x.kopiere(r.code); return x.island({ text: 'Der Code ist da und kopiert. Klick ins Feld und drück Strg+V', kind: 'done', ms: 5200 }); }
-    for (const c of r.code) { x.W.type(c); await new Promise(z => setTimeout(z, 9)); } x.log(`Code eingefügt nach ${Date.now() - a} ms`); x.island({ text: 'Code eingefügt' + (r.von ? ', von ' + String(r.von).slice(0, 28) : ''), kind: 'done', ms: 2200 });
+    const v = x.W.foreground(); if (Date.now() - a > 1500 && h0 && v && v.h !== h0) { x.kopiere(r.code); DYNA.frag('mail', 'kopiert', r.code); return x.island({ text: 'Der Code ist da und kopiert. Klick ins Feld und drück Strg+V', kind: 'done', ms: 5200 }); }
+    for (const c of r.code) { x.W.type(c); await new Promise(z => setTimeout(z, 9)); } DYNA.frag('mail', 'eingesetzt', r.code); x.log(`Code eingefügt nach ${Date.now() - a} ms`); x.island({ text: 'Code eingefügt' + (r.von ? ', von ' + String(r.von).slice(0, 28) : ''), kind: 'done', ms: 2200 });
   }).catch(e => { clearTimeout(t); x.log('Code: ' + e.message); x.island({ text: 'Das mit dem Code ging nicht', kind: 'info', ms: 3000 }); }).finally(() => { laeuft = false; });
   return true;
 }

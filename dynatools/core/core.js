@@ -12,6 +12,8 @@ const write = (f, v) => { try { fs.mkdirSync(path.dirname(f), { recursive: true 
 try { if (WINP) require('os').setPriority(0); } catch {}   // von der alten Aufgabe gestartet: niedrige Priorität wieder normal
 if (!app.requestSingleInstanceLock()) { app.exit(0); return; }
 app.setAppUserModelId('app.dynatools');
+// Damit Windows Mitteilungen von DynaTools überhaupt anzeigt, muss es den Namen und das Bild kennen
+if (process.platform === 'win32') { const K = 'HKCU\\Software\\Classes\\AppUserModelId\\app.dynatools', R = (n, d) => require('child_process').execFile('reg.exe', ['add', K, '/v', n, '/t', 'REG_SZ', '/d', d, '/f'], { windowsHide: true }, () => {}); R('DisplayName', 'DynaTools'); R('IconUri', path.join(__dirname, 'img', 'dyna.png')); }
 for (const s of ['disable-renderer-backgrounding', 'disable-background-timer-throttling', 'disable-backgrounding-occluded-windows']) app.commandLine.appendSwitch(s);
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns,CalculateNativeWinOcclusion');
