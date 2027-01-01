@@ -114,12 +114,20 @@
    ]
   },
   "jarvis": {
-   "version": "1.34.1",
-   "file": "jarvis-1.34.1.dyna",
-   "size": 6271536,
-   "sha256": "07d309dbb5f5686bd027d47d7e293b542bb67f58d0d3969124cded62eb19b55a",
+   "version": "1.35.0",
+   "file": "jarvis-1.35.0.dyna",
+   "size": 6301064,
+   "sha256": "fedfd9ee3850780124bc9872960f229552329b0a866b3333582945c3cbf67752",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.35.0",
+     "l": [
+      "Minecraft: Dein Haus siehst du schon beim Planen in 3D, drehbar mit der Maus",
+      "Live ändern: Schreib unten in die Leiste oder sag es, zum Beispiel „lieber ein Birkendach“. Nichts wird abgebrochen",
+      "Die Leiste ist bei jedem großen Auftrag da. Beim Bauen öffnet F10 sie direkt aus dem Spiel"
+     ]
+    },
     {
      "v": "1.34.1",
      "l": [
@@ -155,13 +163,6 @@
       "To-do-Liste: Neue Einträge werden live geschrieben",
       "Rechtsklick auf einen Chat: umbenennen, kopieren oder löschen",
       "Public API Key geht jetzt ohne Einrichtung"
-     ]
-    },
-    {
-     "v": "1.31.0",
-     "l": [
-      "Neu: „Use Public API Key“ für alle, die keinen eigenen Key haben (not recommended)",
-      "Beim ersten Start siehst du sofort, wie es losgeht"
      ]
     }
    ]
