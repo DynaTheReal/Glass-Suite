@@ -1,5 +1,5 @@
 // Sofort-Befehle: gehen ohne KI, ohne Limit und ohne Wartezeit
-const M = require('./gedaechtnis'), Mc = require('./minecraft'), Sp = require('./spiel'), Wi = require('./widgets'), Au = require('./auftrag'), Wae = require('./waechter'), Rz = require('./rezepte'), S = require('./store');
+const Se = require('./seite'), M = require('./gedaechtnis'), Mc = require('./minecraft'), Sp = require('./spiel'), Wi = require('./widgets'), Au = require('./auftrag'), Wae = require('./waechter'), Rz = require('./rezepte'), S = require('./store');
 let fotoT = 0;
 const Re = require('./rechnen'), T = require('./tools'), Apps = require('./apps'), W = require('./win32');
 const N = { null: 0, ein: 1, eins: 1, eine: 1, einen: 1, einer: 1, einem: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, fünfzehn: 15, zwanzig: 20, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90, hundert: 100, 'halbe': .5, 'anderthalb': 1.5 };
@@ -110,6 +110,8 @@ function one(s0, prev, ai) {
   if ((m = l.match(/^schlie(?:ß|ss)\w* (.+)$/) || l.match(/^(?:mach|mache) (.+) zu$/) || l.match(/^(.+) (?:schließen|zumachen)$/)) && !/anzeige|alles|alle |(?<![\wäöüß])tabs?(?![\wäöüß])|claude/.test(m[1]) && m[1].split(' ').length < 6 && winHit(m[1])) return R('window', { action: 'close', name: art(m[1]) });
   // Apps und Seiten öffnen
   if ((m = l.match(/^(?:öffne|öffnen|starte|start|launch|zocke?|geh auf|gehe auf|öffnet) (.+)$/) || l.match(/^(?:mach|mache) (.+) auf$/) || l.match(/^(.+) (?:öffnen|starten|aufmachen|launchen)$/)) && !/ und |verlauf|einstellung.* von/.test(m[1])) {
+    // „Die Website von …“ ist nie ein Programm. Bekannte Seiten gehen sofort, den Rest sucht die KI
+    if (Se.istSeite(m[1])) { const z = Se.kurz(m[1]), k = Object.keys(SITES).find(x => Apps.score(z, x) > .9); if (k) return R('open', { name: 'https://' + SITES[k] }, k[0].toUpperCase() + k.slice(1)); return null; }
     const mo = m[1].match(/^(.*?) auf (?:dem |den |meinem |meinen )?(anderen|zweiten|dritten|ersten|linken|rechten|mittleren|\d)\w*\.? ?(?:monitor|bildschirm)$/), q = art(mo ? mo[1] : m[1]), mon = mo ? { monitor: mo[2] } : {}, own = M.opener(q), site = Object.keys(SITES).find(x => Apps.score(q, x) > .85); if (own) { const to = own !== 'web' ? own : site && 'https://' + SITES[site]; if (to) return R('open', { name: to, ...mon }, q[0].toUpperCase() + q.slice(1)); } const h = appHit(q); if (h) return R('open', { name: h.name, ...mon }); const k = site; if (k) return R('open', { name: 'https://' + SITES[k], ...mon }, k[0].toUpperCase() + k.slice(1)); if (!ai) return R('open', { name: q, ...mon });
   }
   // Schnelle Auskünfte

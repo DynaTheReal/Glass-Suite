@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.39.1",
+ "version": "1.40.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,15 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.40.0",
+   "l": [
+    "„Öffne die Website von …“ öffnet jetzt wirklich die offizielle Seite und kein Programm mit ähnlichem Namen",
+    "„Füg die Website ein“ tippt die Adresse in deinen offenen Tab und schaut nach, ob es geklappt hat",
+    "Sagt die KI nur „ist erledigt“, ohne etwas zu tun, muss sie sofort nochmal ran",
+    "ChatGPT denkt bei Aufträgen am PC gründlicher nach"
+   ]
+  },
   {
    "v": "1.39.1",
    "l": [

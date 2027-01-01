@@ -1,12 +1,18 @@
 {
  "apps": {
   "core": {
-   "version": "1.9.8",
-   "file": "core-1.9.8.dyna",
-   "size": 343621,
-   "sha256": "473c23e543e8a7ef4f5e2b0341653440c94e790578a19b51b1c5c5c8f3d40221",
+   "version": "1.9.9",
+   "file": "core-1.9.9.dyna",
+   "size": 343688,
+   "sha256": "fa0141e9b003d275fc7a37a8d0a45628b547c4c86d2a2556328458d1a6c198e1",
    "needs": 1,
    "neu": [
+    {
+     "v": "1.9.9",
+     "l": [
+      "Jarvis 1.40.0: findet offizielle Websites und prüft sich selbst"
+     ]
+    },
     {
      "v": "1.9.8",
      "l": [
@@ -36,12 +42,6 @@
      "l": [
       "Neue Versionen von Apps laufen sofort, ohne Neustart",
       "Startet eine App nicht, hängt DynaTools nicht mehr"
-     ]
-    },
-    {
-     "v": "1.9.3",
-     "l": [
-      "Jarvis und GlassLink arbeiten jetzt zusammen"
      ]
     }
    ]
@@ -124,12 +124,21 @@
    ]
   },
   "jarvis": {
-   "version": "1.39.1",
-   "file": "jarvis-1.39.1.dyna",
-   "size": 6350299,
-   "sha256": "52df55ba3f6cec2c41246649da91cebf5c29672a232e4c9da8c58f8ccc2d9e4a",
+   "version": "1.40.0",
+   "file": "jarvis-1.40.0.dyna",
+   "size": 6357363,
+   "sha256": "8fe54fbbba324853cb74ea8e8afa632c0333feb876cb24416f7b453f4c46e9f4",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.40.0",
+     "l": [
+      "„Öffne die Website von …“ öffnet jetzt wirklich die offizielle Seite und kein Programm mit ähnlichem Namen",
+      "„Füg die Website ein“ tippt die Adresse in deinen offenen Tab und schaut nach, ob es geklappt hat",
+      "Sagt die KI nur „ist erledigt“, ohne etwas zu tun, muss sie sofort nochmal ran",
+      "ChatGPT denkt bei Aufträgen am PC gründlicher nach"
+     ]
+    },
     {
      "v": "1.39.1",
      "l": [
@@ -167,14 +176,6 @@
       "Minecraft: kein Stopp mehr bei „außerhalb der Welt“, und ein neuer Wunsch ist immer ein neues Haus",
       "Fertige Bausteine für Burg, Tempel und Haus, damit auch ChatGPT richtig schön baut",
       "Limits wachsen weich und zählen hoch. Bei ChatGPT siehst du, was heute dazukam"
-     ]
-    },
-    {
-     "v": "1.35.0",
-     "l": [
-      "Minecraft: Dein Haus siehst du schon beim Planen in 3D, drehbar mit der Maus",
-      "Live ändern: Schreib unten in die Leiste oder sag es, zum Beispiel „lieber ein Birkendach“. Nichts wird abgebrochen",
-      "Die Leiste ist bei jedem großen Auftrag da. Beim Bauen öffnet F10 sie direkt aus dem Spiel"
      ]
     }
    ]
