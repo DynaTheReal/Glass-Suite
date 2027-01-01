@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.35.0",
+ "version": "1.36.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,17 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.36.0",
+   "l": [
+    "Redest du beim Bauen rein, ist das immer eine Live-Änderung. Nur „Stopp“, „Beenden“ und so hören auf",
+    "„Weiter“ macht genau da weiter, wo Jarvis war, auch bei PC-Aufträgen und mit ChatGPT. Musik nur mit „Musik weiter“",
+    "„Hey Jarvis“ springt nicht mehr von allein an und bricht keinen Bau mehr ab",
+    "Minecraft: kein Stopp mehr bei „außerhalb der Welt“, und ein neuer Wunsch ist immer ein neues Haus",
+    "Fertige Bausteine für Burg, Tempel und Haus, damit auch ChatGPT richtig schön baut",
+    "Limits wachsen weich und zählen hoch. Bei ChatGPT siehst du, was heute dazukam"
+   ]
+  },
   {
    "v": "1.35.0",
    "l": [

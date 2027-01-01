@@ -122,6 +122,8 @@ function one(s0, prev, ai) {
 const VERB = { open: 'öffne ', kill_task: 'beende den task ' }, WV = { close: 'schließ ', minimize: 'minimier ' };
 const verbOf = r => r && (VERB[r.tool] || r.tool === 'window' && WV[r.args.action]) || '';
 function plan(text, ai = true) {
+  // „Weiter“ allein heißt: mach deinen Auftrag weiter. Nur die Lernhilfe blättert damit, die Musik nie
+  if (!require('./blatt').offen('lern') && require('./fort').wort(text)) return null;
   { const v = require('./vormachen').plan(clean(text).toLowerCase(), clean(text)); if (v) return [{ tool: 'vormachen', args: v }]; }
   // Minecraft-Befehle gehen immer sofort, egal welche KI gerade an ist
   { const mc = !Sp.bauwunsch(text) && Mc.plan(clean(text)); if (mc) { const { show, ...a } = mc; return [{ tool: 'minecraft', args: { ...a, fest: true }, show }]; } }

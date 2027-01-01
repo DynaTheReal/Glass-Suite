@@ -50,7 +50,9 @@ let SB = null, helf = null, tid = 0, ruheT = null, stopp = false; const schlossW
 // Schon beim Zuhören bereitstellen, damit es beim Befehl nicht bremst. Fünf Minuten nach dem letzten Mal ist der Helfer wieder weg
 function schlossBereit() { clearTimeout(ruheT); ruheT = setTimeout(schlossWeg, 5 * 60e3); if (helf || !W.WIN) return; const p = helf = require('child_process').spawn(process.execPath, [path.join(__dirname, 'sperre.js'), String(process.pid)], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }); p.stdout.setEncoding('utf8'); p.stdout.on('data', d => { for (const x of d.split('\n')) { const m = x.match(/^DA (\d+)/); if (m && helf === p) tid = +m[1]; if (/^STOPP/.test(x)) { stopp = true; schloss(false); } } }); p.on('error', () => {}); p.on('exit', () => { if (helf === p) { helf = null; tid = 0; } }); }
 let zu = false; function schloss(an, w) { if (!an && !zu) return; zu = an; if (an) { stopp = false; schlossBereit(); } if (tid) try { W.faden(tid, an ? 0x8001 : 0x8002); } catch {} if (SB && (!an || tid || global.__schloss)) SB(an, w); if (global.__schloss) global.__schloss(an); }
-async function run(a, cx, busy) { try { return await tu(a, cx, busy); } finally { schloss(false); } }
+let reihe = Promise.resolve();   // nie zwei Befehle gleichzeitig in den Chat
+function run(a, cx, busy) { const r = reihe.then(() => run1(a, cx, busy)); reihe = r.catch(() => {}); return r; }
+async function run1(a, cx, busy) { try { return await tu(a, cx, busy); } finally { schloss(false); } }
 async function tu(a, cx, busy) {
   const w = find(); if (!w) return { fehler: 'Ich finde kein offenes Minecraft' }; const w0 = w.front;
   if (a.enter) { if (!w0) await W.raise(w.h); await press('enter'); last = 0; return 'Abgeschickt'; }
@@ -68,14 +70,14 @@ async function tu(a, cx, busy) {
   if (a.send) {
     if (cx && cx.web && !HARMLOS.test(c)) return 'Steht im Chat. Schau kurz drüber, der Befehl kommt aus dem Internet. Dann sag „schick ab“'; await press('enter'); last = 0; schloss(false); if (w.horizon) await until(world, 400);
     // Im Spiel-Protokoll nachsehen, ob wirklich etwas ankam. Kam gar nichts, einmal nochmal, aber nur wenn Doppeltes nicht schadet
-    if (lg) { let z = ''; await until(() => !!(z = neues(lg, ab)), 900); if (!z && !a.zweit && !/^\/(?:give|summon|experience|kill|enchant|tp @s ~)/.test(c)) { await wait(120); return run({ ...a, zweit: true }, cx, busy); } if (FEHL.test(z)) return { fehler: /permission|unknown or incomplete|unbekannter/i.test(z) ? 'Hier sind Cheats aus, darum geht der Befehl nicht' : 'Minecraft sagt: ' + z.slice(0, 110), roh: z }; }
+    if (lg) { let z = ''; await until(() => !!(z = neues(lg, ab)), 900); if (!z && !a.zweit && !/^\/(?:give|summon|experience|kill|enchant|tp @s ~)/.test(c)) { await wait(120); return run1({ ...a, zweit: true }, cx, busy); } if (FEHL.test(z)) return { fehler: /permission|unknown or incomplete|unbekannter/i.test(z) ? 'Hier sind Cheats aus, darum geht der Befehl nicht' : 'Minecraft sagt: ' + z.slice(0, 110), roh: z }; }
     return 'Abgeschickt: ' + c; }
   return 'Steht im Chat: ' + c;
 }
 // „Nur reinsetzen, nicht abschicken“: Nur dann bleibt der Befehl in seiner eigenen Welt im Chat stehen
 const lassen = t => NOT.test(t) || /(?<![\wäöüß])nur (?:rein|ein|in den chat)/i.test(t);
 // Diese Befehle können nichts kaputt machen und gehen immer direkt raus, auch wenn die KI vorher auf den Bildschirm oder ins Internet geschaut hat
-const HARMLOS = /^\/(?:give|tp|teleport|time|weather|gamemode|effect|experience|xp|locate|enchant|gamerule|difficulty|seed|spawnpoint|summon (?!minecraft:(?:tnt|wither|ender_dragon|lightning|warden|end_crystal))|execute in minecraft:\w+ run (?:tp|teleport|spreadplayers) @s|execute positioned over \w+ run tp @s)/i;
+const HARMLOS = /^\/(?:fill|setblock|clone|place|give|tp|teleport|time|weather|gamemode|effect|experience|xp|locate|enchant|gamerule|difficulty|seed|spawnpoint|summon (?!minecraft:(?:tnt|wither|ender_dragon|lightning|warden|end_crystal))|execute in minecraft:\w+ run (?:tp|teleport|spreadplayers) @s|execute positioned over \w+ run tp @s)/i;
 // Mehrere Befehle nacheinander
 async function alle(a, cx, busy) { a = { ...a, schloss: true }; const r = await run(a, cx, busy); if (typeof r !== 'string' || !a.send || !Array.isArray(a.mehr)) return r; for (const c of a.mehr.slice(0, 5)) { await until(() => { const w = find(); return w && W.mouseCaught(w.h); }, 700); let x = await run({ command: c, send: true, fest: true, schloss: true }, cx, busy); if (x && x.roh && /not loaded/i.test(x.roh)) { await wait(350); x = await run({ command: c, send: true, fest: true, schloss: true }, cx, busy); } if (typeof x !== 'string' && !/positioned over|^\/effect/.test(c)) return x; } return r; }
 module.exports = { schlossBereit, schlossWeg, schlossBild: f => { SB = f; }, alle, lassen, istMc, istHorizon, plan, run, wish, find, LIST };

@@ -114,12 +114,23 @@
    ]
   },
   "jarvis": {
-   "version": "1.35.0",
-   "file": "jarvis-1.35.0.dyna",
-   "size": 6301064,
-   "sha256": "fedfd9ee3850780124bc9872960f229552329b0a866b3333582945c3cbf67752",
+   "version": "1.36.0",
+   "file": "jarvis-1.36.0.dyna",
+   "size": 6330471,
+   "sha256": "b71a3f3b9763043f98b8238ca9e8e4abd986691d8f30fa13b102d24af656a2e0",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.36.0",
+     "l": [
+      "Redest du beim Bauen rein, ist das immer eine Live-Änderung. Nur „Stopp“, „Beenden“ und so hören auf",
+      "„Weiter“ macht genau da weiter, wo Jarvis war, auch bei PC-Aufträgen und mit ChatGPT. Musik nur mit „Musik weiter“",
+      "„Hey Jarvis“ springt nicht mehr von allein an und bricht keinen Bau mehr ab",
+      "Minecraft: kein Stopp mehr bei „außerhalb der Welt“, und ein neuer Wunsch ist immer ein neues Haus",
+      "Fertige Bausteine für Burg, Tempel und Haus, damit auch ChatGPT richtig schön baut",
+      "Limits wachsen weich und zählen hoch. Bei ChatGPT siehst du, was heute dazukam"
+     ]
+    },
     {
      "v": "1.35.0",
      "l": [
@@ -155,14 +166,6 @@
       "Neu: Vormachen. Mach etwas einmal vor, danach macht Jarvis es auf Zuruf selbst",
       "Jarvis bleibt beim Thema und versteht kurze Sätze dazu, auch wenn ein Wort falsch gehört wurde",
       "Fragt nicht mehr nach Feedback, wenn du „DynaTheReal“ sagst"
-     ]
-    },
-    {
-     "v": "1.32.0",
-     "l": [
-      "To-do-Liste: Neue Einträge werden live geschrieben",
-      "Rechtsklick auf einen Chat: umbenennen, kopieren oder löschen",
-      "Public API Key geht jetzt ohne Einrichtung"
      ]
     }
    ]
