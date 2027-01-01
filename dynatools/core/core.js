@@ -66,7 +66,7 @@ function start(id) {
   try { shim.start(m); a.state = 'on'; setTimeout(() => { m.starting = false; }, 4000); console.log('[an]', id, a.info.version); }
   catch (e) {
     console.log('[fehler]', id, e.stack); try { shim.stop(m); } catch {}
-    if (a.dir !== a.baseDir) { write(BAD, { ...read(BAD, {}), [id]: a.info.version }); return start(id); } // kaputtes Update: mitgelieferte Version nehmen
+    if (a.dir !== a.baseDir && read(BAD, {})[id] !== a.info.version) { write(BAD, { ...read(BAD, {}), [id]: a.info.version }); return start(id); } // kaputtes Update: mitgelieferte Version nehmen
     a.state = 'off'; a.error = e.message;
   }
   push(); trayMenu();
@@ -228,6 +228,22 @@ async function applyUpd(id) {
   } catch (e) { const n = ((fails[id] || {}).n || 0) + 1; fails[id] = { n, t: Date.now() + Math.min(30, 2 ** n) * 60000 }; checkErr = e.message; console.log('[update]', id, e.message); } finally { working = null; push(); }
 }
 function clean(id) { const d = path.join(DATA, 'apps', id); let v = []; try { v = fs.readdirSync(d).filter(x => !x.endsWith('.neu')).sort(cmp); } catch {} for (const x of v.slice(0, -2)) { const p = path.join(d, x); if (apps.get(id) && apps.get(id).dir === p) continue; try { try { fs.unlinkSync(path.join(p, 'node_modules')); } catch { try { fs.rmdirSync(path.join(p, 'node_modules')); } catch {} } fs.rmSync(p, { recursive: true, force: true }); } catch {} } }
+
+// Apps, die nur auf diesem PC liegen (nicht im Setup und nicht auf GitHub): Liegt eine neue Version im Ordner, läuft sie gleich, ohne Neustart
+const gesehen = {}; let lokalAn = false;
+async function lokal() {
+  if (lokalAn || quitting || !hub.setup) return; lokalAn = true;
+  try {
+    let ids = []; try { ids = fs.readdirSync(path.join(DATA, 'apps')); } catch {}
+    for (const id of ids) {
+      if (id === 'core' || fs.existsSync(path.join(BASE, 'modules', id))) continue; const f = find(id), a = apps.get(id); if (!f || a && cmp(f.info.version, a.info.version) <= 0) continue;
+      if (gesehen[id] !== f.info.version) { gesehen[id] = f.info.version; continue; } // eine Runde warten, bis alle Dateien da sind
+      if (a && a.state === 'on') { if (a.busy || await busy(a)) continue; const offen = cur === id && win.isVisible(); stop(id); start(id); if (offen) open(id); } else scan();
+      console.log('[lokal]', id, f.info.version); push(); layout();
+    }
+  } catch (e) { console.log('[lokal]', e.message); } finally { lokalAn = false; }
+}
+setInterval(lokal, 4000);
 
 // ---------- Oberfläche ----------
 const icons = new Map(), icon = a => { const f = path.join(a.dir, a.info.icon); if (!icons.has(f)) icons.set(f, pathToFileURL(f).href); return icons.get(f); };

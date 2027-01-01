@@ -1,12 +1,19 @@
 {
  "apps": {
   "core": {
-   "version": "1.9.3",
-   "file": "core-1.9.3.dyna",
-   "size": 342046,
-   "sha256": "9095752a442262228fec525c59c2b7e7425f94b598305b98092eed3de23ee96c",
+   "version": "1.9.4",
+   "file": "core-1.9.4.dyna",
+   "size": 342467,
+   "sha256": "9ce3fffa9854a8661a1c6269c80ce6092d59bfcceedcc1499e96cc5a0b854e03",
    "needs": 1,
    "neu": [
+    {
+     "v": "1.9.4",
+     "l": [
+      "Neue Versionen von Apps laufen sofort, ohne Neustart",
+      "Startet eine App nicht, hängt DynaTools nicht mehr"
+     ]
+    },
     {
      "v": "1.9.3",
      "l": [
