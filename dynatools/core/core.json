@@ -1,8 +1,14 @@
 {
- "version": "1.9.6",
+ "version": "1.9.7",
  "name": "DynaTools",
  "needs": 1,
  "neu": [
+  {
+   "v": "1.9.7",
+   "l": [
+    "Jarvis 1.39.0 mit Schach gegen Bots"
+   ]
+  },
   {
    "v": "1.9.6",
    "l": [
