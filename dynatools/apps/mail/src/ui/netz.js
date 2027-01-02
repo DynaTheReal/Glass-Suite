@@ -9,14 +9,14 @@ async function netzSeite(u) {
   // Angemeldet. Das Fenster verschwindet, die Seite darf unsichtbar fertig werden, sonst gilt die Anmeldung nicht
   wLogin = false; const v = wv; Wende = true; await M.frag('netz-stand', id, 'verbindet', '');
   for (let i = 0; i < 180 && wv === v; i++) { await ruh(250); const r = await ruf(v, SK.LISTE).catch(() => null); if (r && (r.zeilen.length || r.leer || r.liste && i > 40)) break; if (r && r.form && i > 16) { Wende = false; wLogin = true; await M.frag('netz-stand', id, 'anmelden', ''); return; } }
-  Wende = false; if (wv) { wv.remove(); wv = null; } $('#web').classList.remove('bereit'); webZeig(); await M.frag('netz-neu', id);
+  Wende = false; if (wv && wv === v) { wv.remove(); wv = null; $('#web').classList.remove('bereit'); } webZeig(); await M.frag('netz-neu', id);
 }
 // Dieselbe Mail auf der echten Outlook-Seite zeigen, zum Antworten und für Anhänge
-async function netzAuf(id) {
-  const k = S.konten.find(x => x.via === 'web'), x = id ? await M.frag('netz-key', id) : null; W = k.id; Wauto = Wlog = false; ov(''); zeichne(); if (!x || x.fehler || !wv) return; const u = S.webm + SK.NQ[x.q]; try { if (!wv.getURL().startsWith(u) || x.q === 'ein' && /junk|deleted/.test(wv.getURL())) wv.src = u; } catch { wv.src = u; }
+async function netzAuf(id, kid) {
+  const k = konto(kid || String(id).split('|')[0]), x = id ? await M.frag('netz-key', id) : null; W = k.id; Wauto = Wlog = false; ov(''); zeichne(); if (!x || x.fehler || !wv) return; const u = S.webm + SK.NQ[x.q]; try { if (!wv.getURL().startsWith(u) || x.q === 'ein' && /junk|deleted/.test(wv.getURL())) wv.src = u; } catch { wv.src = u; }
   for (let i = 0; i < 60; i++) { await ruh(300); if (await ruf(wv, SK.KLICK + `(${JSON.stringify(x.key)})`).catch(() => false)) return; }
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-a=netzauf],[data-a=netzseite],[data-code]'); if (!b) return; e.stopImmediatePropagation(); if (b.dataset.code) return M.frag('kopier', b.dataset.code).then(() => { b.classList.add('kop'); b.title = 'Kopiert. Nach dem Einfügen verschwindet er'; toast('Code kopiert. Nach dem Einfügen verschwindet er'); }); netzAuf(b.dataset.a === 'netzauf' ? A : ''); }, true);
+document.addEventListener('click', e => { const b = e.target.closest('[data-a=netzauf],[data-a=netzseite],[data-code]'); if (!b) return; e.stopImmediatePropagation(); if (b.dataset.code) return M.frag('kopier', b.dataset.code).then(() => { b.classList.add('kop'); b.title = 'Kopiert. Nach dem Einfügen verschwindet er'; toast('Code kopiert. Nach dem Einfügen verschwindet er'); }); b.dataset.a === 'netzauf' ? netzAuf(A) : netzAuf('', b.dataset.id); }, true);
 // Wird DynaMail gerade angeschaut? Dann schaut der Hintergrund öfter nach
 let sichtV = ''; const sicht = () => { const v = !document.hidden + O; if (v !== sichtV) { sichtV = v; M.frag('sicht', !document.hidden, O); } }; document.addEventListener('visibilitychange', sicht); setInterval(sicht, 400); sicht();
 // ---------- Einstellungen ----------

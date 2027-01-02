@@ -1,12 +1,19 @@
 {
  "apps": {
   "core": {
-   "version": "1.11.0",
-   "file": "core-1.11.0.dyna",
-   "size": 344723,
-   "sha256": "62caaafec6ef2b1442b3c2196a6cce73be18ed34993828f77fd885c0248761d1",
+   "version": "1.12.0",
+   "file": "core-1.12.0.dyna",
+   "size": 344845,
+   "sha256": "f78b727e643476c3152005e3ca4a9087538c1c28ae832ad1a903b059111a77d5",
    "needs": 1,
    "neu": [
+    {
+     "v": "1.12.0",
+     "l": [
+      "Jarvis 1.42.0: großer PC-Doktor mit Uninstaller",
+      "DynaMail 0.5.0: mehrere Outlook-Konten"
+     ]
+    },
     {
      "v": "1.11.0",
      "l": [
@@ -36,12 +43,6 @@
      "v": "1.9.7",
      "l": [
       "Jarvis 1.39.0 mit Schach gegen Bots"
-     ]
-    },
-    {
-     "v": "1.9.6",
-     "l": [
-      "Neue App zum Ausprobieren: DynaMail (Beta). Einschalten kannst du sie in den Einstellungen"
      ]
     }
    ]
@@ -124,12 +125,21 @@
    ]
   },
   "jarvis": {
-   "version": "1.41.1",
-   "file": "jarvis-1.41.1.dyna",
-   "size": 6359526,
-   "sha256": "703b94a965db9caff83b6d4143e644aca0f9a80ef6899d2b3523559718ecb75f",
+   "version": "1.42.0",
+   "file": "jarvis-1.42.0.dyna",
+   "size": 6387815,
+   "sha256": "83ebf36f6c09ef474e51f2f42fbca388847c495767ff3874b0afff28804f2a13",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.42.0",
+     "l": [
+      "PC-Doktor mit fünf Reitern: Prüfen, Schneller, Autostart, Aufräumen und Uninstall",
+      "Uninstall: Programm aussuchen, einmal drücken, fertig. Fünf Sekunden lang kannst du noch abbrechen",
+      "Schneller: zum Beispiel volle Hertz am Monitor, Energieplan und Xbox-Aufnahme. Alles lässt sich zurückstellen",
+      "Sag „Optimier meinen PC“, „Räum meinen PC auf“ oder „Deinstalliere …“"
+     ]
+    },
     {
      "v": "1.41.1",
      "l": [
@@ -163,13 +173,6 @@
      "l": [
       "Die Handy-App hat eine neue, kurze Adresse. Schon verbundene Handys bleiben verbunden"
      ]
-    },
-    {
-     "v": "1.39.0",
-     "l": [
-      "Schach gegen Bots: Jarvis liest das Brett selbst, rechnet jeden Zug aus und wartet, bis er dran ist",
-      "„Spiel weiter“ macht die Partie weiter und nicht mehr die Musik"
-     ]
     }
    ]
   }
@@ -181,12 +184,19 @@
  },
  "beta": {
   "mail": {
-   "version": "0.4.0",
-   "file": "mail-0.4.0.dyna",
-   "size": 1054532,
-   "sha256": "8bc432e4b45aeedbd239ca329e0900dc26e05feeea13ebeb962bae9fe2df9b35",
+   "version": "0.5.0",
+   "file": "mail-0.5.0.dyna",
+   "size": 1056370,
+   "sha256": "6693aa1a00c6b13a8f96d2a18f2848aecfa3db6b1a3b15fd7724a7c3297aa594",
    "needs": 1,
    "neu": [
+    {
+     "v": "0.5.0",
+     "l": [
+      "Mehrere Outlook-Konten gleichzeitig, jedes bleibt für sich angemeldet",
+      "Jedes Konto bekommt eine eigene Farbe, und du kannst ihm einen Namen geben"
+     ]
+    },
     {
      "v": "0.4.0",
      "l": [

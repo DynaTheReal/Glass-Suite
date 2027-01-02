@@ -1,7 +1,7 @@
 {
  "id": "mail",
  "name": "DynaMail",
- "version": "0.4.0",
+ "version": "0.5.0",
  "order": 5,
  "window": "DynaMail",
  "main": "src/start.js",
@@ -19,6 +19,13 @@
   "uninstaller": "gibt-es-nicht.exe"
  },
  "neu": [
+  {
+   "v": "0.5.0",
+   "l": [
+    "Mehrere Outlook-Konten gleichzeitig, jedes bleibt für sich angemeldet",
+    "Jedes Konto bekommt eine eigene Farbe, und du kannst ihm einen Namen geben"
+   ]
+  },
   {
    "v": "0.4.0",
    "l": [

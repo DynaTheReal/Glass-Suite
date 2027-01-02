@@ -1,7 +1,7 @@
 {
  "id": "jarvis",
  "name": "Jarvis",
- "version": "1.41.1",
+ "version": "1.42.0",
  "needs": 2,
  "order": 4,
  "window": "Jarvis",
@@ -37,6 +37,15 @@
   "uninstaller": "Uninstall.exe"
  },
  "neu": [
+  {
+   "v": "1.42.0",
+   "l": [
+    "PC-Doktor mit fünf Reitern: Prüfen, Schneller, Autostart, Aufräumen und Uninstall",
+    "Uninstall: Programm aussuchen, einmal drücken, fertig. Fünf Sekunden lang kannst du noch abbrechen",
+    "Schneller: zum Beispiel volle Hertz am Monitor, Energieplan und Xbox-Aufnahme. Alles lässt sich zurückstellen",
+    "Sag „Optimier meinen PC“, „Räum meinen PC auf“ oder „Deinstalliere …“"
+   ]
+  },
   {
    "v": "1.41.1",
    "l": [
