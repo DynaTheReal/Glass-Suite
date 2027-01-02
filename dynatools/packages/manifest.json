@@ -1,12 +1,18 @@
 {
  "apps": {
   "core": {
-   "version": "1.12.0",
-   "file": "core-1.12.0.dyna",
-   "size": 344845,
-   "sha256": "f78b727e643476c3152005e3ca4a9087538c1c28ae832ad1a903b059111a77d5",
+   "version": "1.12.1",
+   "file": "core-1.12.1.dyna",
+   "size": 344911,
+   "sha256": "d34ae0a4403380561155f9f7d8f925e739731c58139404e818cd5667bc6ea473",
    "needs": 1,
    "neu": [
+    {
+     "v": "1.12.1",
+     "l": [
+      "Jarvis 1.42.1: im PC-Doktor steht unter Schneller nur noch, was offen ist"
+     ]
+    },
     {
      "v": "1.12.0",
      "l": [
@@ -37,12 +43,6 @@
      "v": "1.9.8",
      "l": [
       "Jarvis 1.39.1 mit neuer Adresse für die Handy-App"
-     ]
-    },
-    {
-     "v": "1.9.7",
-     "l": [
-      "Jarvis 1.39.0 mit Schach gegen Bots"
      ]
     }
    ]
@@ -125,12 +125,18 @@
    ]
   },
   "jarvis": {
-   "version": "1.42.0",
-   "file": "jarvis-1.42.0.dyna",
-   "size": 6387815,
-   "sha256": "83ebf36f6c09ef474e51f2f42fbca388847c495767ff3874b0afff28804f2a13",
+   "version": "1.42.1",
+   "file": "jarvis-1.42.1.dyna",
+   "size": 6388386,
+   "sha256": "5fe506ef2b06b1bb6bb665a09ac470aee49e08530da551606aaea0add4ab347d",
    "needs": 2,
    "neu": [
+    {
+     "v": "1.42.1",
+     "l": [
+      "PC-Doktor, Schneller: zeigt nur noch, was offen ist. Erledigtes verschwindet"
+     ]
+    },
     {
      "v": "1.42.0",
      "l": [
@@ -166,12 +172,6 @@
       "„Füg die Website ein“ tippt die Adresse in deinen offenen Tab und schaut nach, ob es geklappt hat",
       "Sagt die KI nur „ist erledigt“, ohne etwas zu tun, muss sie sofort nochmal ran",
       "ChatGPT denkt bei Aufträgen am PC gründlicher nach"
-     ]
-    },
-    {
-     "v": "1.39.1",
-     "l": [
-      "Die Handy-App hat eine neue, kurze Adresse. Schon verbundene Handys bleiben verbunden"
      ]
     }
    ]
